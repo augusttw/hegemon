@@ -1,0 +1,74 @@
+# HEGEMON // Dynasty, Capital & Statecraft
+
+**HEGEMON** is a grand strategy, political-economic simulation, intelligence, and dynastic management game played entirely in the terminal.
+
+Written from scratch in **Go**, powered by **Bubble Tea v2** and **Lip Gloss v2**, Hegemon places you at the helm of an ambitious individual striving to build a generational empire across decades and centuries.
+
+---
+
+## Core Pillars
+
+1. **Systemic Causality**: Every decision triggers a cascade of real consequences across markets, public opinion, legislative chambers, rival boardrooms, and dynastic heirs.
+2. **Autonomous AI Megacorporations**: Rival enterprises act according to personality profiles and multi-factor utility scoring—investing, acquiring, poaching, lobbying, and restructuring.
+3. **Incomplete Information & Espionage**: Operate in the fog of economic and political war. Allocate intelligence networks to uncover competitor secrets, anticipate regulatory shifts, and counter industrial espionage.
+4. **Dynasties & Succession**: Build a bloodline. Arrange marriages, raise heirs with distinct traits and ambitions, manage family trust funds, and transition control across generations.
+5. **Macroeconomic & Political Engine**: Navigate interest rate cycles, inflation, supply chain chokepoints, parliament elections, antitrust probes, government defense contracts, and global trade wars.
+6. **Executive Terminal TUI**: High-density, cyberpunk-infused corporate executive interface designed for intuitive navigation and deep command.
+
+---
+
+## Quick Start
+
+### Prerequisites
+- Go 1.22+ installed on your system.
+
+### Build & Run
+```bash
+# Clone the repository
+cd hegemon
+
+# Run the interactive game
+go run ./cmd/game
+
+# Run headless 100-year simulation benchmark
+go run ./cmd/game --headless --years 100 --seed 98765
+```
+
+### Run Tests
+```bash
+go test -v ./...
+```
+
+---
+
+## Controls
+- `Tab` / `Shift+Tab`: Cycle through primary navigation tabs (Dashboard, Corp, Markets, Intel, Politics, Dynasty, etc.)
+- `1` - `9`: Jump directly to screen tabs
+- `Up` / `Down` / `j` / `k`: Navigate lists and data tables
+- `Enter` / `Space`: Select, inspect, or execute actions
+- `n`: Advance 1 week (Next Turn)
+- `N`: Advance 4 weeks (Fast Forward Month)
+- `s`: Save game menu
+- `?`: Toggle help & shortcuts overlay
+- `q` / `Ctrl+C`: Quit game
+
+---
+
+## Architecture Overview
+```text
+TUI (Bubble Tea v2, Lip Gloss v2)
+  │
+  ▼
+Application Layer (Session, Command Bus)
+  │
+  ▼
+Simulation Engine (Weekly, Monthly, Quarterly, Annual ticks)
+  │
+  ▼
+Domain Models (Entities, Relations, World Graph)
+  │
+  ▼
+Data & Storage (Embedded JSON, Save Game Manager, Deterministic RNG)
+```
+
+See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) and [docs/SIMULATION.md](docs/SIMULATION.md) for in-depth technical documentation.

@@ -1,0 +1,52 @@
+[
+  {
+    "id": "evt_intel_mole_discovered",
+    "title": "Industrial Espionage Infiltration Uncovered",
+    "category": "intelligence",
+    "description": "Counterintelligence sweep has intercepted an encrypted data exfiltration feed originating from a Senior Vice President's workstation directed to a rival competitor.",
+    "condition_has_corp": true,
+    "cooldown_weeks": 104,
+    "base_probability": 0.12,
+    "choices": [
+      {
+        "id": "disinformation_feed",
+        "label": "Feed poisoned synthetic blueprints through the mole to mislead rival R&D",
+        "cost": 5000000,
+        "rival_rd_sabotage": 25,
+        "counter_intel_gain": 15
+      },
+      {
+        "id": "public_prosecution",
+        "label": "Refer immediately to Federal Marshals for public criminal prosecution",
+        "cost": 2000000,
+        "prestige_gain": 5,
+        "public_trust_gain": 8,
+        "counter_intel_gain": 10
+      }
+    ]
+  },
+  {
+    "id": "evt_intel_rival_financial_strain",
+    "title": "Intercepted Rival Liquidity Distress Dossier",
+    "category": "intelligence",
+    "description": "A clandestine intelligence report confirms that a leading rival megacorporation is facing a severe debt maturity rollover squeeze next quarter.",
+    "condition_has_corp": true,
+    "cooldown_weeks": 156,
+    "base_probability": 0.14,
+    "choices": [
+      {
+        "id": "predatory_pricing_assault",
+        "label": "Launch aggressive price war in their core sector to exhaust their cash reserves",
+        "cost": 30000000,
+        "market_share_offensive": 0.08,
+        "rival_cash_damage": 80000000
+      },
+      {
+        "id": "prepare_creeping_acquisition",
+        "label": "Instruct investment banks to quietly accumulate debt bonds for a loan-to-own takeover",
+        "cost": 50000000,
+        "ma_leverage_gain": 25
+      }
+    ]
+  }
+]

@@ -1,0 +1,116 @@
+[
+  {
+    "id": "evt_personal_marriage_proposal",
+    "title": "A Match of Dynastic Interest",
+    "category": "personal",
+    "description": "An influential aristocratic family from the financial sector suggests an arranged courtship, promising $25M in dowry trust capital and high-level banking introductions.",
+    "condition_min_age": 25,
+    "condition_max_age": 60,
+    "condition_unmarried": true,
+    "cooldown_weeks": 104,
+    "base_probability": 0.08,
+    "choices": [
+      {
+        "id": "accept_match",
+        "label": "Accept the marriage pact (+Trust Capital, +Banking Network, +Prestige)",
+        "cost": 0,
+        "cash_gain": 25000000,
+        "prestige_gain": 15,
+        "network_gain": 20,
+        "marry": true
+      },
+      {
+        "id": "decline_diplomatically",
+        "label": "Decline with utmost courtesy (Neutral)",
+        "cost": 0,
+        "cash_gain": 0,
+        "prestige_gain": 0,
+        "network_gain": 0,
+        "marry": false
+      }
+    ]
+  },
+  {
+    "id": "evt_personal_heir_career_crossroads",
+    "title": "An Heir's Ambition",
+    "category": "personal",
+    "description": "Your eldest heir has graduated from the elite academy. They request an executive appointment as Junior Vice President, though several board veterans believe they should start in lower operational management.",
+    "condition_has_adult_children": true,
+    "cooldown_weeks": 156,
+    "base_probability": 0.12,
+    "choices": [
+      {
+        "id": "appoint_exec",
+        "label": "Promote immediately to Executive Board (+Heir Ambition, -Board Morale)",
+        "cost": 0,
+        "cash_gain": 0,
+        "prestige_gain": 5,
+        "network_gain": 10,
+        "board_tension": 15
+      },
+      {
+        "id": "demand_merit",
+        "label": "Assign them to factory ground floor operations (+Work Ethic, -Heir Loyalty)",
+        "cost": 0,
+        "cash_gain": 0,
+        "prestige_gain": 10,
+        "network_gain": 0,
+        "board_tension": -5
+      }
+    ]
+  },
+  {
+    "id": "evt_personal_health_scare",
+    "title": "Medical Diagnosis & Mortality",
+    "category": "personal",
+    "description": "Your private physician warns of severe cardiovascular strain resulting from relentless 80-hour executive work weeks. Continuing at this pace carries severe long-term mortality risks.",
+    "condition_min_age": 50,
+    "cooldown_weeks": 208,
+    "base_probability": 0.10,
+    "choices": [
+      {
+        "id": "experimental_biotech",
+        "label": "Fund experimental cellular rejuvenation therapy ($15M)",
+        "cost": 15000000,
+        "cash_gain": 0,
+        "health_gain": 25,
+        "prestige_gain": 0
+      },
+      {
+        "id": "delegate_workload",
+        "label": "Delegate operational duties to Chief of Staff (+Health, -Operational Oversight)",
+        "cost": 0,
+        "cash_gain": 0,
+        "health_gain": 15,
+        "operational_penalty": 0.05
+      }
+    ]
+  },
+  {
+    "id": "evt_personal_patronage_arts",
+    "title": "Philanthropic Endowment",
+    "category": "personal",
+    "description": "The National Symphony and Metropolitan Museum invite you to chair the Grand Centennial Gala and endow a $10M arts foundation in your dynasty's name.",
+    "condition_min_cash": 20000000,
+    "cooldown_weeks": 156,
+    "base_probability": 0.10,
+    "choices": [
+      {
+        "id": "endow_foundation",
+        "label": "Endow the Grand Arts Wing ($10M) (+Public Trust, +High Society Prestige)",
+        "cost": 10000000,
+        "cash_gain": 0,
+        "prestige_gain": 25,
+        "public_trust_gain": 12
+      },
+      {
+        "id": "decline_charity",
+        "label": "Politely decline to conserve capital",
+        "cost": 0,
+        "cash_gain": 0,
+        "prestige_gain": -2,
+        "public_trust_gain": 0
+      }
+    ]
+  }
+]

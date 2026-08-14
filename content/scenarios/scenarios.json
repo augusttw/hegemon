@@ -1,0 +1,67 @@
+[
+  {
+    "id": "scenario_sandbox",
+    "title": "Open Hegemony (Sandbox)",
+    "year": 2030,
+    "difficulty": "Normal",
+    "description": "Form your own empire from the ground up with customizable background, starting country, and market sector.",
+    "character_age": 28,
+    "starting_cash": 2500000,
+    "corp_name": "Apex Innovations",
+    "starting_debt": 0,
+    "initial_corp_valuation": 15000000,
+    "objectives": ["Build a $100B Megacorporation", "Establish a 3-Generation Dynasty", "Gain Dominant Market Share in 2 Sectors"]
+  },
+  {
+    "id": "scenario_garage_startup",
+    "title": "The Garage Startup (2032)",
+    "year": 2032,
+    "difficulty": "Hard",
+    "description": "You are a 23-year-old brilliant engineer working out of a rented warehouse. Cash is tight, competitors are ruthless, and survival is everything.",
+    "character_age": 23,
+    "starting_cash": 85000,
+    "corp_name": "Vector Dynamics",
+    "starting_debt": 40000,
+    "initial_corp_valuation": 500000,
+    "objectives": ["Survive 3 years without bankruptcy", "Achieve first profitable commercial product", "Reach $50M company valuation"]
+  },
+  {
+    "id": "scenario_fallen_dynasty",
+    "title": "The Fallen Dynasty (2030)",
+    "year": 2030,
+    "difficulty": "Hard",
+    "description": "You inherit leadership of an 80-year-old industrial conglomerate saddled with $500M in legacy debt, fractured family heirs, and obsolescent tech.",
+    "character_age": 42,
+    "starting_cash": 12000000,
+    "corp_name": "Vance-Stratton Global",
+    "starting_debt": 480000000,
+    "initial_corp_valuation": 350000000,
+    "objectives": ["Restructure and pay down $300M in debt", "Pacify rebellious family board members", "Restore company credit rating to AA"]
+  },
+  {
+    "id": "scenario_corporate_prodigy",
+    "title": "Corporate Prodigy (2035)",
+    "year": 2035,
+    "difficulty": "Medium",
+    "description": "You hold a 28% minority stake and the CTO seat in a surging AI unicorn. The aging founder is losing vision; you must rally shareholders for a boardroom takeover.",
+    "character_age": 31,
+    "starting_cash": 18000000,
+    "corp_name": "Cognitive Nexus",
+    "starting_debt": 60000000,
+    "initial_corp_valuation": 850000000,
+    "objectives": ["Accumulate >51% shareholder voting control", "Oust or buy out the founder", "Launch an IPO with $5B valuation"]
+  },
+  {
+    "id": "scenario_hostile_world",
+    "title": "Hostile World (2038)",
+    "year": 2038,
+    "difficulty": "Very Hard",
+    "description": "Global stagflation, international trade embargoes, and high interest rates squeeze corporate margins worldwide. Only the sharpest strategists will endure.",
+    "character_age": 36,
+    "starting_cash": 8000000,
+    "corp_name": "Solas Industrial",
+    "starting_debt": 120000000,
+    "initial_corp_valuation": 220000000,
+    "objectives": ["Maintain positive cash flow through global recession", "Acquire 2 distressed competitors at deep discounts", "Reach $10B valuation"]
+  }
+]

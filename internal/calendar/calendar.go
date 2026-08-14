@@ -1,0 +1,77 @@
+package calendar
+
+import (
+	"fmt"
+)
+
+// Date represents the game's chronological state.
+type Date struct {
+	TotalWeeks uint32 `json:"total_weeks"`
+	Year       int    `json:"year"`
+	Month      int    `json:"month"`        // 1 - 12
+	Week       int    `json:"week"`         // 1 - 4 (4 weeks per month, 48-52 weeks mapped)
+	WeekOfYear int    `json:"week_of_year"` // 1 - 52
+}
+
+// New creates a new Date starting at the specified year and week.
+func New(startYear int) Date {
+	return Date{
+		TotalWeeks: 0,
+		Year:       startYear,
+		Month:      1,
+		Week:       1,
+		WeekOfYear: 1,
+	}
+}
+
+// Advance advances the date by 1 week and returns cadence flags.
+func (d *Date) Advance() (isMonthEnd bool, isQuarterEnd bool, isYearEnd bool) {
+	d.TotalWeeks++
+	d.WeekOfYear++
+
+	if d.Week >= 4 {
+		d.Week = 1
+		d.Month++
+		isMonthEnd = true
+
+		if (d.Month-1)%3 == 0 {
+			isQuarterEnd = true
+		}
+
+		if d.Month > 12 {
+			d.Month = 1
+			d.Year++
+			d.WeekOfYear = 1
+			isYearEnd = true
+			isQuarterEnd = true
+		}
+	} else {
+		d.Week++
+	}
+
+	return isMonthEnd, isQuarterEnd, isYearEnd
+}
+
+// MonthName returns the three-letter abbreviation of the month.
+func (d Date) MonthName() string {
+	months := []string{
+		"JAN", "FEB", "MAR", "APR", "MAY", "JUN",
+		"JUL", "AUG", "SEP", "OCT", "NOV", "DEC",
+	}
+	if d.Month >= 1 && d.Month <= 12 {
+		return months[d.Month-1]
+	}
+	return "UNK"
+}
+
+// String returns formatted calendar date.
+func (d Date) String() string {
+	day := (d.Week-1)*7 + 1
+	return fmt.Sprintf("%02d %s %d (Wk %d)", day, d.MonthName(), d.Year, d.WeekOfYear)
+}
+
+// ShortString returns a short date string.
+func (d Date) ShortString() string {
+	day := (d.Week-1)*7 + 1
+	return fmt.Sprintf("%02d %s %d", day, d.MonthName(), d.Year)
+}

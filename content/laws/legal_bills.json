@@ -1,0 +1,86 @@
+[
+  {
+    "id": "law_corporate_tax_reform",
+    "name": "Corporate Tax Modernization Act",
+    "category": "Fiscal",
+    "description": "Increases top-bracket corporate statutory tax by +4% to fund national infrastructure while providing targeted R&D deduction credits.",
+    "tax_delta": 0.04,
+    "rd_subsidy_delta": 0.05,
+    "market_barrier_delta": 0.0,
+    "labor_cost_delta": 0.0,
+    "public_support": 65,
+    "business_support": 30
+  },
+  {
+    "id": "law_ai_safety_governance",
+    "name": "Autonomous AI Safety & Alignment Protocol",
+    "category": "High-Tech",
+    "description": "Mandates third-party safety audits and neural verification for advanced cognitive models. Increases R&D costs but boosts public trust.",
+    "tax_delta": 0.0,
+    "rd_subsidy_delta": -0.08,
+    "market_barrier_delta": 0.15,
+    "labor_cost_delta": 0.0,
+    "public_support": 78,
+    "business_support": 42
+  },
+  {
+    "id": "law_antitrust_enforcement",
+    "name": "Anti-Monopoly & Market Contestability Bill",
+    "category": "Antitrust",
+    "description": "Empowers regulators to block horizontal mergers where market concentration exceeds 40%, increasing competitive pressure.",
+    "tax_delta": 0.0,
+    "rd_subsidy_delta": 0.0,
+    "market_barrier_delta": -0.20,
+    "labor_cost_delta": 0.0,
+    "public_support": 82,
+    "business_support": 25
+  },
+  {
+    "id": "law_defense_rearmament",
+    "name": "Strategic Defense Modernization Initiative",
+    "category": "Defense",
+    "description": "Allocates massive multi-year defense procurement budgets for hypersonic platforms, orbital tracking, and cyber defense contracts.",
+    "tax_delta": 0.01,
+    "rd_subsidy_delta": 0.12,
+    "market_barrier_delta": 0.10,
+    "labor_cost_delta": 0.0,
+    "public_support": 54,
+    "business_support": 72
+  },
+  {
+    "id": "law_clean_energy_mandate",
+    "name": "Zero-Emission Grid Acceleration Accord",
+    "category": "Environment",
+    "description": "Imposes carbon levies on traditional hydrocarbon generation while funding generous capital depreciation subsidies for clean tech.",
+    "tax_delta": 0.02,
+    "rd_subsidy_delta": 0.10,
+    "market_barrier_delta": 0.08,
+    "labor_cost_delta": 0.02,
+    "public_support": 70,
+    "business_support": 45
+  },
+  {
+    "id": "law_labor_rights_charter",
+    "name": "Universal Worker Dignity & Automation Transition Bill",
+    "category": "Labor",
+    "description": "Imposes mandatory retraining severance funds on corporations implementing robotic automation, elevating baseline labor costs.",
+    "tax_delta": 0.0,
+    "rd_subsidy_delta": 0.0,
+    "market_barrier_delta": 0.05,
+    "labor_cost_delta": 0.08,
+    "public_support": 75,
+    "business_support": 28
+  },
+  {
+    "id": "law_foreign_investment_scrutiny",
+    "name": "Strategic Asset & Foreign Takeover Oversight Act",
+    "category": "Security",
+    "description": "Subjects cross-border acquisitions in critical infrastructure, AI, and semiconductors to sovereign security vetoes.",
+    "tax_delta": 0.0,
+    "rd_subsidy_delta": 0.0,
+    "market_barrier_delta": 0.25,
+    "labor_cost_delta": 0.0,
+    "public_support": 68,
+    "business_support": 50
+  }
+]

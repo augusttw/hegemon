@@ -1,0 +1,48 @@
+[
+  {
+    "id": "evt_econ_central_bank_shock",
+    "title": "Central Bank Liquidity Tightening",
+    "category": "economic",
+    "description": "Fearing runaway asset bubbles, the Central Bank unexpectedly hikes the benchmark policy rate by +150 bps, increasing corporate borrowing costs and depressing stock multiples.",
+    "cooldown_weeks": 104,
+    "base_probability": 0.10,
+    "choices": [
+      {
+        "id": "refinance_debt",
+        "label": "De-leverage and repay high-interest floating debt ($50M)",
+        "cost": 50000000,
+        "debt_reduction": 50000000,
+        "credit_rating_boost": true
+      },
+      {
+        "id": "absorb_higher_interest",
+        "label": "Absorb higher interest expense and maintain aggressive capital expenditure",
+        "cost": 0,
+        "debt_reduction": 0,
+        "credit_rating_boost": false
+      }
+    ]
+  },
+  {
+    "id": "evt_econ_commodity_supercycle",
+    "title": "Rare Earth & Strategic Mineral Boom",
+    "category": "economic",
+    "description": "Surging global demand for electric motors and computing hardware has triggered a massive price spike in rare earth elements and lithium.",
+    "cooldown_weeks": 156,
+    "base_probability": 0.12,
+    "choices": [
+      {
+        "id": "long_term_hedging",
+        "label": "Sign 5-year fixed-price commodity supply contracts ($30M hedge)",
+        "cost": 30000000,
+        "margin_delta": 0.02
+      },
+      {
+        "id": "spot_market_exposure",
+        "label": "Rely on dynamic spot markets",
+        "cost": 0,
+        "margin_delta": -0.02
+      }
+    ]
+  }
+]

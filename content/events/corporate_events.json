@@ -1,0 +1,106 @@
+[
+  {
+    "id": "evt_corp_breakthrough_leak",
+    "title": "Confidential R&D Breakthrough",
+    "category": "corporate",
+    "description": "Your senior engineering team has achieved an unexpected synthesis breakthrough in advanced materials. However, rumors have reached competitor headhunters.",
+    "condition_has_corp": true,
+    "cooldown_weeks": 78,
+    "base_probability": 0.15,
+    "choices": [
+      {
+        "id": "patent_immediately",
+        "label": "File international patents and grant team $20M retention bonuses (+Tech, -Cash)",
+        "cost": 20000000,
+        "tech_bonus": 15,
+        "brand_gain": 8,
+        "executive_loyalty_gain": 12
+      },
+      {
+        "id": "keep_trade_secret",
+        "label": "Classify as an ultra-black trade secret without public patents (+Margin Advantage, +Intel Risk)",
+        "cost": 0,
+        "tech_bonus": 10,
+        "margin_bonus": 0.04,
+        "intel_risk": 20
+      }
+    ]
+  },
+  {
+    "id": "evt_corp_union_strike",
+    "title": "Industrial Labor Dispute",
+    "category": "corporate",
+    "description": "Factory and logistics workers have formed a strike coalition demanding a 12% baseline wage increase, overtime caps, and guarantees against robotic displacement.",
+    "condition_has_corp": true,
+    "cooldown_weeks": 104,
+    "base_probability": 0.12,
+    "choices": [
+      {
+        "id": "concede_wages",
+        "label": "Sign collective bargaining agreement (+Worker Morale, -Margins)",
+        "cost": 5000000,
+        "margin_delta": -0.02,
+        "public_trust_gain": 10,
+        "productivity_gain": 8
+      },
+      {
+        "id": "accelerate_automation",
+        "label": "Lock out strikers and deploy autonomous robotic replacement units (+Efficiency, -Public Trust, -Gov Access)",
+        "cost": 35000000,
+        "margin_delta": 0.05,
+        "public_trust_gain": -15,
+        "gov_access_gain": -10
+      }
+    ]
+  },
+  {
+    "id": "evt_corp_hostile_takeover_rumor",
+    "title": "Hostile Share Accumulation Detected",
+    "category": "corporate",
+    "description": "Intelligence reports reveal that a foreign sovereign wealth fund has quietly acquired 14% of your company's public float through offshore shell conduits.",
+    "condition_has_corp": true,
+    "condition_publicly_traded": true,
+    "cooldown_weeks": 156,
+    "base_probability": 0.10,
+    "choices": [
+      {
+        "id": "poison_pill",
+        "label": "Adopt Shareholder Rights Plan / Poison Pill defense (-Share Price temporarily, Preserves Control)",
+        "cost": 15000000,
+        "board_loyalty_gain": 15,
+        "valuation_delta": -0.05
+      },
+      {
+        "id": "buyback_shares",
+        "label": "Execute emergency $100M open market share buyback (+Player Control, -Corporate Cash)",
+        "cost": 100000000,
+        "player_shares_gain": 0.06,
+        "valuation_delta": 0.08
+      }
+    ]
+  },
+  {
+    "id": "evt_corp_supplier_insolvency",
+    "title": "Critical Tier-1 Supplier Insolvency",
+    "category": "corporate",
+    "description": "Your primary supplier of specialized sub-components has collapsed into bankruptcy. Key production lines risk grinding to a halt within 3 weeks.",
+    "condition_has_corp": true,
+    "cooldown_weeks": 104,
+    "base_probability": 0.14,
+    "choices": [
+      {
+        "id": "acquire_supplier_assets",
+        "label": "Acquire bankrupt supplier's assets in emergency fire sale ($40M) (Vertical Integration)",
+        "cost": 40000000,
+        "margin_delta": 0.03,
+        "tech_bonus": 5
+      },
+      {
+        "id": "switch_emergency_contractors",
+        "label": "Contract premium secondary suppliers at +25% unit cost",
+        "cost": 12000000,
+        "margin_delta": -0.03
+      }
+    ]
+  }
+]

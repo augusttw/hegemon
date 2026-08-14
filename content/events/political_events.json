@@ -1,0 +1,54 @@
+[
+  {
+    "id": "evt_pol_parliamentary_inquiry",
+    "title": "Parliamentary Antitrust Sub-Committee Inquiry",
+    "category": "political",
+    "description": "Opposition lawmakers have convened a televised legislative committee into market concentration in high-tech and defense, summoning you to testify.",
+    "condition_has_corp": true,
+    "cooldown_weeks": 104,
+    "base_probability": 0.12,
+    "choices": [
+      {
+        "id": "deploy_top_lobbyists",
+        "label": "Deploy K-Street legal lobby counsel & fund bipartisan PACs ($25M)",
+        "cost": 25000000,
+        "gov_access_gain": 15,
+        "public_trust_gain": -5,
+        "regulatory_risk_reduction": 0.15
+      },
+      {
+        "id": "transparent_testimony",
+        "label": "Deliver candid, cooperative testimony highlighting consumer benefits",
+        "cost": 0,
+        "gov_access_gain": 5,
+        "public_trust_gain": 12,
+        "regulatory_risk_reduction": 0.05
+      }
+    ]
+  },
+  {
+    "id": "evt_pol_presidential_procurement",
+    "title": "Confidential National Security Procurement Contract",
+    "category": "political",
+    "description": "The Ministry of Defense is awarding a secretive $500M multi-year framework contract for autonomous command-and-control software and satellite telemetry.",
+    "condition_has_corp": true,
+    "cooldown_weeks": 156,
+    "base_probability": 0.15,
+    "choices": [
+      {
+        "id": "submit_prime_bid",
+        "label": "Commit $40M engineering consortium to win prime contractor status",
+        "cost": 40000000,
+        "contract_revenue_gain": 500000000,
+        "gov_access_gain": 20,
+        "prestige_gain": 15
+      },
+      {
+        "id": "pass_on_procurement",
+        "label": "Pass on defense work to avoid public pacifist boycotts",
+        "cost": 0,
+        "public_trust_gain": 8
+      }
+    ]
+  }
+]

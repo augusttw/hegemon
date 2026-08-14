@@ -2,60 +2,63 @@ package intelligence
 
 import "fmt"
 
-// ConfidenceLevel describes report accuracy.
+// ConfidenceLevel defines accuracy of intelligence estimates.
 type ConfidenceLevel string
 
 const (
-	ConfidenceLow      ConfidenceLevel = "LOW"
-	ConfidenceMedium   ConfidenceLevel = "MEDIUM"
-	ConfidenceHigh     ConfidenceLevel = "HIGH"
-	ConfidenceVerified ConfidenceLevel = "VERIFIED"
+	ConfidenceLow      ConfidenceLevel = "BAIXA (RUMOR)"
+	ConfidenceMedium   ConfidenceLevel = "MÉDIA (FONTE ÚNICA)"
+	ConfidenceHigh     ConfidenceLevel = "ALTA (VERIFICADA)"
+	ConfidenceVerified ConfidenceLevel = "CERTIFICADA (GRAVAÇÃO)"
 )
 
-// NetworkAllocation distributes intelligence budget across the 5 pillars (sum to 100%).
-type NetworkAllocation struct {
-	GovRegulatory  int `json:"gov_regulatory"`  // %
-	CompetitorCorp int `json:"competitor_corp"` // %
-	MacroEconomic  int `json:"macro_economic"`  // %
-	TechDiscovery  int `json:"tech_discovery"`  // %
-	CounterIntel   int `json:"counter_intel"`   // %
+// AgencyAllocation tracks budget distribution across strategic intelligence pillars.
+type AgencyAllocation struct {
+	GovRegulatory  int `json:"gov_regulatory"`
+	CompetitorCorp int `json:"competitor_corp"`
+	MacroEconomic  int `json:"macro_economic"`
+	TechDiscovery  int `json:"tech_discovery"`
+	CounterIntel   int `json:"counter_intel"`
 }
 
-// DefaultAllocation provides a balanced baseline.
-func DefaultAllocation() NetworkAllocation {
-	return NetworkAllocation{
-		GovRegulatory:  25,
+// DefaultAllocation returns balanced allocation across 5 pillars.
+func DefaultAllocation() AgencyAllocation {
+	return AgencyAllocation{
+		GovRegulatory:  20,
 		CompetitorCorp: 30,
 		MacroEconomic:  15,
-		TechDiscovery:  15,
+		TechDiscovery:  20,
 		CounterIntel:   15,
 	}
 }
 
-// IntelReport represents an actionable intelligence dossier with incomplete estimation intervals.
+// IntelReport represents a classified dossier or strategic early warning.
 type IntelReport struct {
 	ID               string          `json:"id"`
 	DateStr          string          `json:"date_str"`
-	Category         string          `json:"category"` // Gov, Competitor, Econ, Tech, Security
+	Category         string          `json:"category"`
 	Title            string          `json:"title"`
 	Summary          string          `json:"summary"`
-	EstimatedProbMin int             `json:"estimated_prob_min"` // e.g. 55%
-	EstimatedProbMax int             `json:"estimated_prob_max"` // e.g. 78%
+	EstimatedProbMin int             `json:"estimated_prob_min"`
+	EstimatedProbMax int             `json:"estimated_prob_max"`
 	Confidence       ConfidenceLevel `json:"confidence"`
-	TargetEntityID   string          `json:"target_entity_id,omitempty"`
+	TargetEntityID   string          `json:"target_entity_id"`
+	TargetName       string          `json:"target_name"`
 	ExpiresWeeks     int             `json:"expires_weeks"`
-	IsRead           bool            `json:"is_read"`
+	IsClassified     bool            `json:"is_classified"`
 }
 
-// OperationType defines a strategic intelligence operation.
+// OperationType defines a covert corporate intelligence action.
 type OperationType string
 
 const (
-	OpIndustrialEspionage    OperationType = "Espionagem Industrial"
-	OpRegulatorySurveillance OperationType = "Vigilância Regulatória"
-	OpFinancialForensics     OperationType = "Auditoria Forense de Concorrente"
-	OpDisinformation         OperationType = "Campanha de Desinformação"
-	OpCounterIntelAudit      OperationType = "Varredura de Contrainteligência"
+	OpIndustrialEspionage    OperationType = "Espionagem Industrial & Roubo de P&D"
+	OpRegulatorySurveillance OperationType = "Vigilância de Bastidores em Ministérios"
+	OpFinancialForensics     OperationType = "Auditoria Forense de Balanço Rival"
+	OpDisinformation         OperationType = "Campanha de Desinformação na Mídia"
+	OpCounterIntelAudit      OperationType = "Varredura de Contrainteligência & Caça a Toupeiras"
+	OpCyberSabotage          OperationType = "Ataque Cibernético & Sabotagem Fabril"
+	OpExecutiveBlackmail     OperationType = "Chantagem & Coleta de Escândalos de CEO"
 )
 
 // IntelOperation represents an active covert corporate initiative.
@@ -64,34 +67,51 @@ type IntelOperation struct {
 	CorpID        string        `json:"corp_id"`
 	Type          OperationType `json:"type"`
 	TargetID      string        `json:"target_id"`
+	TargetName    string        `json:"target_name"`
 	WeeklyCost    int64         `json:"weekly_cost"`
 	ProgressWeeks int           `json:"progress_weeks"`
 	DurationWeeks int           `json:"duration_weeks"`
-	SuccessRate   int           `json:"success_rate"`  // 0 - 100%
-	ExposureRisk  int           `json:"exposure_risk"` // 0 - 100%
+	SuccessRate   int           `json:"success_rate"`
+	ExposureRisk  int           `json:"exposure_risk"`
 	IsComplete    bool          `json:"is_complete"`
 }
 
-// IntelAgency represents an organization's intelligence apparatus.
-type IntelAgency struct {
-	CorpID             string            `json:"corp_id"`
-	WeeklyBudget       int64             `json:"weekly_budget"`
-	Allocation         NetworkAllocation `json:"allocation"`
-	ActiveOperations   []IntelOperation  `json:"active_operations"`
-	Dossiers           []IntelReport     `json:"dossiers"`
-	CounterIntelRating int               `json:"counter_intel_rating"`
+// IntelligenceAgency tracks a corporation's intelligence operations.
+type IntelligenceAgency struct {
+	CorpID             string           `json:"corp_id"`
+	WeeklyBudget       int64            `json:"weekly_budget"`
+	Allocation         AgencyAllocation `json:"allocation"`
+	ActiveOperations   []IntelOperation `json:"active_operations"`
+	Dossiers           []IntelReport    `json:"dossiers"`
+	CounterIntelRating int              `json:"counter_intel_rating"`
 }
 
-// AddReport appends a new intelligence report.
-func (ia *IntelAgency) AddReport(report IntelReport) {
-	ia.Dossiers = append([]IntelReport{report}, ia.Dossiers...)
-	if len(ia.Dossiers) > 20 {
-		ia.Dossiers = ia.Dossiers[:20] // retain 20 most recent
+// IntelAgency is an alias for IntelligenceAgency.
+type IntelAgency = IntelligenceAgency
+
+// NewAgency creates an active corporate intelligence department.
+func NewAgency(corpID string, weeklyBudget int64) IntelligenceAgency {
+	return IntelligenceAgency{
+		CorpID:       corpID,
+		WeeklyBudget: weeklyBudget,
+		Allocation:   DefaultAllocation(),
 	}
 }
 
-// Summary returns brief status.
-func (ia IntelAgency) Summary() string {
-	return fmt.Sprintf("Budget: $%dK/wk | Active Reports: %d | Active Ops: %d | CI Rating: %d",
-		ia.WeeklyBudget/1000, len(ia.Dossiers), len(ia.ActiveOperations), ia.CounterIntelRating)
+// AddReport appends a new intelligence dossier.
+func (ia *IntelligenceAgency) AddReport(rep IntelReport) {
+	ia.Dossiers = append([]IntelReport{rep}, ia.Dossiers...)
+	if len(ia.Dossiers) > 25 {
+		ia.Dossiers = ia.Dossiers[:25]
+	}
+}
+
+// ValidateAllocation ensures budget distribution sums to 100%.
+func (ia *IntelligenceAgency) ValidateAllocation() error {
+	sum := ia.Allocation.GovRegulatory + ia.Allocation.CompetitorCorp +
+		ia.Allocation.MacroEconomic + ia.Allocation.TechDiscovery + ia.Allocation.CounterIntel
+	if sum != 100 {
+		return fmt.Errorf("alocação de inteligência deve somar exatamente 100%% (atual: %d%%)", sum)
+	}
+	return nil
 }

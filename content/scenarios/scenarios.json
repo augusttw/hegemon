@@ -63,5 +63,31 @@
     "starting_debt": 120000000,
     "initial_corp_valuation": 220000000,
     "objectives": ["Manter fluxo de caixa positivo durante a recessão mundial", "Adquirir 2 concorrentes em crise a preços depreciados", "Alcançar valuation de $10 Bilhões"]
+  },
+  {
+    "id": "scenario_biotech_emperor",
+    "title": "O Monopólio da Vida & Biotecnologia (2036)",
+    "year": 2036,
+    "difficulty": "Médio",
+    "description": "Você lidera um laboratório pioneiro que sintetizou a primeira terapia de rejuvenescimento celular epigenético. Megacorporações rivais tentam roubar a patente enquanto ministros ameaçam estatizar a fórmula.",
+    "character_age": 39,
+    "starting_cash": 45000000,
+    "corp_name": "GenSys Therapeutics",
+    "starting_debt": 80000000,
+    "initial_corp_valuation": 1200000000,
+    "objectives": ["Manter 100% do monopólio da patente de Rejuvenescimento", "Expandir filiais para Seraphis e Vandoria", "Alcançar valuation de $50 Bilhões"]
+  },
+  {
+    "id": "scenario_aerospace_hegemon",
+    "title": "A Conquista Orbital & Defesa (2040)",
+    "year": 2040,
+    "difficulty": "Difícil",
+    "description": "A corrida espacial militarizada começou. Com foguetes reutilizáveis pesados e satélites quânticos, sua missão é monopolizar a infraestrutura orbital global e contratos de defesa soberanos.",
+    "character_age": 34,
+    "starting_cash": 60000000,
+    "corp_name": "Astra Orbital Dynamics",
+    "starting_debt": 250000000,
+    "initial_corp_valuation": 2800000000,
+    "objectives": ["Garantir contratos de defesa plurianuais com 3 nações", "Construir uma constelação de satélites de comunicações quânticas", "Tornar-se a maior megacorporação de defesa do mundo"]
   }
 ]

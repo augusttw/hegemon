@@ -4,6 +4,8 @@ import (
 	"fmt"
 	"hegemon/internal/app"
 	"hegemon/internal/data/save"
+	"hegemon/internal/domain/corporation"
+	"hegemon/internal/domain/intelligence"
 	"hegemon/internal/domain/research"
 	"hegemon/internal/tui/views"
 	"strings"
@@ -19,6 +21,9 @@ const (
 	StateNewGame UIState = iota
 	StateInGame
 	StateModalEvent
+	StateModalLoan
+	StateModalInternational
+	StateModalIntelOp
 	StateSaveMenu
 	StateLoadMenu
 	StateHelpOverlay
@@ -34,15 +39,29 @@ type Model struct {
 	Height           int
 	FeedbackMessage  string
 	LastBreakingNews string
+	ScrollOffsets    [10]int
 
-	// Modal / Menu selection state
-	SelectedChoice   int
-	SelectedScenario int
-	SelectedDivision int
-	SelectedTechIdx  int
-	SelectedSaveIdx  int
-	SaveList         []save.SaveMetadata
-	SaveFiles        []string
+	// Modal / Menu selection states
+	SelectedChoice    int
+	SelectedScenario  int
+	SelectedDivision  int
+	SelectedDebtIdx   int
+	SelectedFamilyIdx int
+	SelectedTechIdx   int
+	SelectedDossier   int
+	SelectedSaveIdx   int
+	SaveList          []save.SaveMetadata
+	SaveFiles         []string
+
+	// Sub-modal states
+	LoanBankIdx    int
+	LoanAmountIdx  int
+	IntlCountryIdx int
+	IntlSectorIdx  int
+	IntlStepIdx    int // 0 = country, 1 = sector
+	IntelTargetIdx int
+	IntelOpTypeIdx int
+	IntelStepIdx   int // 0 = target, 1 = op type
 }
 
 // NewModel creates an initialized TUI model.
@@ -58,7 +77,14 @@ func NewModel(application *app.App) Model {
 		SelectedChoice:   0,
 		SelectedScenario: 0,
 		SelectedDivision: 0,
+		SelectedDebtIdx:  0,
 		SelectedTechIdx:  0,
+		LoanBankIdx:      0,
+		LoanAmountIdx:    1,
+		IntlCountryIdx:   0,
+		IntlSectorIdx:    0,
+		IntelTargetIdx:   0,
+		IntelOpTypeIdx:   0,
 	}
 }
 
@@ -75,6 +101,21 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		m.Height = msg.Height
 		return m, nil
 
+	case tea.MouseMsg:
+		// Process Mouse Wheel Scrolling
+		mouseStr := strings.ToLower(msg.String())
+		if strings.Contains(mouseStr, "wheel down") || strings.Contains(mouseStr, "down") {
+			m.ScrollOffsets[m.CurrentTab] += 3
+		} else if strings.Contains(mouseStr, "wheel up") || strings.Contains(mouseStr, "up") {
+			if m.ScrollOffsets[m.CurrentTab] > 0 {
+				m.ScrollOffsets[m.CurrentTab] -= 3
+				if m.ScrollOffsets[m.CurrentTab] < 0 {
+					m.ScrollOffsets[m.CurrentTab] = 0
+				}
+			}
+		}
+		return m, nil
+
 	case tea.KeyPressMsg:
 		key := msg.String()
 
@@ -89,6 +130,12 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			return m.updateNewGame(key)
 		case StateModalEvent:
 			return m.updateModalEvent(key)
+		case StateModalLoan:
+			return m.updateModalLoan(key)
+		case StateModalInternational:
+			return m.updateModalInternational(key)
+		case StateModalIntelOp:
+			return m.updateModalIntelOp(key)
 		case StateSaveMenu:
 			return m.updateSaveMenu(key)
 		case StateLoadMenu:
@@ -158,6 +205,170 @@ func (m Model) updateModalEvent(key string) (tea.Model, tea.Cmd) {
 	return m, nil
 }
 
+func (m Model) updateModalLoan(key string) (tea.Model, tea.Cmd) {
+	amounts := []int64{10000000, 25000000, 50000000, 100000000, 250000000}
+	banks := corporation.AvailableBanks()
+	numBanks := len(banks) + 1 // +1 for family trust fund
+
+	switch key {
+	case "up", "k":
+		if m.LoanBankIdx > 0 {
+			m.LoanBankIdx--
+		}
+	case "down", "j":
+		if m.LoanBankIdx < numBanks-1 {
+			m.LoanBankIdx++
+		}
+	case "left", "h":
+		if m.LoanAmountIdx > 0 {
+			m.LoanAmountIdx--
+		}
+	case "right", "l":
+		if m.LoanAmountIdx < len(amounts)-1 {
+			m.LoanAmountIdx++
+		}
+	case "enter":
+		chosenAmount := amounts[m.LoanAmountIdx]
+		if m.LoanBankIdx == 0 {
+			// Family Loan
+			if err := m.App.ExecuteCommand(app.BorrowFamilyLoanCommand{Amount: chosenAmount}); err != nil {
+				m.FeedbackMessage = fmt.Sprintf("Mútuo familiar não autorizado: %v", err)
+			} else {
+				m.FeedbackMessage = fmt.Sprintf("Mútuo familiar de %s tomado a 2.0%% de juros.", views.FormatMoney(chosenAmount))
+			}
+		} else {
+			// Commercial Bank Loan
+			bank := banks[m.LoanBankIdx-1]
+			if err := m.App.ExecuteCommand(app.IssueDebtCommand{
+				Amount:       chosenAmount,
+				InterestRate: bank.BaseRate,
+				MaturityWks:  208,
+				CreditorName: bank.Name,
+				CreditorID:   bank.ID,
+			}); err != nil {
+				m.FeedbackMessage = fmt.Sprintf("Crédito bancário recusado: %v", err)
+			} else {
+				m.FeedbackMessage = fmt.Sprintf("Linha de crédito de %s contratada com %s.", views.FormatMoney(chosenAmount), bank.Name)
+			}
+		}
+		m.State = StateInGame
+	case "esc":
+		m.State = StateInGame
+	}
+	return m, nil
+}
+
+func (m Model) updateModalInternational(key string) (tea.Model, tea.Cmd) {
+	countries := m.App.Content.Countries
+	sectors := m.App.Content.Sectors
+
+	switch key {
+	case "tab":
+		m.IntlStepIdx = (m.IntlStepIdx + 1) % 2
+	case "up", "k":
+		if m.IntlStepIdx == 0 {
+			if m.IntlCountryIdx > 0 {
+				m.IntlCountryIdx--
+			}
+		} else {
+			if m.IntlSectorIdx > 0 {
+				m.IntlSectorIdx--
+			}
+		}
+	case "down", "j":
+		if m.IntlStepIdx == 0 {
+			if m.IntlCountryIdx < len(countries)-1 {
+				m.IntlCountryIdx++
+			}
+		} else {
+			if m.IntlSectorIdx < len(sectors)-1 {
+				m.IntlSectorIdx++
+			}
+		}
+	case "enter":
+		targetCountry := countries[m.IntlCountryIdx]
+		targetSector := sectors[m.IntlSectorIdx]
+		if err := m.App.ExecuteCommand(app.ExpandInternationalDivisionCommand{
+			CountryID: targetCountry.ID,
+			SectorID:  targetSector.ID,
+			Capex:     25000000,
+		}); err != nil {
+			m.FeedbackMessage = fmt.Sprintf("Expansão internacional falhou: %v", err)
+		} else {
+			m.FeedbackMessage = fmt.Sprintf("Nova filial internacional inaugurada em %s no setor de %s.", targetCountry.Name, targetSector.Name)
+		}
+		m.State = StateInGame
+	case "esc":
+		m.State = StateInGame
+	}
+	return m, nil
+}
+
+func (m Model) updateModalIntelOp(key string) (tea.Model, tea.Cmd) {
+	var targetIDs []string
+	var targetNames []string
+	for cID, c := range m.App.World.Corporations {
+		if cID != m.App.World.PlayerCorpID {
+			targetIDs = append(targetIDs, cID)
+			targetNames = append(targetNames, c.Name)
+		}
+	}
+
+	opTypes := []intelligence.OperationType{
+		intelligence.OpIndustrialEspionage,
+		intelligence.OpCyberSabotage,
+		intelligence.OpExecutiveBlackmail,
+		intelligence.OpFinancialForensics,
+		intelligence.OpCounterIntelAudit,
+		intelligence.OpRegulatorySurveillance,
+	}
+
+	switch key {
+	case "tab":
+		m.IntelStepIdx = (m.IntelStepIdx + 1) % 2
+	case "up", "k":
+		if m.IntelStepIdx == 0 {
+			if m.IntelTargetIdx > 0 {
+				m.IntelTargetIdx--
+			}
+		} else {
+			if m.IntelOpTypeIdx > 0 {
+				m.IntelOpTypeIdx--
+			}
+		}
+	case "down", "j":
+		if m.IntelStepIdx == 0 {
+			if m.IntelTargetIdx < len(targetIDs)-1 {
+				m.IntelTargetIdx++
+			}
+		} else {
+			if m.IntelOpTypeIdx < len(opTypes)-1 {
+				m.IntelOpTypeIdx++
+			}
+		}
+	case "enter":
+		if len(targetIDs) > m.IntelTargetIdx && len(opTypes) > m.IntelOpTypeIdx {
+			tID := targetIDs[m.IntelTargetIdx]
+			tName := targetNames[m.IntelTargetIdx]
+			opType := opTypes[m.IntelOpTypeIdx]
+
+			if err := m.App.ExecuteCommand(app.LaunchIntelOpCommand{
+				Type:       opType,
+				TargetID:   tID,
+				TargetName: tName,
+			}); err != nil {
+				m.FeedbackMessage = fmt.Sprintf("Missão cancelada: %v", err)
+			} else {
+				m.FeedbackMessage = fmt.Sprintf("Operação Coverta de %s deflagrada contra %s.", opType, tName)
+			}
+		}
+		m.State = StateInGame
+	case "esc":
+		m.State = StateInGame
+	}
+	return m, nil
+}
+
 func (m Model) updateInGame(key string) (tea.Model, tea.Cmd) {
 	// Check for active pending event modal
 	if m.App.World != nil && m.App.World.PendingEvent != nil {
@@ -184,11 +395,24 @@ func (m Model) updateInGame(key string) (tea.Model, tea.Cmd) {
 		m.openLoadMenu()
 		return m, nil
 
+	// Viewport Scrolling Keys
+	case "pgdown", "ctrl+d":
+		m.ScrollOffsets[m.CurrentTab] += 8
+	case "pgup", "ctrl+u":
+		if m.ScrollOffsets[m.CurrentTab] > 0 {
+			m.ScrollOffsets[m.CurrentTab] -= 8
+			if m.ScrollOffsets[m.CurrentTab] < 0 {
+				m.ScrollOffsets[m.CurrentTab] = 0
+			}
+		}
+
 	// Tab Navigation
 	case "tab":
 		m.CurrentTab = (m.CurrentTab + 1) % 10
+		m.ScrollOffsets[m.CurrentTab] = 0
 	case "shift+tab":
 		m.CurrentTab = (m.CurrentTab + 9) % 10
+		m.ScrollOffsets[m.CurrentTab] = 0
 	case "1":
 		m.CurrentTab = views.TabDashboard
 	case "2":
@@ -244,28 +468,38 @@ func (m *Model) handleTabAction(key string) {
 	case views.TabCorporation:
 		switch key {
 		case "d", "D":
-			// Issue $50M Debt Line
-			if err := m.App.ExecuteCommand(app.IssueDebtCommand{
-				Amount:       50000000,
-				InterestRate: 0.052,
-				MaturityWks:  156,
-			}); err != nil {
-				m.FeedbackMessage = fmt.Sprintf("Emissão de dívida rejeitada: %v", err)
+			m.State = StateModalLoan
+		case "f", "F":
+			if err := m.App.ExecuteCommand(app.BorrowFamilyLoanCommand{Amount: 25000000}); err != nil {
+				m.FeedbackMessage = fmt.Sprintf("Mútuo familiar não autorizado: %v", err)
 			} else {
-				m.FeedbackMessage = "Linha de crédito de $50M subscrita com sucesso."
+				m.FeedbackMessage = "Mútuo familiar de $25M tomado junto ao fundo da dinastia a 2.0%."
+			}
+		case "up", "k":
+			if m.SelectedDebtIdx > 0 {
+				m.SelectedDebtIdx--
+			} else if m.ScrollOffsets[m.CurrentTab] > 0 {
+				m.ScrollOffsets[m.CurrentTab]--
+			}
+		case "down", "j":
+			if m.SelectedDebtIdx < len(corp.DebtFacilities)-1 {
+				m.SelectedDebtIdx++
+			} else {
+				m.ScrollOffsets[m.CurrentTab]++
 			}
 		case "r", "R":
-			// Repay $25M Debt
 			if err := m.App.ExecuteCommand(app.RepayDebtCommand{
-				DebtIndex: 0,
+				DebtIndex: m.SelectedDebtIdx,
 				Amount:    25000000,
 			}); err != nil {
 				m.FeedbackMessage = fmt.Sprintf("Amortização não autorizada: %v", err)
 			} else {
 				m.FeedbackMessage = "Amortização de $25M de dívida executada."
+				if m.SelectedDebtIdx >= len(corp.DebtFacilities) && m.SelectedDebtIdx > 0 {
+					m.SelectedDebtIdx = len(corp.DebtFacilities) - 1
+				}
 			}
 		case "b", "B":
-			// Buyback $10M Shares
 			if err := m.App.ExecuteCommand(app.BuybackSharesCommand{
 				Amount: 10000000,
 			}); err != nil {
@@ -277,13 +511,32 @@ func (m *Model) handleTabAction(key string) {
 
 	case views.TabDivisions:
 		switch key {
+		case "i", "I", "n":
+			m.State = StateModalInternational
 		case "up", "k":
 			if m.SelectedDivision > 0 {
 				m.SelectedDivision--
+			} else if m.ScrollOffsets[m.CurrentTab] > 0 {
+				m.ScrollOffsets[m.CurrentTab]--
 			}
 		case "down", "j":
 			if m.SelectedDivision < len(corp.Divisions)-1 {
 				m.SelectedDivision++
+			} else {
+				m.ScrollOffsets[m.CurrentTab]++
+			}
+		case "p", "P":
+			if len(corp.Divisions) > m.SelectedDivision {
+				div := &corp.Divisions[m.SelectedDivision]
+				switch div.PricingStrategy {
+				case corporation.PricingPremium:
+					div.PricingStrategy = corporation.PricingCompetitive
+				case corporation.PricingCompetitive:
+					div.PricingStrategy = corporation.PricingPredatory
+				default:
+					div.PricingStrategy = corporation.PricingPremium
+				}
+				m.FeedbackMessage = fmt.Sprintf("Estratégia de preço da filial ajustada para: %s", div.PricingStrategy)
 			}
 		case "q", "Q":
 			if err := m.App.ExecuteCommand(app.InvestDivisionCommand{
@@ -339,10 +592,14 @@ func (m *Model) handleTabAction(key string) {
 		case "up", "k":
 			if m.SelectedTechIdx > 0 {
 				m.SelectedTechIdx--
+			} else if m.ScrollOffsets[m.CurrentTab] > 0 {
+				m.ScrollOffsets[m.CurrentTab]--
 			}
 		case "down", "j":
 			if m.SelectedTechIdx < len(avail)-1 {
 				m.SelectedTechIdx++
+			} else {
+				m.ScrollOffsets[m.CurrentTab]++
 			}
 		case "enter":
 			if len(avail) > m.SelectedTechIdx {
@@ -357,31 +614,73 @@ func (m *Model) handleTabAction(key string) {
 			}
 		}
 
+	case views.TabDynasty:
+		fam := m.App.World.GetPlayerFamily()
+		switch key {
+		case "up", "k":
+			if m.SelectedFamilyIdx > 0 {
+				m.SelectedFamilyIdx--
+			} else if m.ScrollOffsets[m.CurrentTab] > 0 {
+				m.ScrollOffsets[m.CurrentTab]--
+			}
+		case "down", "j":
+			if fam != nil && m.SelectedFamilyIdx < len(fam.MemberIDs)-1 {
+				m.SelectedFamilyIdx++
+			} else {
+				m.ScrollOffsets[m.CurrentTab]++
+			}
+		case "f", "F":
+			if err := m.App.ExecuteCommand(app.BorrowFamilyLoanCommand{Amount: 25000000}); err != nil {
+				m.FeedbackMessage = fmt.Sprintf("Mútuo familiar recusado: %v", err)
+			} else {
+				m.FeedbackMessage = "Mútuo de $25M tomado com a dinastia a 2.0%."
+			}
+		case "d", "D":
+			if err := m.App.ExecuteCommand(app.DepositFamilyTrustCommand{Amount: 10000000, IsPlayer: true}); err != nil {
+				m.FeedbackMessage = fmt.Sprintf("Aporte rejeitado: %v", err)
+			} else {
+				m.FeedbackMessage = "Aporte de $10M realizado no fundo fiduciário familiar."
+			}
+		case "p", "P":
+			if fam != nil && len(fam.MemberIDs) > m.SelectedFamilyIdx {
+				targetHeirID := fam.MemberIDs[m.SelectedFamilyIdx]
+				fam.Will.PrimaryHeirID = targetHeirID
+				m.FeedbackMessage = fmt.Sprintf("Herdeiro %s nomeado como sucessor primário do testamento.", targetHeirID)
+			}
+		}
+
 	case views.TabIntel:
 		agency := m.App.World.GetPlayerIntel()
 		switch key {
+		case "o", "O":
+			m.State = StateModalIntelOp
+		case "up", "k":
+			if m.SelectedDossier > 0 {
+				m.SelectedDossier--
+			} else if m.ScrollOffsets[m.CurrentTab] > 0 {
+				m.ScrollOffsets[m.CurrentTab]--
+			}
+		case "down", "j":
+			if agency != nil && m.SelectedDossier < len(agency.Dossiers)-1 {
+				m.SelectedDossier++
+			} else {
+				m.ScrollOffsets[m.CurrentTab]++
+			}
 		case "e", "E":
 			if err := m.App.ExecuteCommand(app.LaunchIntelOpCommand{
-				Type:     "Espionagem Industrial",
-				TargetID: "corp_aegis_dynamics",
+				Type:       intelligence.OpIndustrialEspionage,
+				TargetID:   "corp_aegis_dynamics",
+				TargetName: "Aegis Dynamics Group",
 			}); err != nil {
 				m.FeedbackMessage = fmt.Sprintf("Operação cancelada: %v", err)
 			} else {
-				m.FeedbackMessage = "Missão de Espionagem Industrial deflagrada."
-			}
-		case "s", "S":
-			if err := m.App.ExecuteCommand(app.LaunchIntelOpCommand{
-				Type:     "Vigilância Regulatória",
-				TargetID: "country_aethelgard",
-			}); err != nil {
-				m.FeedbackMessage = fmt.Sprintf("Operação cancelada: %v", err)
-			} else {
-				m.FeedbackMessage = "Vigilância nos gabinetes ministeriais ativada."
+				m.FeedbackMessage = "Missão de Espionagem Industrial deflagrada contra Aegis Dynamics."
 			}
 		case "a", "A":
 			if err := m.App.ExecuteCommand(app.LaunchIntelOpCommand{
-				Type:     "Varredura de Contrainteligência",
-				TargetID: corp.ID,
+				Type:       intelligence.OpCounterIntelAudit,
+				TargetID:   corp.ID,
+				TargetName: corp.Name,
 			}); err != nil {
 				m.FeedbackMessage = fmt.Sprintf("Operação cancelada: %v", err)
 			} else {
@@ -397,6 +696,17 @@ func (m *Model) handleTabAction(key string) {
 				agency.WeeklyBudget -= 500000
 				m.FeedbackMessage = fmt.Sprintf("Orçamento semanal de inteligência reduzido para %s", views.FormatMoney(agency.WeeklyBudget))
 			}
+		}
+
+	default:
+		// Default scrolling in other tabs
+		switch key {
+		case "up", "k":
+			if m.ScrollOffsets[m.CurrentTab] > 0 {
+				m.ScrollOffsets[m.CurrentTab]--
+			}
+		case "down", "j":
+			m.ScrollOffsets[m.CurrentTab]++
 		}
 	}
 }
@@ -496,6 +806,15 @@ func (m Model) View() tea.View {
 			v = tea.NewView("")
 		}
 
+	case StateModalLoan:
+		v = tea.NewView(views.RenderModalLoan(m.App.World, m.LoanBankIdx, m.LoanAmountIdx, m.Width))
+
+	case StateModalInternational:
+		v = tea.NewView(views.RenderModalInternational(m.App.World, m.App.Content, m.IntlCountryIdx, m.IntlSectorIdx, m.Width))
+
+	case StateModalIntelOp:
+		v = tea.NewView(views.RenderModalIntelOp(m.App.World, m.IntelTargetIdx, m.IntelOpTypeIdx, m.Width))
+
 	case StateSaveMenu:
 		v = tea.NewView(views.RenderSaveLoad(m.SaveList, m.SaveFiles, m.SelectedSaveIdx, true, m.Width))
 
@@ -517,8 +836,8 @@ func (m Model) View() tea.View {
 		b.WriteString(m.renderTabBar())
 		b.WriteString("\n")
 
-		// 3. Tab Content Viewport
-		b.WriteString(m.renderTabContent())
+		// 3. Tab Content Viewport with Vertical Scrolling
+		b.WriteString(m.renderScrollableTabContent())
 		b.WriteString("\n")
 
 		// 4. Priority Wire & Footer Status
@@ -528,6 +847,7 @@ func (m Model) View() tea.View {
 	}
 
 	v.AltScreen = true
+	v.MouseMode = tea.MouseModeCellMotion
 	return v
 }
 
@@ -586,6 +906,45 @@ func (m Model) renderTabBar() string {
 	return " " + strings.Join(tabs, " ")
 }
 
+func (m Model) renderScrollableTabContent() string {
+	rawContent := m.renderTabContent()
+	lines := strings.Split(rawContent, "\n")
+	totalLines := len(lines)
+
+	visibleHeight := m.Height - 7
+	if visibleHeight < 12 {
+		visibleHeight = 12
+	}
+
+	offset := m.ScrollOffsets[m.CurrentTab]
+	maxOffset := totalLines - visibleHeight
+	if maxOffset < 0 {
+		maxOffset = 0
+	}
+	if offset > maxOffset {
+		offset = maxOffset
+	}
+	if offset < 0 {
+		offset = 0
+	}
+
+	end := offset + visibleHeight
+	if end > totalLines {
+		end = totalLines
+	}
+
+	slicedLines := lines[offset:end]
+	var b strings.Builder
+	b.WriteString(strings.Join(slicedLines, "\n"))
+
+	if totalLines > visibleHeight {
+		scrollPill := lipgloss.NewStyle().Bold(true).Background(lipgloss.Color("#1E293B")).Foreground(lipgloss.Color("#FCD34D")).Padding(0, 1)
+		b.WriteString("\n " + scrollPill.Render(fmt.Sprintf("▲ Rolagem: Linhas %d–%d de %d (Use Scroll do Mouse ou PgDn/PgUp/j/k) ▼", offset+1, end, totalLines)))
+	}
+
+	return b.String()
+}
+
 func (m Model) renderTabContent() string {
 	if m.App.World == nil {
 		return "Inicializando universo simulado..."
@@ -595,7 +954,7 @@ func (m Model) renderTabContent() string {
 	case views.TabDashboard:
 		return views.RenderDashboard(m.App.World, m.App.Calendar, m.Width)
 	case views.TabCorporation:
-		return views.RenderCorporation(m.App.World, m.Width)
+		return views.RenderCorporation(m.App.World, m.SelectedDebtIdx, m.Width)
 	case views.TabDivisions:
 		return views.RenderDivisions(m.App.World, m.SelectedDivision, m.Width)
 	case views.TabRD:
@@ -603,9 +962,9 @@ func (m Model) renderTabContent() string {
 	case views.TabMarkets:
 		return views.RenderMarkets(m.App.World, 0, m.Width)
 	case views.TabDynasty:
-		return views.RenderDynasty(m.App.World, m.Width)
+		return views.RenderDynasty(m.App.World, m.SelectedFamilyIdx, m.Width)
 	case views.TabIntel:
-		return views.RenderIntel(m.App.World, m.Width)
+		return views.RenderIntel(m.App.World, m.SelectedDossier, m.Width)
 	case views.TabPolitics:
 		return views.RenderPolitics(m.App.World, m.Width)
 	case views.TabGlobal:
@@ -632,13 +991,15 @@ func (m Model) renderFooter() string {
 	var contextHint string
 	switch m.CurrentTab {
 	case views.TabCorporation:
-		contextHint = fmt.Sprintf(" %s %s %s", pillStyle.Render("D:Empréstimo"), pillStyle.Render("R:Amortizar"), pillStyle.Render("B:Recompra"))
+		contextHint = fmt.Sprintf(" %s %s %s %s", pillStyle.Render("D:Bancos"), pillStyle.Render("F:Mútuo 2%"), pillStyle.Render("R:Amortizar"), pillStyle.Render("B:Recompra"))
 	case views.TabDivisions:
-		contextHint = fmt.Sprintf(" %s %s %s %s %s", pillStyle.Render("↑/↓:Navegar"), pillStyle.Render("Q:Qualidade"), pillStyle.Render("T:Tech"), pillStyle.Render("M:Marca"), pillStyle.Render("E:Alcance"))
+		contextHint = fmt.Sprintf(" %s %s %s %s %s", pillStyle.Render("I:Internacional"), pillStyle.Render("P:Preço"), pillStyle.Render("Q:Qualidade"), pillStyle.Render("T:Tech"), pillStyle.Render("M:Marca"))
 	case views.TabRD:
 		contextHint = fmt.Sprintf(" %s %s", pillStyle.Render("↑/↓:Navegar"), pillStyle.Render("Enter:Pesquisar"))
+	case views.TabDynasty:
+		contextHint = fmt.Sprintf(" %s %s %s", pillStyle.Render("F:Mútuo 2%"), pillStyle.Render("D:Aportar Trust"), pillStyle.Render("P:Nomear Herdeiro"))
 	case views.TabIntel:
-		contextHint = fmt.Sprintf(" %s %s %s %s", pillStyle.Render("E:Espionagem"), pillStyle.Render("S:Vigilância"), pillStyle.Render("A:Varredura"), pillStyle.Render("+/-:Verba"))
+		contextHint = fmt.Sprintf(" %s %s %s %s", pillStyle.Render("O:Operações"), pillStyle.Render("E:Espionagem"), pillStyle.Render("A:Varredura"), pillStyle.Render("+/-:Verba"))
 	}
 
 	b.WriteString(fmt.Sprintf(" %s  %s  %s  %s  %s  %s%s",

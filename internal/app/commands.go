@@ -46,10 +46,10 @@ type ResolveEventCommand = SelectEventChoiceCommand
 func (c SelectEventChoiceCommand) Execute(app *App) error {
 	w := app.World
 	if w.PendingEvent == nil {
-		return fmt.Errorf("no pending event to resolve")
+		return fmt.Errorf("nenhum evento pendente para resolução")
 	}
 	if c.ChoiceIndex < 0 || c.ChoiceIndex >= len(w.PendingEvent.Choices) {
-		return fmt.Errorf("invalid choice index %d", c.ChoiceIndex)
+		return fmt.Errorf("índice de decisão inválido: %d", c.ChoiceIndex)
 	}
 
 	choice := w.PendingEvent.Choices[c.ChoiceIndex]
@@ -132,7 +132,6 @@ func (c SelectEventChoiceCommand) Execute(app *App) error {
 		}
 	}
 	if choice.Marry && player != nil && player.SpouseID == "" {
-		// Generate Spouse
 		spouseID := fmt.Sprintf("spouse_%s_%d", player.ID, app.Calendar.TotalWeeks)
 		spouse := &person.Person{
 			ID:             spouseID,
@@ -151,17 +150,17 @@ func (c SelectEventChoiceCommand) Execute(app *App) error {
 			PublicTrust:    80,
 			Role:           person.RoleHeir,
 			EmployerCorpID: playerCorp.ID,
-			PositionTitle:  "Philanthropic Chair & Spouse",
+			PositionTitle:  "Presidência Filantrópica & Cônjuge",
 			IsAlive:        true,
 			Traits:         []person.Trait{person.TraitDiplomatic, person.TraitCharismatic},
-			Biography:      "Distinguished partner uniting two formidable dynastic family lines.",
+			Biography:      "Parceira dinástica unindo duas linhagens de grande influência.",
 		}
 		w.People[spouseID] = spouse
 		player.SpouseID = spouseID
 		playerFam.AddMember(spouseID)
 
 		app.World.Archive.AddChronicle(app.Calendar.Year, app.Calendar.Week, app.Calendar.String(),
-			"Dynastic Marriage", fmt.Sprintf("%s was wed to %s.", player.FullName(), spouse.FullName()), "Personal")
+			"Casamento Dinástico", fmt.Sprintf("%s contraiu matrimônio com %s.", player.FullName(), spouse.FullName()), "Pessoal")
 	}
 
 	w.PendingEvent = nil
@@ -176,53 +175,25 @@ type LaunchRDCommand struct {
 // StartRDProjectCommand is an alias for LaunchRDCommand.
 type StartRDProjectCommand = LaunchRDCommand
 
-// BuybackSharesCommand executes an open-market share buyback.
-type BuybackSharesCommand struct {
-	Amount int64
-}
-
-func (c BuybackSharesCommand) Execute(app *App) error {
-	corp := app.World.GetPlayerCorp()
-	if corp == nil {
-		return fmt.Errorf("no player corporation active")
-	}
-	if corp.Cash < c.Amount {
-		return fmt.Errorf("insufficient corporate cash reserves")
-	}
-	player := app.World.GetPlayer()
-	if player == nil {
-		return fmt.Errorf("no player")
-	}
-
-	corp.Cash -= c.Amount
-	sharesRepurchased := int64(float64(c.Amount) / corp.SharePrice)
-	if sharesRepurchased > 0 {
-		corp.CapTable[player.ID] += sharesRepurchased
-		corp.TotalShares += sharesRepurchased
-		corp.RecalculateValuation()
-	}
-	return nil
-}
-
 func (c LaunchRDCommand) Execute(app *App) error {
 	corp := app.World.GetPlayerCorp()
 	if corp == nil {
-		return fmt.Errorf("no player corporation active")
+		return fmt.Errorf("nenhuma corporação ativa do jogador")
 	}
 	tech, exists := app.World.TechTree.Technologies[c.TechID]
 	if !exists {
-		return fmt.Errorf("technology %s does not exist", c.TechID)
+		return fmt.Errorf("tecnologia %s não encontrada", c.TechID)
 	}
 	if !app.World.TechTree.CanResearch(c.TechID, corp.UnlockedTechIDs) {
-		return fmt.Errorf("prerequisites for %s are not unlocked", tech.Name)
+		return fmt.Errorf("pré-requisitos para %s não foram desbloqueados", tech.Name)
 	}
 	for _, proj := range corp.ActiveRDProjects {
 		if proj.TechID == c.TechID {
-			return fmt.Errorf("technology %s is already in research", tech.Name)
+			return fmt.Errorf("tecnologia %s já está sob pesquisa ativa", tech.Name)
 		}
 	}
 	if corp.Cash < tech.Cost/4 {
-		return fmt.Errorf("insufficient capital to launch R&D project (need at least $%dM upfront)", tech.Cost/4000000)
+		return fmt.Errorf("capital insuficiente para iniciar P&D (mínimo de $%dM em caixa)", tech.Cost/4000000)
 	}
 
 	weeklyFunding := tech.Cost / int64(tech.DurationWeeks)
@@ -238,33 +209,61 @@ func (c LaunchRDCommand) Execute(app *App) error {
 	})
 
 	app.World.Archive.AddChronicle(app.Calendar.Year, app.Calendar.Week, app.Calendar.String(),
-		"R&D Initiative Launched", fmt.Sprintf("Commenced project: %s.", tech.Name), "Tech")
+		"Iniciativa de P&D", fmt.Sprintf("Iniciada pesquisa em %s.", tech.Name), "Tecnologia")
 	return nil
 }
 
-// InvestDivisionCommand invests capital to improve division tech, quality, or brand.
+// BuybackSharesCommand executes an open-market share buyback.
+type BuybackSharesCommand struct {
+	Amount int64
+}
+
+func (c BuybackSharesCommand) Execute(app *App) error {
+	corp := app.World.GetPlayerCorp()
+	if corp == nil {
+		return fmt.Errorf("nenhuma corporação ativa")
+	}
+	if corp.Cash < c.Amount {
+		return fmt.Errorf("reservas de caixa insuficientes para recompra de ações")
+	}
+	player := app.World.GetPlayer()
+	if player == nil {
+		return fmt.Errorf("protagonista não encontrado")
+	}
+
+	corp.Cash -= c.Amount
+	sharesRepurchased := int64(float64(c.Amount) / corp.SharePrice)
+	if sharesRepurchased > 0 {
+		corp.CapTable[player.ID] += sharesRepurchased
+		corp.TotalShares += sharesRepurchased
+		corp.RecalculateValuation()
+	}
+	return nil
+}
+
+// InvestDivisionCommand invests capital to improve division tech, quality, brand, or reach.
 type InvestDivisionCommand struct {
 	DivisionIndex int
 	Amount        int64
-	Focus         string // Quality, Tech, Brand, Reach
+	Focus         string // Quality, Tech, Brand, Distribution
 }
 
 func (c InvestDivisionCommand) Execute(app *App) error {
 	corp := app.World.GetPlayerCorp()
 	if corp == nil {
-		return fmt.Errorf("no player corporation active")
+		return fmt.Errorf("nenhuma corporação ativa do jogador")
 	}
 	if c.DivisionIndex < 0 || c.DivisionIndex >= len(corp.Divisions) {
-		return fmt.Errorf("invalid division index")
+		return fmt.Errorf("índice de divisão inválido: %d", c.DivisionIndex)
 	}
 	if corp.Cash < c.Amount {
-		return fmt.Errorf("insufficient corporate cash reserves")
+		return fmt.Errorf("reservas de caixa insuficientes (necessário $%d)", c.Amount)
 	}
 
 	div := &corp.Divisions[c.DivisionIndex]
 	corp.Cash -= c.Amount
 
-	gain := float64(c.Amount) / 5000000.0 // $5M per point
+	gain := float64(c.Amount) / 5000000.0 // $5M por ponto
 	if gain < 1.0 {
 		gain = 1.0
 	} else if gain > 15.0 {
@@ -287,7 +286,7 @@ func (c InvestDivisionCommand) Execute(app *App) error {
 		if div.BrandPower > 100 {
 			div.BrandPower = 100
 		}
-	case "Reach":
+	case "Distribution", "Reach":
 		div.DistributionReach += gain
 		if div.DistributionReach > 100 {
 			div.DistributionReach = 100
@@ -297,32 +296,131 @@ func (c InvestDivisionCommand) Execute(app *App) error {
 	return nil
 }
 
+// SetPricingStrategyCommand sets pricing strategy on a division.
+type SetPricingStrategyCommand struct {
+	DivisionIndex int
+	Strategy      corporation.PricingStrategy
+}
+
+func (c SetPricingStrategyCommand) Execute(app *App) error {
+	corp := app.World.GetPlayerCorp()
+	if corp == nil {
+		return fmt.Errorf("nenhuma corporação ativa")
+	}
+	if c.DivisionIndex < 0 || c.DivisionIndex >= len(corp.Divisions) {
+		return fmt.Errorf("índice de divisão inválido")
+	}
+	corp.Divisions[c.DivisionIndex].PricingStrategy = c.Strategy
+	return nil
+}
+
 // IssueDebtCommand secures a corporate credit facility.
 type IssueDebtCommand struct {
 	Amount       int64
 	InterestRate float64
 	MaturityWks  int
+	CreditorName string
+	CreditorID   string
+	IsFamily     bool
 }
 
 func (c IssueDebtCommand) Execute(app *App) error {
 	corp := app.World.GetPlayerCorp()
 	if corp == nil {
-		return fmt.Errorf("no player corporation active")
+		return fmt.Errorf("nenhuma corporação ativa")
+	}
+
+	creditor := c.CreditorName
+	if creditor == "" {
+		creditor = "Vanguard Sovereign Bancorp"
 	}
 
 	corp.Cash += c.Amount
 	corp.DebtFacilities = append(corp.DebtFacilities, corporation.DebtLine{
 		ID:            fmt.Sprintf("debt_fac_%d", app.Calendar.TotalWeeks),
-		CreditorName:  "Vanguard Sovereign Bancorp",
+		CreditorName:  creditor,
+		CreditorID:    c.CreditorID,
 		Principal:     c.Amount,
 		InterestRate:  c.InterestRate,
 		MaturityWeeks: c.MaturityWks,
 		CreditRating:  "A",
+		IsFamilyLoan:  c.IsFamily,
 	})
 	corp.RecalculateDebtTotal()
 
 	app.World.Archive.AddChronicle(app.Calendar.Year, app.Calendar.Week, app.Calendar.String(),
-		"Credit Facility Executed", fmt.Sprintf("Secured $%dM loan facility at %.2f%% interest.", c.Amount/1000000, c.InterestRate*100), "Corp")
+		"Linha de Crédito Subscrita", fmt.Sprintf("Tomado empréstimo de $%dM com %s a %.2f%% a.a.", c.Amount/1000000, creditor, c.InterestRate*100), "Corporativo")
+	return nil
+}
+
+// BorrowFamilyLoanCommand takes a low-interest loan directly from the dynasty trust fund.
+type BorrowFamilyLoanCommand struct {
+	Amount int64
+}
+
+func (c BorrowFamilyLoanCommand) Execute(app *App) error {
+	fam := app.World.GetPlayerFamily()
+	if fam == nil {
+		return fmt.Errorf("nenhuma dinastia familiar ativa")
+	}
+	corp := app.World.GetPlayerCorp()
+	if corp == nil {
+		return fmt.Errorf("nenhuma corporação ativa")
+	}
+
+	if c.Amount > fam.TrustFundCash {
+		return fmt.Errorf("o fundo fiduciário familiar possui apenas %d em caixa", fam.TrustFundCash)
+	}
+
+	fam.TrustFundCash -= c.Amount
+	corp.Cash += c.Amount
+
+	// 2.0% family interest rate
+	corp.DebtFacilities = append(corp.DebtFacilities, corporation.DebtLine{
+		ID:            fmt.Sprintf("debt_fam_%d", app.Calendar.TotalWeeks),
+		CreditorName:  fmt.Sprintf("Fundo Fiduciário da Casa %s", fam.Surname),
+		Principal:     c.Amount,
+		InterestRate:  0.020,
+		MaturityWeeks: 260, // 5 years
+		CreditRating:  "AAA (Dinastia)",
+		IsFamilyLoan:  true,
+	})
+	corp.RecalculateDebtTotal()
+
+	app.World.Archive.AddChronicle(app.Calendar.Year, app.Calendar.Week, app.Calendar.String(),
+		"Mútuo Familiar Dinástico", fmt.Sprintf("Aporte familiar de $%dM tomado a juros subsidiados de 2.0%%.", c.Amount/1000000), "Pessoal")
+	return nil
+}
+
+// DepositFamilyTrustCommand deposits personal or corporate cash into the dynasty fund.
+type DepositFamilyTrustCommand struct {
+	Amount   int64
+	IsPlayer bool
+}
+
+func (c DepositFamilyTrustCommand) Execute(app *App) error {
+	fam := app.World.GetPlayerFamily()
+	if fam == nil {
+		return fmt.Errorf("nenhuma dinastia familiar ativa")
+	}
+	player := app.World.GetPlayer()
+	corp := app.World.GetPlayerCorp()
+
+	if c.IsPlayer {
+		if player == nil || player.Wealth < c.Amount {
+			return fmt.Errorf("patrimônio pessoal insuficiente")
+		}
+		player.Wealth -= c.Amount
+	} else {
+		if corp == nil || corp.Cash < c.Amount {
+			return fmt.Errorf("caixa corporativo insuficiente")
+		}
+		corp.Cash -= c.Amount
+	}
+
+	fam.DepositTrustFund(c.Amount)
+	app.World.Archive.AddChronicle(app.Calendar.Year, app.Calendar.Week, app.Calendar.String(),
+		"Aporte no Fundo Fiduciário", fmt.Sprintf("Aporte de $%dM depositado no cofre da Casa %s.", c.Amount/1000000, fam.Surname), "Pessoal")
 	return nil
 }
 
@@ -335,13 +433,13 @@ type RepayDebtCommand struct {
 func (c RepayDebtCommand) Execute(app *App) error {
 	corp := app.World.GetPlayerCorp()
 	if corp == nil {
-		return fmt.Errorf("no player corporation active")
+		return fmt.Errorf("nenhuma corporação ativa")
 	}
 	if c.DebtIndex < 0 || c.DebtIndex >= len(corp.DebtFacilities) {
-		return fmt.Errorf("invalid debt index")
+		return fmt.Errorf("índice de dívida inválido")
 	}
 	if corp.Cash < c.Amount {
-		return fmt.Errorf("insufficient cash to repay debt")
+		return fmt.Errorf("reservas de caixa insuficientes para amortizar dívida")
 	}
 
 	fac := &corp.DebtFacilities[c.DebtIndex]
@@ -352,6 +450,13 @@ func (c RepayDebtCommand) Execute(app *App) error {
 	corp.Cash -= actualRepay
 	fac.Principal -= actualRepay
 
+	// If family loan repaid, return capital to family trust fund!
+	if fac.IsFamilyLoan {
+		if fam := app.World.GetPlayerFamily(); fam != nil {
+			fam.TrustFundCash += actualRepay
+		}
+	}
+
 	if fac.Principal <= 0 {
 		corp.DebtFacilities = append(corp.DebtFacilities[:c.DebtIndex], corp.DebtFacilities[c.DebtIndex+1:]...)
 	}
@@ -359,20 +464,110 @@ func (c RepayDebtCommand) Execute(app *App) error {
 	return nil
 }
 
+// ExpandInternationalDivisionCommand establishes a new operational division in a foreign sovereign country.
+type ExpandInternationalDivisionCommand struct {
+	CountryID string
+	SectorID  string
+	Name      string
+	Capex     int64
+}
+
+func (c ExpandInternationalDivisionCommand) Execute(app *App) error {
+	corp := app.World.GetPlayerCorp()
+	if corp == nil {
+		return fmt.Errorf("nenhuma corporação ativa")
+	}
+	if corp.Cash < c.Capex {
+		return fmt.Errorf("capital de expansão internacional insuficiente (necessário $%dM)", c.Capex/1000000)
+	}
+
+	country, exists := app.World.Countries[c.CountryID]
+	if !exists {
+		return fmt.Errorf("país %s não encontrado", c.CountryID)
+	}
+
+	// Check if division already exists in that country and sector
+	for _, d := range corp.Divisions {
+		if d.CountryID == c.CountryID && d.SectorID == c.SectorID {
+			return fmt.Errorf("já existe uma filial operando em %s no setor %s", country.Name, c.SectorID)
+		}
+	}
+
+	corp.Cash -= c.Capex
+
+	divName := c.Name
+	if divName == "" {
+		divName = fmt.Sprintf("%s %s (%s)", corp.Name, c.SectorID, country.Tag)
+	}
+
+	newDiv := corporation.Division{
+		ID:                fmt.Sprintf("div_intl_%s_%s_%d", country.Tag, c.SectorID, app.Calendar.TotalWeeks),
+		CorpID:            corp.ID,
+		Name:              divName,
+		SectorID:          c.SectorID,
+		CountryID:         c.CountryID,
+		Revenue:           0,
+		OperatingExpense:  int64(float64(c.Capex) * 0.05),
+		ProfitMargin:      0.28,
+		QualityRating:     float64(corp.TechRating) * 0.9,
+		TechAdvantage:     float64(corp.TechRating),
+		BrandPower:        float64(corp.BrandRating) * 0.7,
+		DistributionReach: 60.0,
+		EmployeeCount:     int(c.Capex / 500000),
+		PricingStrategy:   corporation.PricingCompetitive,
+		Products: []corporation.Product{
+			{
+				ID:            fmt.Sprintf("prod_intl_%s_%d", country.Tag, app.Calendar.TotalWeeks),
+				Name:          fmt.Sprintf("Linha Global %s", country.Tag),
+				Category:      c.SectorID,
+				Quality:       float64(corp.TechRating),
+				UnitCost:      800.0,
+				UnitPrice:     1150.0,
+				Innovation:    float64(corp.TechRating),
+				Reputation:    70.0,
+				LifeSpanWeeks: 24,
+			},
+		},
+	}
+
+	corp.AddDivision(newDiv)
+	corp.RecalculateValuation()
+
+	app.World.Archive.AddChronicle(app.Calendar.Year, app.Calendar.Week, app.Calendar.String(),
+		"Mundialização Corporativa", fmt.Sprintf("Fundada nova filial internacional em %s no setor de %s.", country.Name, c.SectorID), "Corporativo")
+	app.World.Archive.AddNews(app.Calendar.String(), "Empresas",
+		fmt.Sprintf("%s Expande Operações para %s", corp.Name, country.Name),
+		"Investimento direto estrangeiro inaugurando novas instalações fabris.", "Gazeta Financeira Global")
+
+	return nil
+}
+
 // LaunchIntelOpCommand begins a covert intelligence operation.
 type LaunchIntelOpCommand struct {
-	Type     intelligence.OperationType
-	TargetID string
+	Type       intelligence.OperationType
+	TargetID   string
+	TargetName string
 }
 
 func (c LaunchIntelOpCommand) Execute(app *App) error {
 	agency := app.World.GetPlayerIntel()
 	if agency == nil {
-		return fmt.Errorf("no active intelligence agency")
+		return fmt.Errorf("nenhum departamento de inteligência ativo")
 	}
 	corp := app.World.GetPlayerCorp()
 	if corp == nil {
-		return fmt.Errorf("no player corporation")
+		return fmt.Errorf("nenhuma corporação ativa")
+	}
+
+	tName := c.TargetName
+	if tName == "" {
+		if tCorp, ok := app.World.Corporations[c.TargetID]; ok {
+			tName = tCorp.Name
+		} else if tCtry, ok := app.World.Countries[c.TargetID]; ok {
+			tName = tCtry.Name
+		} else {
+			tName = c.TargetID
+		}
 	}
 
 	op := intelligence.IntelOperation{
@@ -380,7 +575,8 @@ func (c LaunchIntelOpCommand) Execute(app *App) error {
 		CorpID:        corp.ID,
 		Type:          c.Type,
 		TargetID:      c.TargetID,
-		WeeklyCost:    150000,
+		TargetName:    tName,
+		WeeklyCost:    250000,
 		ProgressWeeks: 0,
 		DurationWeeks: 12,
 		SuccessRate:   75,
@@ -399,7 +595,7 @@ type UpdateSuccessionWillCommand struct {
 func (c UpdateSuccessionWillCommand) Execute(app *App) error {
 	fam := app.World.GetPlayerFamily()
 	if fam == nil {
-		return fmt.Errorf("no player family dynasty")
+		return fmt.Errorf("nenhuma dinastia familiar ativa")
 	}
 	fam.Will = c.Will
 	return nil

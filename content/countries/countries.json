@@ -1,7 +1,7 @@
 [
   {
     "id": "country_aethelgard",
-    "name": "Aethelgard Union",
+    "name": "União de Aethelgard",
     "tag": "ATH",
     "capital": "Valoria",
     "population": 145000000,
@@ -13,12 +13,12 @@
     "public_debt_gdp": 0.72,
     "culture": "Aethelgardian",
     "stability": 84,
-    "description": "A high-tech constitutional federation known for cutting-edge semiconductor fabrication, advanced AI research labs, and strict antitrust regulations.",
+    "description": "Federação constitucional de alta tecnologia, polo global de litografia de semicondutores, laboratórios de IA e rigorosas leis antitruste.",
     "key_sectors": ["semiconductors", "ai", "biotech", "defense"]
   },
   {
     "id": "country_vandoria",
-    "name": "Vandoria Republic",
+    "name": "República de Vandoria",
     "tag": "VND",
     "capital": "Oakhaven",
     "population": 210000000,
@@ -30,12 +30,12 @@
     "public_debt_gdp": 0.94,
     "culture": "Vandorian",
     "stability": 71,
-    "description": "An economic colossus of free enterprise, resource extraction, heavy manufacturing, and influential corporate lobby networks.",
+    "description": "Colosso econômico de livre mercado, extração mineral, manufatura pesada e poderosos lobbies corporativos no congresso.",
     "key_sectors": ["energy", "finance", "robotics", "defense", "media"]
   },
   {
     "id": "country_seraphis",
-    "name": "Seraphis Commonwealth",
+    "name": "Comunidade de Seraphis",
     "tag": "SRP",
     "capital": "Novasport",
     "population": 48000000,
@@ -47,12 +47,12 @@
     "public_debt_gdp": 0.44,
     "culture": "Seraphian",
     "stability": 92,
-    "description": "A prestigious global financial hub, renowned for banking secrecy, venture capital density, pharmaceutical innovation, and maritime logistics.",
+    "description": "Centro financeiro e bancário internacional com sigilo bancário de alto nível, venture capital e biotecnologia farmacêutica avançada.",
     "key_sectors": ["finance", "biotech", "logistics", "telecom"]
   },
   {
     "id": "country_kalyx",
-    "name": "Kalyxian Federation",
+    "name": "Federação Kalyxiana",
     "tag": "KLX",
     "capital": "Kalyxgrad",
     "population": 320000000,
@@ -64,12 +64,12 @@
     "public_debt_gdp": 0.65,
     "culture": "Kalyxian",
     "stability": 68,
-    "description": "A vast industrial titan with massive labor supply, strategic mineral reserves, state-backed megacorporations, and rapid tech adoption.",
+    "description": "Gigante industrial com vasta mão de obra fabril, reservas maciças de terras raras e megacorporações industriais estatais.",
     "key_sectors": ["mining_rare_earths", "robotics", "semiconductors", "energy", "logistics"]
   },
   {
     "id": "country_nordmark",
-    "name": "Nordmark Alliance",
+    "name": "Aliança de Nordmark",
     "tag": "NDM",
     "capital": "Frederikshavn",
     "population": 36000000,
@@ -81,12 +81,12 @@
     "public_debt_gdp": 0.38,
     "culture": "Nordmark",
     "stability": 95,
-    "description": "A socially stable alliance pioneering next-generation clean energy, aerospace engineering, quantum research, and high workforce productivity.",
+    "description": "Aliança escandinava pioneira em energia limpa, engenharia aeroespacial, estabilidade social e alta produtividade de mão de obra.",
     "key_sectors": ["clean_energy", "aerospace", "ai", "telecom"]
   },
   {
     "id": "country_oryx",
-    "name": "Oryxian League",
+    "name": "Liga Oryxiana",
     "tag": "ORX",
     "capital": "Duneport",
     "population": 75000000,
@@ -98,7 +98,7 @@
     "public_debt_gdp": 0.58,
     "culture": "Oryxian",
     "stability": 62,
-    "description": "A resource hegemon controlling strategic petrochemicals and rare earth processing, supported by massive sovereign wealth funds.",
+    "description": "Hegemonia de recursos estratégicos controlando petroquímica e refino de minerais raros, apoiada por fundos soberanos bilionários.",
     "key_sectors": ["energy", "mining_rare_earths", "finance", "defense"]
   }
 ]

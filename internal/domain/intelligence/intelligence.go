@@ -51,11 +51,11 @@ type IntelReport struct {
 type OperationType string
 
 const (
-	OpIndustrialEspionage    OperationType = "Industrial Espionage"
-	OpRegulatorySurveillance OperationType = "Regulatory Surveillance"
-	OpFinancialForensics     OperationType = "Competitor Financial Audit"
-	OpDisinformation         OperationType = "Disinformation Campaign"
-	OpCounterIntelAudit      OperationType = "Internal Counter-Intel Sweep"
+	OpIndustrialEspionage    OperationType = "Espionagem Industrial"
+	OpRegulatorySurveillance OperationType = "Vigilância Regulatória"
+	OpFinancialForensics     OperationType = "Auditoria Forense de Concorrente"
+	OpDisinformation         OperationType = "Campanha de Desinformação"
+	OpCounterIntelAudit      OperationType = "Varredura de Contrainteligência"
 )
 
 // IntelOperation represents an active covert corporate initiative.

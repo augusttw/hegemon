@@ -52,22 +52,22 @@ func (d *Date) Advance() (isMonthEnd bool, isQuarterEnd bool, isYearEnd bool) {
 	return isMonthEnd, isQuarterEnd, isYearEnd
 }
 
-// MonthName returns the three-letter abbreviation of the month.
+// MonthName returns the three-letter Portuguese abbreviation of the month.
 func (d Date) MonthName() string {
 	months := []string{
-		"JAN", "FEB", "MAR", "APR", "MAY", "JUN",
-		"JUL", "AUG", "SEP", "OCT", "NOV", "DEC",
+		"JAN", "FEV", "MAR", "ABR", "MAI", "JUN",
+		"JUL", "AGO", "SET", "OUT", "NOV", "DEZ",
 	}
 	if d.Month >= 1 && d.Month <= 12 {
 		return months[d.Month-1]
 	}
-	return "UNK"
+	return "DES"
 }
 
-// String returns formatted calendar date.
+// String returns formatted calendar date in Portuguese.
 func (d Date) String() string {
 	day := (d.Week-1)*7 + 1
-	return fmt.Sprintf("%02d %s %d (Wk %d)", day, d.MonthName(), d.Year, d.WeekOfYear)
+	return fmt.Sprintf("%02d %s %d (Sem %d)", day, d.MonthName(), d.Year, d.WeekOfYear)
 }
 
 // ShortString returns a short date string.

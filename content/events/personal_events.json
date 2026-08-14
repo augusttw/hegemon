@@ -1,9 +1,9 @@
 [
   {
     "id": "evt_personal_marriage_proposal",
-    "title": "A Match of Dynastic Interest",
-    "category": "personal",
-    "description": "An influential aristocratic family from the financial sector suggests an arranged courtship, promising $25M in dowry trust capital and high-level banking introductions.",
+    "title": "Aliança de Casamento Dinástico",
+    "category": "Pessoal",
+    "description": "Uma tradicional família aristocrática do setor bancário propõe uma união conjugal, oferecendo $25M em dote para o fundo fiduciário familiar e conexões de alto escalão no sistema financeiro.",
     "condition_min_age": 25,
     "condition_max_age": 60,
     "condition_unmarried": true,
@@ -12,7 +12,7 @@
     "choices": [
       {
         "id": "accept_match",
-        "label": "Accept the marriage pact (+Trust Capital, +Banking Network, +Prestige)",
+        "label": "Aceitar o pacto matrimonial (+Capital Fiduciário, +Rede Bancária, +Prestígio)",
         "cost": 0,
         "cash_gain": 25000000,
         "prestige_gain": 15,
@@ -21,7 +21,7 @@
       },
       {
         "id": "decline_diplomatically",
-        "label": "Decline with utmost courtesy (Neutral)",
+        "label": "Recusar diplomaticamente a proposta (Neutro)",
         "cost": 0,
         "cash_gain": 0,
         "prestige_gain": 0,
@@ -32,16 +32,16 @@
   },
   {
     "id": "evt_personal_heir_career_crossroads",
-    "title": "An Heir's Ambition",
-    "category": "personal",
-    "description": "Your eldest heir has graduated from the elite academy. They request an executive appointment as Junior Vice President, though several board veterans believe they should start in lower operational management.",
+    "title": "A Ambição do Herdeiro",
+    "category": "Pessoal",
+    "description": "Seu filho mais velho concluiu seus estudos na academia de elite. Ele solicita nomeação imediata como Vice-Presidente Executivo, embora veteranos do conselho recomendem que ele comece nas operações de base.",
     "condition_has_adult_children": true,
     "cooldown_weeks": 156,
     "base_probability": 0.12,
     "choices": [
       {
         "id": "appoint_exec",
-        "label": "Promote immediately to Executive Board (+Heir Ambition, -Board Morale)",
+        "label": "Nomeá-lo imediatamente para a Diretoria Executiva (+Ambição do Herdeiro, -Moral do Conselho)",
         "cost": 0,
         "cash_gain": 0,
         "prestige_gain": 5,
@@ -50,7 +50,7 @@
       },
       {
         "id": "demand_merit",
-        "label": "Assign them to factory ground floor operations (+Work Ethic, -Heir Loyalty)",
+        "label": "Exigir mérito e alocá-lo na gerência fabril de base (+Ética de Trabalho, -Lealdade do Herdeiro)",
         "cost": 0,
         "cash_gain": 0,
         "prestige_gain": 10,
@@ -61,16 +61,16 @@
   },
   {
     "id": "evt_personal_health_scare",
-    "title": "Medical Diagnosis & Mortality",
-    "category": "personal",
-    "description": "Your private physician warns of severe cardiovascular strain resulting from relentless 80-hour executive work weeks. Continuing at this pace carries severe long-term mortality risks.",
+    "title": "Diagnóstico Médico e Sobrecarga",
+    "category": "Pessoal",
+    "description": "Seu médico particular emite um alerta grave sobre estresse cardiovascular agudo decorrente de semanas ininterruptas de 80 horas de trabalho executivo. Manter este ritmo oferece riscos severos à sua saúde.",
     "condition_min_age": 50,
     "cooldown_weeks": 208,
     "base_probability": 0.10,
     "choices": [
       {
         "id": "experimental_biotech",
-        "label": "Fund experimental cellular rejuvenation therapy ($15M)",
+        "label": "Financiar terapia celular epigenética experimental ($15M)",
         "cost": 15000000,
         "cash_gain": 0,
         "health_gain": 25,
@@ -78,7 +78,7 @@
       },
       {
         "id": "delegate_workload",
-        "label": "Delegate operational duties to Chief of Staff (+Health, -Operational Oversight)",
+        "label": "Delegar a gestão diária ao Chefe de Gabinete (+Saúde, -Supervisão Direta)",
         "cost": 0,
         "cash_gain": 0,
         "health_gain": 15,
@@ -88,16 +88,16 @@
   },
   {
     "id": "evt_personal_patronage_arts",
-    "title": "Philanthropic Endowment",
-    "category": "personal",
-    "description": "The National Symphony and Metropolitan Museum invite you to chair the Grand Centennial Gala and endow a $10M arts foundation in your dynasty's name.",
+    "title": "Mecenato e Filantropia de Alto Nível",
+    "category": "Pessoal",
+    "description": "A Sinfônica Nacional e o Museu Metropolitano convidam você para presidir a Grande Gala do Século e doar $10M para inaugurar a ala cultural da sua dinastia.",
     "condition_min_cash": 20000000,
     "cooldown_weeks": 156,
     "base_probability": 0.10,
     "choices": [
       {
         "id": "endow_foundation",
-        "label": "Endow the Grand Arts Wing ($10M) (+Public Trust, +High Society Prestige)",
+        "label": "Doar para a Fundação Artística ($10M) (+Confiança Pública, +Prestígio na Alta Sociedade)",
         "cost": 10000000,
         "cash_gain": 0,
         "prestige_gain": 25,
@@ -105,7 +105,7 @@
       },
       {
         "id": "decline_charity",
-        "label": "Politely decline to conserve capital",
+        "label": "Declinar educadamente para preservar reservas de caixa",
         "cost": 0,
         "cash_gain": 0,
         "prestige_gain": -2,

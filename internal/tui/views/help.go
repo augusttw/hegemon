@@ -1,41 +1,47 @@
 package views
 
-import "strings"
+import (
+	"strings"
 
-// RenderHelp renders the comprehensive gameplay shortcuts and mechanics guide.
+	"charm.land/lipgloss/v2"
+)
+
+// RenderHelp renders the interactive command manual and keybinding references.
 func RenderHelp(width int) string {
 	var b strings.Builder
 
-	b.WriteString("╔══════════════════════════════════════════════════════════════════════════════════════════════╗\n")
-	b.WriteString("║                             HEGEMON // EXECUTIVE COMMAND MANUAL                             ║\n")
-	b.WriteString("╠══════════════════════════════════════════════════════════════════════════════════════════════╣\n")
-	b.WriteString("║                                                                                              ║\n")
-	b.WriteString("║  NAVIGATION & TIME ADVANCEMENT:                                                              ║\n")
-	b.WriteString("║  • [Tab] / [Shift+Tab]   Cycle through primary management screens                            ║\n")
-	b.WriteString("║  • [1] - [0]             Jump directly to numbered screen tab                                ║\n")
-	b.WriteString("║  • [n] / [Space]         Advance simulation by 1 Week (1 Turn)                               ║\n")
-	b.WriteString("║  • [N]                   Fast-Forward 4 Weeks (1 Month)                                      ║\n")
-	b.WriteString("║  • [Up] / [Down]         Navigate selection lists and items                                  ║\n")
-	b.WriteString("║  • [s]                   Save Campaign Menu                                                  ║\n")
-	b.WriteString("║  • [l]                   Load Campaign Menu                                                  ║\n")
-	b.WriteString("║  • [?]                   Toggle this Help & Controls Overlay                                 ║\n")
-	b.WriteString("║  • [q] / [Ctrl+C]        Exit Game                                                           ║\n")
-	b.WriteString("║                                                                                              ║\n")
-	b.WriteString("║  CORPORATE & FINANCIAL ACTIONS:                                                              ║\n")
-	b.WriteString("║  • In [2: Corp]:      [d] Issue Bank Loan  [r] Repay Debt  [b] Share Buyback                 ║\n")
-	b.WriteString("║  • In [3: Divisions]: [q] Boost Quality  [t] Upgrade Tech  [m] Brand  [e] Distribution Reach ║\n")
-	b.WriteString("║  • In [4: R&D]:       [Enter] Launch active research project into selected tech              ║\n")
-	b.WriteString("║  • In [7: Intel]:     [e] Espionage  [s] Regulatory Wire  [a] Counter-Intel Audit            ║\n")
-	b.WriteString("║  • In [8: Politics]:  [l] Deploy Political Lobbying Counsel ($25M)                           ║\n")
-	b.WriteString("║                                                                                              ║\n")
-	b.WriteString("║  CORE DYNAMICS:                                                                              ║\n")
-	b.WriteString("║  • Market Share is calculated from (Quality/Price), Tech Advantage, Brand, and Distribution. ║\n")
-	b.WriteString("║  • Autonomous AI Megacorporations invest, launch R&D, and compete using utility scoring.    ║\n")
-	b.WriteString("║  • Dynastic heirs inherit your empire when your protagonist passes away.                     ║\n")
-	b.WriteString("║                                                                                              ║\n")
-	b.WriteString("╠══════════════════════════════════════════════════════════════════════════════════════════════╣\n")
-	b.WriteString("║  Press [Esc] or [?] to close this help window.                                               ║\n")
-	b.WriteString("╚══════════════════════════════════════════════════════════════════════════════════════════════╝\n")
+	titleStyle := lipgloss.NewStyle().Bold(true).Foreground(lipgloss.Color("#00F2FE"))
+	goldStyle := lipgloss.NewStyle().Bold(true).Foreground(lipgloss.Color("#FCD34D"))
+	greenStyle := lipgloss.NewStyle().Bold(true).Foreground(lipgloss.Color("#34D399"))
+	cyanStyle := lipgloss.NewStyle().Bold(true).Foreground(lipgloss.Color("#38BDF8"))
+	grayStyle := lipgloss.NewStyle().Foreground(lipgloss.Color("#94A3B8"))
+	pillStyle := lipgloss.NewStyle().Bold(true).Background(lipgloss.Color("#1E293B")).Foreground(lipgloss.Color("#38BDF8")).Padding(0, 1)
+
+	b.WriteString("╭─ " + titleStyle.Render("MANUAL EXECUTIVO DE OPERAÇÕES & CONTROLES DO TERMINAL") + " ─────────────────────────╮\n")
+	b.WriteString("│  " + goldStyle.Render("NAVEGAÇÃO ENTRE TELAS DO SISTEMA (ABAS)") + "                                                 │\n")
+	b.WriteString("│  " + pillStyle.Render("Tab") + " / " + pillStyle.Render("Shift+Tab") + "  Alternar ciclicamente entre as abas estratégicas                  │\n")
+	b.WriteString("│  " + pillStyle.Render("1 a 0") + "          Pular diretamente para uma aba numerada:                               │\n")
+	b.WriteString("│                   " + cyanStyle.Render("1:Visão Geral  2:Corporação  3:Divisões  4:P&D Tech  5:Mercados") + "      │\n")
+	b.WriteString("│                   " + cyanStyle.Render("6:Dinastia     7:Inteligência 8:Política 9:Geopolítica 0:Notícias") + "      │\n")
+	b.WriteString("├────────────────────────────────────────────────────────────────────────────────────────────┤\n")
+	b.WriteString("│  " + goldStyle.Render("PROGRESSÃO TEMPORAL & TURNO") + "                                                            │\n")
+	b.WriteString("│  " + pillStyle.Render("n") + " ou " + pillStyle.Render("Espaço") + "     Avançar 1 Semana (1 Turno Operacional)                                    │\n")
+	b.WriteString("│  " + pillStyle.Render("N") + "             Avançar 4 Semanas (1 Mês de Consolidação Financeira)                     │\n")
+	b.WriteString("├────────────────────────────────────────────────────────────────────────────────────────────┤\n")
+	b.WriteString("│  " + goldStyle.Render("COMANDOS ESTRATÉGICOS CONTEXTUAIS") + "                                                   │\n")
+	b.WriteString("│  " + greenStyle.Render("Aba 2 (Corporação):") + " " + pillStyle.Render("D") + " Empréstimo ($50M)  " + pillStyle.Render("R") + " Amortizar Dívida ($25M)  " + pillStyle.Render("B") + " Recompra ($10M)   │\n")
+	b.WriteString("│  " + greenStyle.Render("Aba 3 (Divisões):") + "   " + pillStyle.Render("↑/↓") + " Selecionar  " + pillStyle.Render("Q") + " Qualidade  " + pillStyle.Render("T") + " Tecnologia  " + pillStyle.Render("M") + " Marca  " + pillStyle.Render("E") + " Alcance │\n")
+	b.WriteString("│  " + greenStyle.Render("Aba 4 (P&D Tech):") + "   " + pillStyle.Render("↑/↓") + " Selecionar  " + pillStyle.Render("Enter") + " Financiar Pesquisa Selecionada                  │\n")
+	b.WriteString("│  " + greenStyle.Render("Aba 7 (Inteligência):") + pillStyle.Render("E") + " Espionagem  " + pillStyle.Render("S") + " Vigilância  " + pillStyle.Render("A") + " Auditoria  " + pillStyle.Render("+/-") + " Verba       │\n")
+	b.WriteString("├────────────────────────────────────────────────────────────────────────────────────────────┤\n")
+	b.WriteString("│  " + goldStyle.Render("GERENCIAMENTO DE CAMPANHA & SISTEMA") + "                                                  │\n")
+	b.WriteString("│  " + pillStyle.Render("s") + "             Abrir menu para Salvar Campanha                                         │\n")
+	b.WriteString("│  " + pillStyle.Render("l") + "             Abrir menu para Carregar Savegame                                       │\n")
+	b.WriteString("│  " + pillStyle.Render("?") + "             Exibir / Ocultar este Manual de Ajuda                                   │\n")
+	b.WriteString("│  " + pillStyle.Render("q") + " ou " + pillStyle.Render("Ctrl+C") + "    Sair do Jogo                                                            │\n")
+	b.WriteString("├────────────────────────────────────────────────────────────────────────────────────────────┤\n")
+	b.WriteString("│  " + grayStyle.Render("Pressione qualquer tecla ou [Esc] para fechar o manual e retornar ao jogo.") + "                 │\n")
+	b.WriteString("╰────────────────────────────────────────────────────────────────────────────────────────────╯\n")
 
 	return b.String()
 }

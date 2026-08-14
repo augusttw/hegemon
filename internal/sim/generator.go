@@ -538,10 +538,10 @@ func GenerateWorld(content *data.ContentBundle, prng *rng.PRNG, scenarioID, cust
 	}
 
 	// Initialize Archive
-	w.Archive.AddChronicle(startYear, 1, cal.String(), "Dynasty Inception",
-		fmt.Sprintf("%s established %s in %s.", player.FullName(), pCorp.Name, selectedCountryID), "Corp")
-	w.Archive.AddNews(cal.String(), "Economy", fmt.Sprintf("New Venture %s Launches in %s", pCorp.Name, selectedCountryID),
-		"Industry analysts anticipate heightened competition in the high-tech sector.", "Global Financial Chronicle")
+	w.Archive.AddChronicle(startYear, 1, cal.String(), "Fundação da Dinastia",
+		fmt.Sprintf("%s fundou a corporação %s em %s.", player.FullName(), pCorp.Name, selectedCountryID), "Corp")
+	w.Archive.AddNews(cal.String(), "Economia", fmt.Sprintf("Nova Empresa %s é Fundada em %s", pCorp.Name, selectedCountryID),
+		"Analistas de mercado antecipam acirrada disputa competitiva no setor de alta tecnologia.", "Gazeta Financeira Global")
 
 	return w, cal, nil
 }

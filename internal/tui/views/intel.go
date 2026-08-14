@@ -4,6 +4,8 @@ import (
 	"fmt"
 	"hegemon/internal/domain"
 	"strings"
+
+	"charm.land/lipgloss/v2"
 )
 
 // RenderIntel renders the strategic intelligence network, covert operations, and dossiers.
@@ -12,48 +14,68 @@ func RenderIntel(w *domain.World, width int) string {
 	agency := w.GetPlayerIntel()
 	corp := w.GetPlayerCorp()
 	if agency == nil || corp == nil {
-		return "No active corporate intelligence network."
+		return "Nenhuma rede de inteligência corporativa ativa."
 	}
 
+	titleStyle := lipgloss.NewStyle().Bold(true).Foreground(lipgloss.Color("#00F2FE"))
+	purpleStyle := lipgloss.NewStyle().Bold(true).Foreground(lipgloss.Color("#C084FC"))
+	goldStyle := lipgloss.NewStyle().Bold(true).Foreground(lipgloss.Color("#FCD34D"))
+	greenStyle := lipgloss.NewStyle().Bold(true).Foreground(lipgloss.Color("#34D399"))
+	cyanStyle := lipgloss.NewStyle().Bold(true).Foreground(lipgloss.Color("#38BDF8"))
+	grayStyle := lipgloss.NewStyle().Foreground(lipgloss.Color("#94A3B8"))
+	pillStyle := lipgloss.NewStyle().Bold(true).Background(lipgloss.Color("#1E293B")).Foreground(lipgloss.Color("#38BDF8")).Padding(0, 1)
+
 	alloc := agency.Allocation
-	b.WriteString("╭─ STRATEGIC INTELLIGENCE & COUNTER-ESPIONAGE APPARATUS ─────────────────────────────────────╮\n")
-	b.WriteString(fmt.Sprintf("│  WEEKLY BUDGET: %-12s  COUNTER-INTEL RATING: %-3d/100  ACTIVE AGENTS: %-2d            │\n",
-		FormatMoney(agency.WeeklyBudget), corp.CounterIntelRating, len(agency.ActiveOperations)+2))
+	ciBar := RenderProgressBar(float64(corp.CounterIntelRating), 100, 8, "#A855F7", "#334155")
+
+	b.WriteString("╭─ " + titleStyle.Render("APARELHO DE INTELIGÊNCIA ESTRATÉGICA & CONTRAESPIONAGEM") + " ─────────────────────────╮\n")
+	b.WriteString(fmt.Sprintf("│  ORÇAMENTO SEMANAL: %-10s  CONTRAINTELIGÊNCIA: %s  AGENTES EM CAMPO: %-2d    │\n",
+		goldStyle.Render(FormatMoney(agency.WeeklyBudget)), ciBar, len(agency.ActiveOperations)+2))
 	b.WriteString("├────────────────────────────────────────────────────────────────────────────────────────────┤\n")
 
 	// 5 Pillars Allocation
-	b.WriteString("│  5-PILLAR NETWORK RESOURCE ALLOCATION                                                      │\n")
-	b.WriteString(fmt.Sprintf("│  • Government & Reg: %2d%%  • Competitor Corps: %2d%%  • Macro-Economy: %2d%%                      │\n",
+	b.WriteString("│  " + purpleStyle.Render("ALOCAÇÃO DE RECURSOS ENTRE OS 5 PILARES DE INTELIGÊNCIA") + "                                   │\n")
+	b.WriteString(fmt.Sprintf("│  • Governo & Regulação: %2d%%   • Concorrentes & Megacorps: %2d%%   • Macroeconomia: %2d%%          │\n",
 		alloc.GovRegulatory, alloc.CompetitorCorp, alloc.MacroEconomic))
-	b.WriteString(fmt.Sprintf("│  • Tech Discovery:   %2d%%  • Counter-Intel:   %2d%%                                        │\n",
+	b.WriteString(fmt.Sprintf("│  • Descobertas de P&D:  %2d%%   • Contrainteligência/Defesa: %2d%%                                │\n",
 		alloc.TechDiscovery, alloc.CounterIntel))
 	b.WriteString("├────────────────────────────────────────────────────────────────────────────────────────────┤\n")
 
 	// Active Operations
-	b.WriteString("│  ACTIVE COVERT OPERATIONS                                                                  │\n")
+	b.WriteString("│  " + cyanStyle.Render("OPERAÇÕES COVERTAS EM ANDAMENTO") + "                                                            │\n")
 	if len(agency.ActiveOperations) > 0 {
 		for _, op := range agency.ActiveOperations {
-			b.WriteString(fmt.Sprintf("│  • %-26s  Target: %-16s  Progress: %d/%d wks  Success: %d%%  │\n",
-				op.Type, op.TargetID, op.ProgressWeeks, op.DurationWeeks, op.SuccessRate))
+			opBar := RenderProgressBar(float64(op.ProgressWeeks), float64(op.DurationWeeks), 6, "#38BDF8", "#334155")
+			b.WriteString(fmt.Sprintf("│  • %-26s  Alvo: %-14s  Progresso: %s  Sucesso: %2d%% │\n",
+				purpleStyle.Render(string(op.Type)), op.TargetID, opBar, op.SuccessRate))
 		}
 	} else {
-		b.WriteString("│    No active covert operations deployed.                                                   │\n")
+		b.WriteString("│    Nenhuma operação clandestina ativa. Use os comandos abaixo para deflagrar missões.      │\n")
 	}
 	b.WriteString("├────────────────────────────────────────────────────────────────────────────────────────────┤\n")
 
 	// Intelligence Dossiers
-	b.WriteString("│  ACTIONABLE STRATEGIC DOSSIERS & ESTIMATES (INCOMPLETE INFORMATION)                        │\n")
+	b.WriteString("│  " + goldStyle.Render("DOSSIÊS DE INFORMAÇÃO INCOMPLETA & RELATÓRIOS PROBABILÍSTICOS") + "                               │\n")
 	if len(agency.Dossiers) > 0 {
 		for _, rep := range agency.Dossiers {
-			b.WriteString(fmt.Sprintf("│  [%-8s] %-32s  Probability: %2d%%–%2d%%  Conf: %-8s │\n",
-				rep.Category, rep.Title, rep.EstimatedProbMin, rep.EstimatedProbMax, rep.Confidence))
-			b.WriteString(fmt.Sprintf("│    Summary: %-78s │\n", rep.Summary))
+			confBadge := cyanStyle.Render(fmt.Sprintf("[%s]", rep.Confidence))
+			if rep.Confidence == "ALTA" || rep.Confidence == "HIGH" || rep.Confidence == "VERIFIED" {
+				confBadge = greenStyle.Render(fmt.Sprintf("[%s]", rep.Confidence))
+			}
+
+			b.WriteString(fmt.Sprintf("│  %s %-30s  Probabilidade: %2d%%–%2d%%  Validade: %2d sem   │\n",
+				confBadge, goldStyle.Render(rep.Title), rep.EstimatedProbMin, rep.EstimatedProbMax, rep.ExpiresWeeks))
+			b.WriteString(fmt.Sprintf("│    Síntese: %-78s │\n", grayStyle.Render(rep.Summary)))
 		}
 	} else {
-		b.WriteString("│    No intelligence reports generated yet. Surveillance in progress...                      │\n")
+		b.WriteString("│    Aguardando coleta de dados dos agentes infiltrados...                                   │\n")
 	}
 	b.WriteString("├────────────────────────────────────────────────────────────────────────────────────────────┤\n")
-	b.WriteString("│  OPERATIONS: [e] Espionage  [s] Regulatory Wire  [a] Counter-Intel Audit  [+] / [-] Budget │\n")
+	b.WriteString(fmt.Sprintf("│  AÇÕES: %s  %s  %s  %s │\n",
+		pillStyle.Render("[E] Espionagem"),
+		pillStyle.Render("[S] Escuta Regulatória"),
+		pillStyle.Render("[A] Varredura Interna"),
+		pillStyle.Render("[+] / [-] Ajustar Verba")))
 	b.WriteString("╰────────────────────────────────────────────────────────────────────────────────────────────╯\n")
 
 	return b.String()

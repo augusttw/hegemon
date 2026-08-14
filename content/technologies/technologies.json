@@ -1,7 +1,7 @@
 [
   {
     "id": "tech_euv_lithography",
-    "name": "High-NA EUV Photolithography",
+    "name": "Fotolitografia EUV de Alta Abertura",
     "sector": "semiconductors",
     "tier": 1,
     "cost": 250000000,
@@ -9,11 +9,11 @@
     "prerequisites": [],
     "quality_bonus": 0.15,
     "cost_reduction": 0.10,
-    "description": "Sub-nanometer silicon etching enabling higher computational density and lower power consumption."
+    "description": "Gravação de silício sub-nanométrica permitindo densidade computacional extrema e menor consumo térmico."
   },
   {
     "id": "tech_neuromorphic_chips",
-    "name": "Neuromorphic Processors",
+    "name": "Processadores Neuromórficos",
     "sector": "semiconductors",
     "tier": 2,
     "cost": 650000000,
@@ -21,11 +21,11 @@
     "prerequisites": ["tech_euv_lithography"],
     "quality_bonus": 0.28,
     "cost_reduction": 0.18,
-    "description": "Brain-inspired analog computing architectures yielding 100x efficiency in AI inference."
+    "description": "Arquiteturas analógicas inspiradas em sinapses biológicas com eficiência energética 100x superior em inferência de IA."
   },
   {
     "id": "tech_optical_interconnects",
-    "name": "Photonic Optical Interconnects",
+    "name": "Interconexões Ópticas Fotônicas",
     "sector": "semiconductors",
     "tier": 3,
     "cost": 1200000000,
@@ -33,11 +33,11 @@
     "prerequisites": ["tech_neuromorphic_chips"],
     "quality_bonus": 0.35,
     "cost_reduction": 0.22,
-    "description": "Replacing copper wires with on-chip laser waveguides to eliminate transmission bottlenecks."
+    "description": "Substituição de fios de cobre por guias de onda a laser on-chip para eliminar gargalos de transmissão de dados."
   },
   {
     "id": "tech_neural_transformers",
-    "name": "Deep Autonomous Reasoning Engines",
+    "name": "Motores de Raciocínio Autônomo",
     "sector": "ai",
     "tier": 1,
     "cost": 200000000,
@@ -45,11 +45,11 @@
     "prerequisites": [],
     "quality_bonus": 0.20,
     "cost_reduction": 0.12,
-    "description": "Self-refining algorithmic architectures capable of multi-step planning and synthetic data synthesis."
+    "description": "Arquiteturas neurais auto-refináveis capazes de planejamento em múltiplos passos e síntese de dados avançada."
   },
   {
     "id": "tech_agentic_swarm_ai",
-    "name": "Agentic Swarm Orchestration",
+    "name": "Orquestração de Enxames de Agentes de IA",
     "sector": "ai",
     "tier": 2,
     "cost": 500000000,
@@ -57,11 +57,11 @@
     "prerequisites": ["tech_neural_transformers"],
     "quality_bonus": 0.30,
     "cost_reduction": 0.20,
-    "description": "Distributed networks of millions of specialized cognitive workers executing enterprise tasks."
+    "description": "Redes distribuídas de agentes cognitivos especializados executando tarefas empresariais complexas em escala."
   },
   {
     "id": "tech_agi_synthesis",
-    "name": "Unified Cognitive Architecture (AGI)",
+    "name": "Arquitetura Cognitiva Unificada (AGI)",
     "sector": "ai",
     "tier": 3,
     "cost": 2500000000,
@@ -69,11 +69,11 @@
     "prerequisites": ["tech_agentic_swarm_ai", "tech_neuromorphic_chips"],
     "quality_bonus": 0.50,
     "cost_reduction": 0.35,
-    "description": "True artificial general intelligence capable of autonomous scientific and technological invention."
+    "description": "Inteligência artificial geral genuína capaz de invenção e formulação científica e tecnológica autônoma."
   },
   {
     "id": "tech_humanoid_actuators",
-    "name": "Bio-Synthetic Muscle Actuators",
+    "name": "Atuadores Musculares Biossintéticos",
     "sector": "robotics",
     "tier": 1,
     "cost": 180000000,
@@ -81,11 +81,11 @@
     "prerequisites": [],
     "quality_bonus": 0.18,
     "cost_reduction": 0.10,
-    "description": "Electro-active polymer fibers granting humanoid robots human-like dexterity and low power draw."
+    "description": "Fibras de polímeros eletroativos que conferem destreza humana e baixo consumo energético a robôs industriais."
   },
   {
     "id": "tech_autonomous_factories",
-    "name": "Lights-Out Autonomous Gigafactories",
+    "name": "Gigafábricas Totalmente Autônomas",
     "sector": "robotics",
     "tier": 2,
     "cost": 750000000,
@@ -93,11 +93,11 @@
     "prerequisites": ["tech_humanoid_actuators"],
     "quality_bonus": 0.25,
     "cost_reduction": 0.30,
-    "description": "Fully self-maintaining production facilities operating 24/7 with zero human labor."
+    "description": "Instalações de manufatura auto-sustentáveis que operam 24/7 sem intervenção manual humana."
   },
   {
     "id": "tech_mrna_synthesis",
-    "name": "Programmable mRNA Therapeutics",
+    "name": "Terapêutica Programável por mRNA",
     "sector": "biotech",
     "tier": 1,
     "cost": 300000000,
@@ -105,11 +105,11 @@
     "prerequisites": [],
     "quality_bonus": 0.22,
     "cost_reduction": 0.15,
-    "description": "On-demand genetic vector synthesis for tailored oncology and chronic disease treatments."
+    "description": "Síntese sob demanda de vetores genéticos para tratamentos oncológicos personalizados e doenças crônicas."
   },
   {
     "id": "tech_cellular_rejuvenation",
-    "name": "Epigenetic Cellular Rejuvenation",
+    "name": "Rejuvenescimento Celular Epigenético",
     "sector": "biotech",
     "tier": 2,
     "cost": 900000000,
@@ -117,11 +117,11 @@
     "prerequisites": ["tech_mrna_synthesis"],
     "quality_bonus": 0.38,
     "cost_reduction": 0.20,
-    "description": "Systemic cellular age reversal protocols extending productive lifespan of elite executives."
+    "description": "Protocolos de reversão de idade celular que prolongam a longevidade e vigor de patriarcas e executivos de elite."
   },
   {
     "id": "tech_small_modular_reactors",
-    "name": "Small Modular Fission (SMR)",
+    "name": "Reatores Nucleares Modulares Pequenos (SMR)",
     "sector": "energy",
     "tier": 1,
     "cost": 400000000,
@@ -129,11 +129,11 @@
     "prerequisites": [],
     "quality_bonus": 0.20,
     "cost_reduction": 0.18,
-    "description": "Factory-built modular nuclear reactors providing ultra-reliable carbon-free base electricity."
+    "description": "Reatores atômicos compactos construídos em fábrica que fornecem eletricidade base ultra-confiável com zero emissão."
   },
   {
     "id": "tech_compact_fusion",
-    "name": "Magnetized Target Compact Fusion",
+    "name": "Fusão Nuclear Compacta Magnética",
     "sector": "energy",
     "tier": 2,
     "cost": 1800000000,
@@ -141,11 +141,11 @@
     "prerequisites": ["tech_small_modular_reactors"],
     "quality_bonus": 0.45,
     "cost_reduction": 0.40,
-    "description": "Commercial net-positive fusion power plants producing abundant, virtually free electricity."
+    "description": "Usinas comerciais de fusão líquida positiva gerando energia abundante, limpa e a custo quase marginal."
   },
   {
     "id": "tech_solid_state_batteries",
-    "name": "Solid-State Silicon Anode Batteries",
+    "name": "Baterias de Estado Sólido com Ânodo de Silício",
     "sector": "clean_energy",
     "tier": 1,
     "cost": 220000000,
@@ -153,11 +153,11 @@
     "prerequisites": [],
     "quality_bonus": 0.24,
     "cost_reduction": 0.16,
-    "description": "Next-generation energy storage offering 3x volumetric energy density and zero fire risk."
+    "description": "Armazenamento energético de nova geração com 3x mais densidade volumétrica e risco zero de incêndio."
   },
   {
     "id": "tech_quantum_encryption",
-    "name": "Quantum Key Distribution (QKD)",
+    "name": "Criptografia por Distribuição de Chaves Quânticas",
     "sector": "telecom",
     "tier": 1,
     "cost": 350000000,
@@ -165,11 +165,11 @@
     "prerequisites": [],
     "quality_bonus": 0.30,
     "cost_reduction": 0.12,
-    "description": "Unbreakable entanglement-based communication backbones impervious to state-sponsored interception."
+    "description": "Infraestrutura de comunicação baseada em entrelaçamento quântico impenetrável a espionagem estatal."
   },
   {
     "id": "tech_hypersonic_glide",
-    "name": "Hypersonic Glide Delivery Vehicles",
+    "name": "Veículos de Planeio Hipersônico",
     "sector": "defense",
     "tier": 1,
     "cost": 600000000,
@@ -177,11 +177,11 @@
     "prerequisites": [],
     "quality_bonus": 0.32,
     "cost_reduction": 0.14,
-    "description": "Mach 8 atmospheric maneuvering vehicles for strategic defense contracts and space launch."
+    "description": "Plataformas manobráveis em Mach 8 para contratos estratégicos de defesa e transporte orbital rápido."
   },
   {
     "id": "tech_deep_sea_nodules",
-    "name": "Abyssal Polymetallic Extraction",
+    "name": "Extração Abissal de Nódulos Polimetálicos",
     "sector": "mining_rare_earths",
     "tier": 1,
     "cost": 280000000,
@@ -189,11 +189,11 @@
     "prerequisites": [],
     "quality_bonus": 0.20,
     "cost_reduction": 0.25,
-    "description": "Deep-sea robotic harvesting of seabed nodules containing rich nickel, cobalt, and rare earths."
+    "description": "Colheita robótica submarina de nódulos oceânicos ricos em níquel, cobalto e terras raras pesadas."
   },
   {
     "id": "tech_reusable_heavy_lift",
-    "name": "Fully Reusable Methalox Rockets",
+    "name": "Foguetes Metanox Totalmente Reutilizáveis",
     "sector": "aerospace",
     "tier": 1,
     "cost": 550000000,
@@ -201,6 +201,6 @@
     "prerequisites": [],
     "quality_bonus": 0.30,
     "cost_reduction": 0.45,
-    "description": "Two-stage fully reusable launch systems driving orbital payload launch costs down 90%."
+    "description": "Sistemas de lançamento de dois estágios 100% reutilizáveis que reduzem o custo de payload orbital em 90%."
   }
 ]

@@ -1,16 +1,16 @@
 [
   {
     "id": "evt_corp_breakthrough_leak",
-    "title": "Confidential R&D Breakthrough",
-    "category": "corporate",
-    "description": "Your senior engineering team has achieved an unexpected synthesis breakthrough in advanced materials. However, rumors have reached competitor headhunters.",
+    "title": "Avanço Científico e Risco de Vazamento",
+    "category": "Corporativo",
+    "description": "Sua equipe sênior de engenharia alcançou um avanço inesperado em novos materiais. Contudo, headhunters de concorrentes já começaram a sondar os pesquisadores-chave.",
     "condition_has_corp": true,
     "cooldown_weeks": 78,
     "base_probability": 0.15,
     "choices": [
       {
         "id": "patent_immediately",
-        "label": "File international patents and grant team $20M retention bonuses (+Tech, -Cash)",
+        "label": "Registrar patentes globais e conceder bônus de retenção de $20M (+Tecnologia, -Caixa)",
         "cost": 20000000,
         "tech_bonus": 15,
         "brand_gain": 8,
@@ -18,7 +18,7 @@
       },
       {
         "id": "keep_trade_secret",
-        "label": "Classify as an ultra-black trade secret without public patents (+Margin Advantage, +Intel Risk)",
+        "label": "Classificar como Segredo de Estado corporativo ultra-secreto (+Vantagem de Margem, +Risco de Espionagem)",
         "cost": 0,
         "tech_bonus": 10,
         "margin_bonus": 0.04,
@@ -28,16 +28,16 @@
   },
   {
     "id": "evt_corp_union_strike",
-    "title": "Industrial Labor Dispute",
-    "category": "corporate",
-    "description": "Factory and logistics workers have formed a strike coalition demanding a 12% baseline wage increase, overtime caps, and guarantees against robotic displacement.",
+    "title": "Paralisação e Greve Sindical",
+    "category": "Corporativo",
+    "description": "Trabalhadores fabris e de logística formaram uma coalizão sindical exigindo reajuste salarial de 12%, limites para horas extras e cláusulas protetivas contra substituição por robôs.",
     "condition_has_corp": true,
     "cooldown_weeks": 104,
     "base_probability": 0.12,
     "choices": [
       {
         "id": "concede_wages",
-        "label": "Sign collective bargaining agreement (+Worker Morale, -Margins)",
+        "label": "Assinar acordo coletivo (+Moral Trabalhista, -Margens Operacionais)",
         "cost": 5000000,
         "margin_delta": -0.02,
         "public_trust_gain": 10,
@@ -45,7 +45,7 @@
       },
       {
         "id": "accelerate_automation",
-        "label": "Lock out strikers and deploy autonomous robotic replacement units (+Efficiency, -Public Trust, -Gov Access)",
+        "label": "Fazer lockout e instalar unidades robóticas autônomas (+Eficiência de Margem, -Confiança Pública, -Acesso Político)",
         "cost": 35000000,
         "margin_delta": 0.05,
         "public_trust_gain": -15,
@@ -55,9 +55,9 @@
   },
   {
     "id": "evt_corp_hostile_takeover_rumor",
-    "title": "Hostile Share Accumulation Detected",
-    "category": "corporate",
-    "description": "Intelligence reports reveal that a foreign sovereign wealth fund has quietly acquired 14% of your company's public float through offshore shell conduits.",
+    "title": "Acumulação Hostil de Ações Detectada",
+    "category": "Corporativo",
+    "description": "Relatórios confidenciais indicam que um fundo soberano estrangeiro adquiriu em segredo 14% das ações em circulação da sua empresa através de subsidiárias offshore.",
     "condition_has_corp": true,
     "condition_publicly_traded": true,
     "cooldown_weeks": 156,
@@ -65,14 +65,14 @@
     "choices": [
       {
         "id": "poison_pill",
-        "label": "Adopt Shareholder Rights Plan / Poison Pill defense (-Share Price temporarily, Preserves Control)",
+        "label": "Ativar Pílula de Veneno (Poison Pill) (-Preço da ação no curto prazo, Garante Controle)",
         "cost": 15000000,
         "board_loyalty_gain": 15,
         "valuation_delta": -0.05
       },
       {
         "id": "buyback_shares",
-        "label": "Execute emergency $100M open market share buyback (+Player Control, -Corporate Cash)",
+        "label": "Executar recompra emergencial de $100M em ações (+Controle do Jogador, -Caixa Corporativo)",
         "cost": 100000000,
         "player_shares_gain": 0.06,
         "valuation_delta": 0.08
@@ -81,23 +81,23 @@
   },
   {
     "id": "evt_corp_supplier_insolvency",
-    "title": "Critical Tier-1 Supplier Insolvency",
-    "category": "corporate",
-    "description": "Your primary supplier of specialized sub-components has collapsed into bankruptcy. Key production lines risk grinding to a halt within 3 weeks.",
+    "title": "Falência de Fornecedor Crítico",
+    "category": "Corporativo",
+    "description": "Seu principal fornecedor de microcomponentes estratégicos entrou em recuperação judicial. Linhas de montagem correm risco de paralisação em 3 semanas.",
     "condition_has_corp": true,
     "cooldown_weeks": 104,
     "base_probability": 0.14,
     "choices": [
       {
         "id": "acquire_supplier_assets",
-        "label": "Acquire bankrupt supplier's assets in emergency fire sale ($40M) (Vertical Integration)",
+        "label": "Arrematar os ativos do fornecedor falido em leilão emergencial ($40M) (Integração Vertical)",
         "cost": 40000000,
         "margin_delta": 0.03,
         "tech_bonus": 5
       },
       {
         "id": "switch_emergency_contractors",
-        "label": "Contract premium secondary suppliers at +25% unit cost",
+        "label": "Contratar fornecedores secundários a custo unitário 25% mais alto",
         "cost": 12000000,
         "margin_delta": -0.03
       }

@@ -6,11 +6,11 @@ import "fmt"
 type Ideology string
 
 const (
-	IdeologyFreeMarket  Ideology = "Free Market Liberal"
-	IdeologyTechnocrat  Ideology = "Technocratic Center"
-	IdeologyProgressive Ideology = "Progressive Social"
-	IdeologyNationalist Ideology = "Nationalist Industrial"
-	IdeologyGreen       Ideology = "Ecological Union"
+	IdeologyFreeMarket  Ideology = "Liberal de Livre Mercado"
+	IdeologyTechnocrat  Ideology = "Centro Tecnocrático"
+	IdeologyProgressive Ideology = "Social Progressista"
+	IdeologyNationalist Ideology = "Nacionalista Industrial"
+	IdeologyGreen       Ideology = "União Ecológica"
 )
 
 // PoliticalParty represents an active parliamentary party.

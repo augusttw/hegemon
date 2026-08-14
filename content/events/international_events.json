@@ -1,21 +1,21 @@
 [
   {
     "id": "evt_intl_strategic_embargo",
-    "title": "Geopolitical Mineral Export Restrictions",
-    "category": "international",
-    "description": "Tensions in the Oryxian League have led to an unexpected export quota on refined rare earth elements, sending international raw material prices soaring 45%.",
+    "title": "Restrição Geopolítica à Exportação de Minerais",
+    "category": "Internacional",
+    "description": "Tensões na Liga Oryxiana resultaram em quotas de exportação sobre terras raras refinadas, elevando os preços internacionais de matéria-prima em 45%.",
     "cooldown_weeks": 156,
     "base_probability": 0.10,
     "choices": [
       {
         "id": "lobby_trade_exemption",
-        "label": "Deploy diplomatic envoys & trade lobbyists to negotiate sovereign exemptions ($15M)",
+        "label": "Mobilizar diplomatas e lobistas comerciais para obter isenção soberana ($15M)",
         "cost": 15000000,
         "supply_resilience_gain": 20
       },
       {
         "id": "domestic_recycling_pivot",
-        "label": "Invest $45M into domestic synthetic extraction & electronic recycling labs",
+        "label": "Investir $45M em reciclagem sintética e laboratórios nacionais de extração",
         "cost": 45000000,
         "tech_bonus": 10,
         "supply_resilience_gain": 35
@@ -24,21 +24,21 @@
   },
   {
     "id": "evt_intl_free_trade_accord",
-    "title": "Multilateral Trade & Tariff Harmonization Accord",
-    "category": "international",
-    "description": "The Aethelgard Union and Seraphis Commonwealth have ratified a comprehensive zero-tariff agreement covering software, medical tech, and aerospace.",
+    "title": "Acordo Multilateral de Livre Comércio e Tarifas Zero",
+    "category": "Internacional",
+    "description": "A União de Aethelgard e a Comunidade de Seraphis ratificaram um tratado abrangente de isenção tarifária cobrindo software, biotecnologia e aeroespacial.",
     "cooldown_weeks": 208,
     "base_probability": 0.08,
     "choices": [
       {
         "id": "establish_foreign_hub",
-        "label": "Establish direct subsidiary distribution network in the partner nation ($25M)",
+        "label": "Estabelecer centro de distribuição subsidiário direto na nação parceira ($25M)",
         "cost": 25000000,
         "international_revenue_boost": 0.15
       },
       {
         "id": "maintain_status_quo",
-        "label": "Maintain current domestic manufacturing focus",
+        "label": "Manter o foco fabril e de distribuição exclusivamente doméstico",
         "cost": 0,
         "international_revenue_boost": 0.0
       }

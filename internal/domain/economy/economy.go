@@ -9,12 +9,12 @@ import (
 type MacroCycle string
 
 const (
-	CycleBoom       MacroCycle = "Boom"
-	CycleExpansion  MacroCycle = "Expansion"
-	CycleStagnation MacroCycle = "Stagnation"
-	CycleRecession  MacroCycle = "Recession"
-	CycleDepression MacroCycle = "Depression"
-	CycleRecovery   MacroCycle = "Recovery"
+	CycleBoom       MacroCycle = "Superaquecimento (Boom)"
+	CycleExpansion  MacroCycle = "Expansão"
+	CycleStagnation MacroCycle = "Estagnação"
+	CycleRecession  MacroCycle = "Recessão"
+	CycleDepression MacroCycle = "Depressão Severa"
+	CycleRecovery   MacroCycle = "Recuperação"
 )
 
 // Economy tracks national macroeconomic indicators.

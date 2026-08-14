@@ -1,16 +1,16 @@
 [
   {
     "id": "evt_pol_parliamentary_inquiry",
-    "title": "Parliamentary Antitrust Sub-Committee Inquiry",
-    "category": "political",
-    "description": "Opposition lawmakers have convened a televised legislative committee into market concentration in high-tech and defense, summoning you to testify.",
+    "title": "Comissão Parlamentar de Inquérito Antitruste",
+    "category": "Político",
+    "description": "Deputados da oposição convocaram uma CPI televisionada para investigar a concentração corporativa no setor de tecnologia e defesa, convocando você para depor.",
     "condition_has_corp": true,
     "cooldown_weeks": 104,
     "base_probability": 0.12,
     "choices": [
       {
         "id": "deploy_top_lobbyists",
-        "label": "Deploy K-Street legal lobby counsel & fund bipartisan PACs ($25M)",
+        "label": "Mobilizar assessoria jurídica de topo e bancadas governistas ($25M)",
         "cost": 25000000,
         "gov_access_gain": 15,
         "public_trust_gain": -5,
@@ -18,7 +18,7 @@
       },
       {
         "id": "transparent_testimony",
-        "label": "Deliver candid, cooperative testimony highlighting consumer benefits",
+        "label": "Prestar depoimento conciliador enfatizando geração de empregos e soberania",
         "cost": 0,
         "gov_access_gain": 5,
         "public_trust_gain": 12,
@@ -28,16 +28,16 @@
   },
   {
     "id": "evt_pol_presidential_procurement",
-    "title": "Confidential National Security Procurement Contract",
-    "category": "political",
-    "description": "The Ministry of Defense is awarding a secretive $500M multi-year framework contract for autonomous command-and-control software and satellite telemetry.",
+    "title": "Licitação Estratégica de Defesa e Segurança",
+    "category": "Político",
+    "description": "O Ministério da Defesa abriu um contrato-quadro plurianual de $500M para software de comando autônomo e telemetria de satélites.",
     "condition_has_corp": true,
     "cooldown_weeks": 156,
     "base_probability": 0.15,
     "choices": [
       {
         "id": "submit_prime_bid",
-        "label": "Commit $40M engineering consortium to win prime contractor status",
+        "label": "Empenhar consórcio de engenharia de $40M para vencer a licitação governamental",
         "cost": 40000000,
         "contract_revenue_gain": 500000000,
         "gov_access_gain": 20,
@@ -45,7 +45,7 @@
       },
       {
         "id": "pass_on_procurement",
-        "label": "Pass on defense work to avoid public pacifist boycotts",
+        "label": "Declinar de participar do contrato de defesa para manter perfil civil neutro",
         "cost": 0,
         "public_trust_gain": 8
       }

@@ -15,7 +15,7 @@
     "tech_rating": 85,
     "personality": "Technocrat",
     "primary_sectors": ["semiconductors", "defense", "ai"],
-    "description": "An entrenched defense and semiconductor conglomerate holding premier state contracts and microchip patents."
+    "description": "Conglomerado hegemônico de defesa e semicondutores detentor dos principais contratos militares e patentes de microchips da União de Aethelgard."
   },
   {
     "id": "corp_solaris_energy",
@@ -33,7 +33,7 @@
     "tech_rating": 72,
     "personality": "Aggressive",
     "primary_sectors": ["energy", "clean_energy", "mining_rare_earths"],
-    "description": "Vandoria's dominant petrochemical and nuclear energy titan, famous for relentless lobbying and aggressive expansion."
+    "description": "Gigante de energia petroquímica e nuclear de Vandoria, conhecida por agressiva expansão territorial e forte influência no congresso."
   },
   {
     "id": "corp_novus_biogen",
@@ -51,7 +51,7 @@
     "tech_rating": 92,
     "personality": "Visionary",
     "primary_sectors": ["biotech", "ai"],
-    "description": "A cutting-edge pharmaceutical powerhouse pioneering longevity therapies and AI-driven drug synthesis."
+    "description": "Potência farmacêutica e de biotecnologia pioneira em terapias epigenéticas de longevidade e síntese de fármacos orientada por IA."
   },
   {
     "id": "corp_kalyx_heavy",
@@ -69,7 +69,7 @@
     "tech_rating": 78,
     "personality": "Conservative",
     "primary_sectors": ["robotics", "mining_rare_earths", "logistics"],
-    "description": "A state-affiliated manufacturing giant producing industrial robotics, container superfreighters, and heavy infrastructure."
+    "description": "Gigante industrial estatal produzindo robótica de manufatura pesada, supercargueiros oceânicos e infraestrutura mineral."
   },
   {
     "id": "corp_meridian_media",
@@ -87,7 +87,7 @@
     "tech_rating": 65,
     "personality": "Opportunist",
     "primary_sectors": ["media", "telecom"],
-    "description": "An influential broadcasting and digital news syndicate with massive sway over public opinion and voter priorities."
+    "description": "Influente sindicato internacional de comunicação, radiodifusão e jornalismo digital com capacidade de pautar a opinião pública."
   },
   {
     "id": "corp_vanguard_capital",
@@ -105,7 +105,7 @@
     "tech_rating": 80,
     "personality": "Cautious",
     "primary_sectors": ["finance"],
-    "description": "The premier merchant bank and institutional asset manager providing credit lines and M&A advisory globally."
+    "description": "Principal banco mercante e gestor institucional de ativos globais, fornecendo linhas de crédito e assessoria em fusões e aquisições."
   },
   {
     "id": "corp_nordic_quantum",
@@ -123,7 +123,7 @@
     "tech_rating": 96,
     "personality": "Technocrat",
     "primary_sectors": ["ai", "clean_energy", "aerospace"],
-    "description": "A research-intensive consortium focused on quantum algorithms, carbon capture networks, and orbital systems."
+    "description": "Consórcio de pesquisa intensiva focado em algoritmos quânticos, redes de captura de carbono e propulsão orbital limpa."
   },
   {
     "id": "corp_oryx_petrochem",
@@ -141,6 +141,6 @@
     "tech_rating": 68,
     "personality": "Aggressive",
     "primary_sectors": ["energy", "mining_rare_earths", "finance"],
-    "description": "A state-backed sovereign energy conglomerate controlling key export terminals and strategic mineral supplies."
+    "description": "Conglomerado estatal da Liga Oryxiana que controla terminais estratégicos de exportação petroquímica e refino de minerais raros."
   }
 ]

@@ -1,67 +1,67 @@
 [
   {
     "id": "scenario_sandbox",
-    "title": "Open Hegemony (Sandbox)",
+    "title": "Hegemonia Livre (Sandbox)",
     "year": 2030,
     "difficulty": "Normal",
-    "description": "Form your own empire from the ground up with customizable background, starting country, and market sector.",
+    "description": "Construa seu império do zero com parâmetros customizáveis de origem, país de fundação e setor de mercado inicial.",
     "character_age": 28,
     "starting_cash": 2500000,
-    "corp_name": "Apex Innovations",
+    "corp_name": "Apex Inovações",
     "starting_debt": 0,
     "initial_corp_valuation": 15000000,
-    "objectives": ["Build a $100B Megacorporation", "Establish a 3-Generation Dynasty", "Gain Dominant Market Share in 2 Sectors"]
+    "objectives": ["Construir uma Megacorporação de $100 Bilhões", "Estabelecer uma Dinastia de 3 Gerações", "Dominar o Market Share em 2 Setores Estratégicos"]
   },
   {
     "id": "scenario_garage_startup",
-    "title": "The Garage Startup (2032)",
+    "title": "A Startup de Garagem (2032)",
     "year": 2032,
-    "difficulty": "Hard",
-    "description": "You are a 23-year-old brilliant engineer working out of a rented warehouse. Cash is tight, competitors are ruthless, and survival is everything.",
+    "difficulty": "Difícil",
+    "description": "Você é um jovem e brilhante engenheiro de 23 anos operando em um galpão alugado. O capital é escasso, os concorrentes são implacáveis e a sobrevivência é a prioridade absoluta.",
     "character_age": 23,
     "starting_cash": 85000,
-    "corp_name": "Vector Dynamics",
+    "corp_name": "Vector Dinâmica",
     "starting_debt": 40000,
     "initial_corp_valuation": 500000,
-    "objectives": ["Survive 3 years without bankruptcy", "Achieve first profitable commercial product", "Reach $50M company valuation"]
+    "objectives": ["Sobreviver 3 anos sem declarar insolvência", "Lançar o primeiro produto comercial lucrativo", "Alcançar valuation de $50 Milhões"]
   },
   {
     "id": "scenario_fallen_dynasty",
-    "title": "The Fallen Dynasty (2030)",
+    "title": "A Dinastia em Declínio (2030)",
     "year": 2030,
-    "difficulty": "Hard",
-    "description": "You inherit leadership of an 80-year-old industrial conglomerate saddled with $500M in legacy debt, fractured family heirs, and obsolescent tech.",
+    "difficulty": "Difícil",
+    "description": "Você assume o comando de um conglomerado industrial tradicional de 80 anos, sufocado por $480M em dívidas bancárias, parentes em disputa no conselho e maquinário obsoleto.",
     "character_age": 42,
     "starting_cash": 12000000,
     "corp_name": "Vance-Stratton Global",
     "starting_debt": 480000000,
     "initial_corp_valuation": 350000000,
-    "objectives": ["Restructure and pay down $300M in debt", "Pacify rebellious family board members", "Restore company credit rating to AA"]
+    "objectives": ["Reestruturar e amortizar $300M em dívidas", "Pacificar membros rebeldes do conselho familiar", "Restaurar o rating de crédito da empresa para AA"]
   },
   {
     "id": "scenario_corporate_prodigy",
-    "title": "Corporate Prodigy (2035)",
+    "title": "O Prodígio Corporativo (2035)",
     "year": 2035,
-    "difficulty": "Medium",
-    "description": "You hold a 28% minority stake and the CTO seat in a surging AI unicorn. The aging founder is losing vision; you must rally shareholders for a boardroom takeover.",
+    "difficulty": "Médio",
+    "description": "Você possui 28% de participação e o cargo de CTO em uma empresa de Inteligência Artificial em rápida ascensão. O fundador idoso perdeu a visão estratégica; você deve articular um golpe no conselho para assumir o controle total.",
     "character_age": 31,
     "starting_cash": 18000000,
     "corp_name": "Cognitive Nexus",
     "starting_debt": 60000000,
     "initial_corp_valuation": 850000000,
-    "objectives": ["Accumulate >51% shareholder voting control", "Oust or buy out the founder", "Launch an IPO with $5B valuation"]
+    "objectives": ["Acumular mais de 51% do controle acionário votante", "Comprar a participação do fundador ou destituí-lo", "Realizar IPO na bolsa com valuation de $5B"]
   },
   {
     "id": "scenario_hostile_world",
-    "title": "Hostile World (2038)",
+    "title": "Mundo Hostil (2038)",
     "year": 2038,
-    "difficulty": "Very Hard",
-    "description": "Global stagflation, international trade embargoes, and high interest rates squeeze corporate margins worldwide. Only the sharpest strategists will endure.",
+    "difficulty": "Muito Difícil",
+    "description": "Estagflação global, embargos minerais e juros elevados pressionam as margens corporativas em todo o planeta. Apenas os estrategistas mais implacáveis prosperarão.",
     "character_age": 36,
     "starting_cash": 8000000,
     "corp_name": "Solas Industrial",
     "starting_debt": 120000000,
     "initial_corp_valuation": 220000000,
-    "objectives": ["Maintain positive cash flow through global recession", "Acquire 2 distressed competitors at deep discounts", "Reach $10B valuation"]
+    "objectives": ["Manter fluxo de caixa positivo durante a recessão mundial", "Adquirir 2 concorrentes em crise a preços depreciados", "Alcançar valuation de $10 Bilhões"]
   }
 ]

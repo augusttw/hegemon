@@ -40,6 +40,9 @@ type SelectEventChoiceCommand struct {
 	ChoiceIndex int
 }
 
+// ResolveEventCommand is an alias for SelectEventChoiceCommand.
+type ResolveEventCommand = SelectEventChoiceCommand
+
 func (c SelectEventChoiceCommand) Execute(app *App) error {
 	w := app.World
 	if w.PendingEvent == nil {
@@ -168,6 +171,37 @@ func (c SelectEventChoiceCommand) Execute(app *App) error {
 // LaunchRDCommand starts an active R&D initiative.
 type LaunchRDCommand struct {
 	TechID string
+}
+
+// StartRDProjectCommand is an alias for LaunchRDCommand.
+type StartRDProjectCommand = LaunchRDCommand
+
+// BuybackSharesCommand executes an open-market share buyback.
+type BuybackSharesCommand struct {
+	Amount int64
+}
+
+func (c BuybackSharesCommand) Execute(app *App) error {
+	corp := app.World.GetPlayerCorp()
+	if corp == nil {
+		return fmt.Errorf("no player corporation active")
+	}
+	if corp.Cash < c.Amount {
+		return fmt.Errorf("insufficient corporate cash reserves")
+	}
+	player := app.World.GetPlayer()
+	if player == nil {
+		return fmt.Errorf("no player")
+	}
+
+	corp.Cash -= c.Amount
+	sharesRepurchased := int64(float64(c.Amount) / corp.SharePrice)
+	if sharesRepurchased > 0 {
+		corp.CapTable[player.ID] += sharesRepurchased
+		corp.TotalShares += sharesRepurchased
+		corp.RecalculateValuation()
+	}
+	return nil
 }
 
 func (c LaunchRDCommand) Execute(app *App) error {

@@ -93,12 +93,12 @@ func TickWeekly(w *domain.World, cal *calendar.Date, prng *rng.PRNG, content *da
 						div.QualityRating = 100
 					}
 				}
-				w.Archive.AddNews(cal.String(), "Tech",
-					fmt.Sprintf("%s Completes %s Discovery", corp.Name, proj.TechName),
-					"New intellectual property unlocked, increasing sector competitiveness.", "Tech Frontier Journal")
+				w.Archive.AddNews(cal.String(), "Tecnologia",
+					fmt.Sprintf("%s Conclui Pesquisa em %s", corp.Name, proj.TechName),
+					"Nova propriedade intelectual patenteada, elevando a competitividade setorial.", "Tech Frontier Journal")
 				if corp.ID == w.PlayerCorpID {
-					w.Archive.AddChronicle(cal.Year, cal.Week, cal.String(), "Breakthrough Achieved",
-						fmt.Sprintf("Completed research into %s.", proj.TechName), "Tech")
+					w.Archive.AddChronicle(cal.Year, cal.Week, cal.String(), "Avanço Tecnológico",
+						fmt.Sprintf("Concluída a pesquisa em %s.", proj.TechName), "Tecnologia")
 				}
 			} else {
 				remainingProjects = append(remainingProjects, proj)
@@ -140,10 +140,10 @@ func TickWeekly(w *domain.World, cal *calendar.Date, prng *rng.PRNG, content *da
 					agency.AddReport(report)
 				}
 				if exposed && agency.CorpID == w.PlayerCorpID {
-					w.Archive.AddNews(cal.String(), "Intel",
-						"Corporate Espionage Infiltration Detected",
-						"Counter-espionage authorities report illicit surveillance attempt in corporate sector.",
-						"Intelligence Sentinel")
+					w.Archive.AddNews(cal.String(), "Inteligência",
+						"Infiltração de Espionagem Corporativa Detectada",
+						"Autoridades de contrainteligência reportam tentativa ilícita de vigilância no setor corporativo.",
+						"Sentinela de Inteligência")
 				}
 			} else {
 				activeOps = append(activeOps, op)
@@ -281,9 +281,9 @@ func TickMonthly(w *domain.World, cal *calendar.Date, prng *rng.PRNG) {
 
 		if corp.Cash < -100000000 && corp.TotalDebt > corp.Valuation*2 {
 			corp.IsBankrupt = true
-			w.Archive.AddNews(cal.String(), "Companies",
-				fmt.Sprintf("%s Files for Insolvency Restructuring", corp.Name),
-				"Severe liquidity distress forces enterprise into creditor administration.", "Global Financial Chronicle")
+			w.Archive.AddNews(cal.String(), "Empresas",
+				fmt.Sprintf("%s Entra em Recuperação Judicial por Insolvência", corp.Name),
+				"Grave crise de liquidez força o conglomerado a intervenção por credores.", "Gazeta Financeira Global")
 		}
 
 		corp.RecalculateValuation()
@@ -448,8 +448,8 @@ func TickAnnual(w *domain.World, cal *calendar.Date, prng *rng.PRNG, content *da
 			player.SpouseID = spouseID
 			fam.AddMember(spouseID)
 
-			w.Archive.AddChronicle(cal.Year, cal.Week, cal.String(), "Dynastic Wedding",
-				fmt.Sprintf("%s was wed to %s of House %s.", player.FullName(), spouse.FullName(), sLast), "Personal")
+			w.Archive.AddChronicle(cal.Year, cal.Week, cal.String(), "Casamento Dinástico",
+				fmt.Sprintf("%s contraiu matrimônio com %s da Casa %s.", player.FullName(), spouse.FullName(), sLast), "Pessoal")
 		}
 
 		// If married and under 48, chance of having children
@@ -474,25 +474,25 @@ func TickAnnual(w *domain.World, cal *calendar.Date, prng *rng.PRNG, content *da
 
 			childID := fmt.Sprintf("person_child_%d_%d", cal.TotalWeeks, len(player.ChildrenIDs)+1)
 			child := &person.Person{
-				ID:             childID,
-				FirstName:      childFirst,
-				LastName:       fam.Surname,
-				Gender:         gender,
-				BirthYear:      cal.Year,
-				Age:            0,
-				CountryID:      player.CountryID,
-				FamilyID:       fam.ID,
-				FatherID:       player.ID,
-				MotherID:       player.SpouseID,
-				Wealth:         1000000,
-				Salary:         0,
-				Health:         100,
-				Energy:         100,
-				PublicTrust:    50,
-				Role:           person.RoleHeir,
-				PositionTitle:  "Dynastic Heir",
-				IsAlive:        true,
-				Traits:         []person.Trait{person.TraitProdigy, person.TraitVisionary},
+				ID:            childID,
+				FirstName:     childFirst,
+				LastName:      fam.Surname,
+				Gender:        gender,
+				BirthYear:     cal.Year,
+				Age:           0,
+				CountryID:     player.CountryID,
+				FamilyID:      fam.ID,
+				FatherID:      player.ID,
+				MotherID:      player.SpouseID,
+				Wealth:        1000000,
+				Salary:        0,
+				Health:        100,
+				Energy:        100,
+				PublicTrust:   50,
+				Role:          person.RoleHeir,
+				PositionTitle: "Herdeiro Dinástico",
+				IsAlive:       true,
+				Traits:        []person.Trait{person.TraitProdigy, person.TraitVisionary},
 				Attributes: person.AttributeSet{
 					Intelligence:   prng.IntRange(75, 98),
 					Charisma:       prng.IntRange(70, 95),
@@ -507,7 +507,7 @@ func TickAnnual(w *domain.World, cal *calendar.Date, prng *rng.PRNG, content *da
 					Politics:       prng.IntRange(70, 90),
 					Network:        prng.IntRange(70, 90),
 				},
-				Biography: fmt.Sprintf("Direct child of %s, groomed for imperial leadership.", player.FullName()),
+				Biography: fmt.Sprintf("Filho direto de %s, preparado para a liderança do império.", player.FullName()),
 			}
 			w.People[childID] = child
 			player.AddChild(childID)
@@ -517,8 +517,8 @@ func TickAnnual(w *domain.World, cal *calendar.Date, prng *rng.PRNG, content *da
 				fam.Will.PrimaryHeirID = childID
 			}
 
-			w.Archive.AddChronicle(cal.Year, cal.Week, cal.String(), "Birth of an Heir",
-				fmt.Sprintf("A new heir, %s, was born to %s.", child.FullName(), player.FullName()), "Personal")
+			w.Archive.AddChronicle(cal.Year, cal.Week, cal.String(), "Nascimento de um Herdeiro",
+				fmt.Sprintf("Nasceu um novo herdeiro, %s, filho de %s.", child.FullName(), player.FullName()), "Pessoal")
 		}
 	}
 
@@ -557,11 +557,11 @@ func TickAnnual(w *domain.World, cal *calendar.Date, prng *rng.PRNG, content *da
 		if mortalityRisk > 0 && prng.Chance(mortalityRisk) {
 			p.IsAlive = false
 			p.DeathYear = cal.Year
-			p.DeathCause = "Natural causes"
-			w.Archive.AddNews(cal.String(), "People",
-				fmt.Sprintf("Passing of Prominent Figure %s", p.FullName()),
-				fmt.Sprintf("%s has passed away at the age of %d.", p.FullName(), p.Age),
-				"Obituary Wire")
+			p.DeathCause = "Causas naturais"
+			w.Archive.AddNews(cal.String(), "Sociedade",
+				fmt.Sprintf("Falecimento de Figura Proeminente: %s", p.FullName()),
+				fmt.Sprintf("%s faleceu aos %d anos de idade.", p.FullName(), p.Age),
+				"Arquivo Necrológico")
 
 			if p.EmployerCorpID != "" {
 				if corp, ok := w.Corporations[p.EmployerCorpID]; ok && corp.CEO_ID == p.ID {
@@ -606,10 +606,10 @@ func TickAnnual(w *domain.World, cal *calendar.Date, prng *rng.PRNG, content *da
 			}
 			parl.Parties[winnerIdx].InPower = true
 
-			w.Archive.AddNews(cal.String(), "Politics",
-				fmt.Sprintf("Election Results: %s Secures Government", parl.Parties[winnerIdx].Name),
-				fmt.Sprintf("Parliamentary majority established with %d seats.", maxSeats),
-				"National Gazette")
+			w.Archive.AddNews(cal.String(), "Política",
+				fmt.Sprintf("Resultados das Eleições: %s Vence e Assume o Governo", parl.Parties[winnerIdx].Name),
+				fmt.Sprintf("Maioria parlamentar consolidada com %d cadeiras conquistadas.", maxSeats),
+				"Gazeta Nacional")
 		}
 	}
 
@@ -658,7 +658,7 @@ func AppointNewAICEO(w *domain.World, corp *corporation.Corporation, cal *calend
 		PublicTrust:    corp.PublicTrust,
 		Role:           person.RoleCEO,
 		EmployerCorpID: corp.ID,
-		PositionTitle:  fmt.Sprintf("Chief Executive Officer of %s", corp.Name),
+		PositionTitle:  fmt.Sprintf("Diretor-Presidente (CEO) de %s", corp.Name),
 		IsAlive:        true,
 		Traits:         []person.Trait{person.Trait(corp.Personality)},
 		Attributes: person.AttributeSet{
@@ -675,7 +675,7 @@ func AppointNewAICEO(w *domain.World, corp *corporation.Corporation, cal *calend
 			Politics:       corp.GovAccess,
 			Network:        prng.IntRange(75, 95),
 		},
-		Biography: fmt.Sprintf("Newly appointed Chief Executive leading %s into the next strategic era.", corp.Name),
+		Biography: fmt.Sprintf("Novo Diretor-Presidente assumindo a liderança de %s para uma nova era estratégica.", corp.Name),
 	}
 
 	w.People[newCEOID] = newCEO
@@ -686,9 +686,9 @@ func AppointNewAICEO(w *domain.World, corp *corporation.Corporation, cal *calend
 		corp.Board[0].Approval = 85
 	}
 
-	w.Archive.AddNews(cal.String(), "Companies",
-		fmt.Sprintf("%s Appoints %s as New CEO", corp.Name, newCEO.FullName()),
-		"The Board of Directors confirms leadership succession.", "Executive Wire")
+	w.Archive.AddNews(cal.String(), "Empresas",
+		fmt.Sprintf("%s Nomeia %s como Novo CEO", corp.Name, newCEO.FullName()),
+		"O Conselho de Administração confirmou a sucessão na diretoria executiva.", "Executive Wire")
 }
 
 // ExecuteDynasticSuccession transitions empire leadership to the appointed heir or family member.
@@ -696,7 +696,7 @@ func ExecuteDynasticSuccession(w *domain.World, cal *calendar.Date, prng *rng.PR
 	playerFam := w.GetPlayerFamily()
 	if playerFam == nil {
 		w.GameOver = true
-		w.GameOverReason = "Your protagonist passed away with no established family dynasty."
+		w.GameOverReason = "Seu protagonista faleceu sem uma dinastia familiar estruturada."
 		return
 	}
 
@@ -720,14 +720,14 @@ func ExecuteDynasticSuccession(w *domain.World, cal *calendar.Date, prng *rng.PR
 
 	if successor == nil {
 		w.GameOver = true
-		w.GameOverReason = "Your protagonist passed away without any living adult heirs to assume leadership."
+		w.GameOverReason = "Seu protagonista faleceu sem herdeiros adultos vivos para assumir a liderança."
 		return
 	}
 
 	oldPlayer := w.People[w.PlayerPersonID]
 	w.PlayerPersonID = successor.ID
 	successor.Role = person.RoleCEO
-	successor.PositionTitle = fmt.Sprintf("Dynastic Heir & CEO of %s", w.GetPlayerCorp().Name)
+	successor.PositionTitle = fmt.Sprintf("Herdeiro Dinástico & CEO de %s", w.GetPlayerCorp().Name)
 	playerFam.HeadPersonID = successor.ID
 	playerFam.GenerationsCount++
 
@@ -746,7 +746,7 @@ func ExecuteDynasticSuccession(w *domain.World, cal *calendar.Date, prng *rng.PR
 		}
 	}
 
-	w.Archive.AddChronicle(cal.Year, cal.Week, cal.String(), "Dynastic Succession",
-		fmt.Sprintf("%s assumed leadership of the House of %s (Generation %d).",
-			successor.FullName(), playerFam.Surname, playerFam.GenerationsCount), "Personal")
+	w.Archive.AddChronicle(cal.Year, cal.Week, cal.String(), "Sucessão Dinástica",
+		fmt.Sprintf("%s assumiu a liderança da Casa %s (Geração %d).",
+			successor.FullName(), playerFam.Surname, playerFam.GenerationsCount), "Pessoal")
 }

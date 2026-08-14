@@ -6,6 +6,8 @@ import (
 	"hegemon/internal/domain"
 	"hegemon/internal/domain/research"
 	"strings"
+
+	"charm.land/lipgloss/v2"
 )
 
 // RenderRD renders the technological research tree and project management view.
@@ -13,28 +15,38 @@ func RenderRD(w *domain.World, content *data.ContentBundle, selectedTechIdx int,
 	var b strings.Builder
 	corp := w.GetPlayerCorp()
 	if corp == nil {
-		return "No active player corporation."
+		return "Nenhuma corporação ativa do jogador."
 	}
 
-	b.WriteString("╭─ RESEARCH & DEVELOPMENT // TECHNOLOGY PORTFOLIO ───────────────────────────────────────────╮\n")
-	b.WriteString(fmt.Sprintf("│  CORP TECH RATING: %-3d/100  UNLOCKED PATENTS: %-2d  ACTIVE LAB PROJECTS: %-2d              │\n",
-		corp.TechRating, len(corp.UnlockedTechIDs), len(corp.ActiveRDProjects)))
+	titleStyle := lipgloss.NewStyle().Bold(true).Foreground(lipgloss.Color("#00F2FE"))
+	cyanStyle := lipgloss.NewStyle().Bold(true).Foreground(lipgloss.Color("#38BDF8"))
+	greenStyle := lipgloss.NewStyle().Bold(true).Foreground(lipgloss.Color("#34D399"))
+	purpleStyle := lipgloss.NewStyle().Bold(true).Foreground(lipgloss.Color("#C084FC"))
+	goldStyle := lipgloss.NewStyle().Bold(true).Foreground(lipgloss.Color("#FCD34D"))
+	grayStyle := lipgloss.NewStyle().Foreground(lipgloss.Color("#94A3B8"))
+	redStyle := lipgloss.NewStyle().Bold(true).Foreground(lipgloss.Color("#F87171"))
+	pillStyle := lipgloss.NewStyle().Bold(true).Background(lipgloss.Color("#1E293B")).Foreground(lipgloss.Color("#38BDF8")).Padding(0, 1)
+
+	b.WriteString("╭─ " + titleStyle.Render("PESQUISA & DESENVOLVIMENTO (P&D) // PORTFÓLIO TECNOLÓGICO") + " ──────────────────────╮\n")
+	b.WriteString(fmt.Sprintf("│  ÍNDICE TECNOLÓGICO: %-10s  PATENTES DESBLOQUEADAS: %-2d  LABORATÓRIOS ATIVOS: %-2d         │\n",
+		cyanStyle.Render(fmt.Sprintf("%d/100", corp.TechRating)), len(corp.UnlockedTechIDs), len(corp.ActiveRDProjects)))
 	b.WriteString("├────────────────────────────────────────────────────────────────────────────────────────────┤\n")
 
 	// Active Projects
-	b.WriteString("│  ONGOING RESEARCH LABS                                                                     │\n")
+	b.WriteString("│  " + purpleStyle.Render("INICIATIVAS DE PESQUISA EM ANDAMENTO NOS LABORATÓRIOS") + "                                     │\n")
 	if len(corp.ActiveRDProjects) > 0 {
 		for _, proj := range corp.ActiveRDProjects {
-			b.WriteString(fmt.Sprintf("│  • %-26s  Progress: %-5.1f%%  Remaining: %-3d wks  Funding: %-10s/wk │\n",
-				proj.TechName, proj.ProgressPct, proj.RemainingWeeks, FormatMoney(proj.WeeklyFunding)))
+			pBar := RenderProgressBar(proj.ProgressPct, 100, 10, "#A855F7", "#334155")
+			b.WriteString(fmt.Sprintf("│  • %-26s  %s  Restam: %-2d sem  Custo: %-10s/sem │\n",
+				purpleStyle.Render(proj.TechName), pBar, proj.RemainingWeeks, goldStyle.Render(FormatMoney(proj.WeeklyFunding))))
 		}
 	} else {
-		b.WriteString("│    No active projects in progress. Select a technology below to fund research.             │\n")
+		b.WriteString("│    Nenhum laboratório de P&D ativo no momento. Selecione uma tecnologia abaixo para iniciar.│\n")
 	}
 	b.WriteString("├────────────────────────────────────────────────────────────────────────────────────────────┤\n")
 
 	// Available Technologies to Research
-	b.WriteString("│  AVAILABLE DISCOVERIES & BREAKTHROUGHS                                                     │\n")
+	b.WriteString("│  " + goldStyle.Render("ÁRVORE DE DESCOBERTAS & INOVAÇÕES TECNOLÓGICAS") + "                                            │\n")
 	availList := make([]research.Technology, 0)
 	for _, tech := range content.Technologies {
 		if !corp.HasUnlockedTech(tech.ID) {
@@ -44,23 +56,28 @@ func RenderRD(w *domain.World, content *data.ContentBundle, selectedTechIdx int,
 
 	for i, tech := range availList {
 		prefix := "  "
+		nameRender := tech.Name
 		if i == selectedTechIdx {
 			prefix = "► "
-		}
-		canResearch := w.TechTree.CanResearch(tech.ID, corp.UnlockedTechIDs)
-		status := "[READY TO FUND]"
-		if !canResearch {
-			status = "[LOCKED - REQ PREREQS]"
+			nameRender = goldStyle.Render(tech.Name)
 		}
 
-		b.WriteString(fmt.Sprintf("│ %s[%d] %-30s  T%-1d  Cost: %-12s  Time: %-3dwks  %-20s │\n",
-			prefix, i+1, tech.Name, tech.Tier, FormatMoney(tech.Cost), tech.DurationWeeks, status))
-		b.WriteString(fmt.Sprintf("│     Quality: +%.0f%%  Cost Reduction: -%.0f%%  Sector: %-16s                         │\n",
-			tech.QualityBonus*100, tech.CostReduction*100, tech.SectorID))
+		canResearch := w.TechTree.CanResearch(tech.ID, corp.UnlockedTechIDs)
+		status := greenStyle.Render("[DISPONÍVEL]")
+		if !canResearch {
+			status = redStyle.Render("[BLOQUEADO - PRÉ-REQUISITOS]")
+		}
+
+		b.WriteString(fmt.Sprintf("│ %s[%d] %-30s  Tier %-1d  Custo: %-10s  Tempo: %-2dsem  %-25s │\n",
+			prefix, i+1, nameRender, tech.Tier, goldStyle.Render(FormatMoney(tech.Cost)), tech.DurationWeeks, status))
+		b.WriteString(fmt.Sprintf("│     Bônus: Qualidade +%.0f%% | Custo Unitário -%.0f%% | Setor: %-16s                 │\n",
+			tech.QualityBonus*100, tech.CostReduction*100, grayStyle.Render(tech.SectorID)))
 	}
 
 	b.WriteString("├────────────────────────────────────────────────────────────────────────────────────────────┤\n")
-	b.WriteString("│  ACTIONS: [Enter] Fund Selected Research Project  [Up/Down] Navigate Technologies          │\n")
+	b.WriteString(fmt.Sprintf("│  AÇÕES: %s  %s │\n",
+		pillStyle.Render("[Enter] Financiar Pesquisa Selecionada"),
+		pillStyle.Render("[↑/↓] Navegar Árvore Tecnológica")))
 	b.WriteString("╰────────────────────────────────────────────────────────────────────────────────────────────╯\n")
 
 	return b.String()

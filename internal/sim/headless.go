@@ -25,7 +25,7 @@ func RunHeadless(years int, seed uint64) error {
 		return fmt.Errorf("failed to generate world: %w", err)
 	}
 
-	totalWeeks := years * 48
+	totalWeeks := years * 52
 	fmt.Printf("Starting simulation from %s (%d total weeks)\n", cal.String(), totalWeeks)
 	fmt.Printf("Initial World: %s\n\n", w.Summary())
 

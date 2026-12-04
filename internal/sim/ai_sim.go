@@ -97,8 +97,59 @@ func ProcessAIMegacorps(w *domain.World, cal *calendar.Date, prng *rng.PRNG, con
 			corp.RecalculateDebtTotal()
 		}
 
-		// 4. M&A Expansion or Takeovers
-		if profile.M_A_Appetite > 1.2 && corp.Cash > 100000000 && prng.Chance(0.05) {
+		// 4. Stock Market Investments & Creeping Takeover Stakes
+		if profile.M_A_Appetite > 1.0 && corp.Cash > 60000000 && prng.Chance(0.12) {
+			for _, targetID := range corpIDs {
+				target := w.Corporations[targetID]
+				if target.ID == corp.ID || target.IsBankrupt || !target.IsPubliclyTraded || target.TotalShares <= 0 {
+					continue
+				}
+
+				floatShares := target.CapTable["Public Float"]
+				if floatShares > 50000 {
+					sharesToBuy := int64(float64(target.TotalShares) * prng.Float64Range(0.005, 0.025))
+					if sharesToBuy > floatShares {
+						sharesToBuy = floatShares
+					}
+					cost := int64(float64(sharesToBuy) * target.SharePrice)
+					if cost > 0 && cost < corp.Cash/3 {
+						corp.Cash -= cost
+						_ = target.TransferShares("Public Float", corp.ID, sharesToBuy)
+						target.SharePrice = target.SharePrice * (1.0 + float64(sharesToBuy)/float64(target.TotalShares)*0.20)
+						target.Valuation = int64(target.SharePrice * float64(target.TotalShares))
+
+						currentHoldingShares := target.CapTable[corp.ID]
+						currentPct := (float64(currentHoldingShares) / float64(target.TotalShares)) * 100.0
+
+						if target.ID == w.PlayerCorpID && currentPct >= 7.0 && prng.Chance(0.50) {
+							w.Archive.AddNews(cal.String(), "Mercado de Capitais",
+								fmt.Sprintf("Alerta: %s Aumenta Participação em %s para %.1f%%", corp.Name, target.Name, currentPct),
+								fmt.Sprintf("Movimentação agressiva de compras de ações em bolsa sugere posicionamento estratégico e risco iminente de disputa societária."),
+								"Financial Intelligence Review")
+						}
+						break
+					}
+				}
+			}
+		}
+
+		// 5. Strategic Share Buybacks
+		if corp.Cash > 80000000 && corp.IsPubliclyTraded && float64(corp.TotalDebt)/float64(corp.Valuation) < 0.25 && prng.Chance(0.08) {
+			buybackBudget := int64(float64(corp.Cash) * 0.15)
+			if floatShares, ok := corp.CapTable["Public Float"]; ok && floatShares > 0 && corp.SharePrice > 0 {
+				sharesToRepurchase := int64(float64(buybackBudget) / corp.SharePrice)
+				if sharesToRepurchase > floatShares/3 {
+					sharesToRepurchase = floatShares / 3
+				}
+				if sharesToRepurchase > 0 {
+					actualCost := int64(float64(sharesToRepurchase) * corp.SharePrice)
+					_ = corp.BuybackShares("Public Float", sharesToRepurchase, actualCost)
+				}
+			}
+		}
+
+		// 6. M&A Direct Division Acquisition
+		if profile.M_A_Appetite > 1.2 && corp.Cash > 100000000 && prng.Chance(0.04) {
 			for _, targetID := range corpIDs {
 				target := w.Corporations[targetID]
 				if target.ID != corp.ID && !target.IsBankrupt && target.Valuation < corp.Valuation/4 && target.ID != w.PlayerCorpID {

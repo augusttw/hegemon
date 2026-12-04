@@ -64,6 +64,55 @@ type GovContract struct {
 	RemainingYears     int    `json:"remaining_years"`
 }
 
+// TenderStatus tracks the public procurement lifecycle.
+type TenderStatus string
+
+const (
+	TenderOpen    TenderStatus = "Aberta"
+	TenderAwarded TenderStatus = "Adjudicada"
+	TenderExpired TenderStatus = "Encerrada sem Propostas"
+)
+
+// BidStrategy represents a real procurement trade-off between price and execution capacity.
+type BidStrategy string
+
+const (
+	BidLean     BidStrategy = "Menor Preço"
+	BidBalanced BidStrategy = "Técnica & Preço"
+	BidPremium  BidStrategy = "Excelência Técnica"
+)
+
+// TenderBid is a binding proposal submitted by one corporation.
+type TenderBid struct {
+	CorpID           string      `json:"corp_id"`
+	Strategy         BidStrategy `json:"strategy"`
+	AnnualPrice      int64       `json:"annual_price"`
+	PreparationSpend int64       `json:"preparation_spend"`
+	TechnicalOffer   int         `json:"technical_offer"`
+	FinalScore       float64     `json:"final_score,omitempty"`
+	SubmittedWeek    uint32      `json:"submitted_week"`
+	Won              bool        `json:"won,omitempty"`
+}
+
+// GovTender is an open, scored competition for a finite public contract.
+type GovTender struct {
+	ID                 string       `json:"id"`
+	Title              string       `json:"title"`
+	SectorID           string       `json:"sector_id"`
+	CountryID          string       `json:"country_id"`
+	AnnualBudget       int64        `json:"annual_budget"`
+	ContractYears      int          `json:"contract_years"`
+	RequiredTechRating int          `json:"required_tech_rating"`
+	RequiredGovAccess  int          `json:"required_gov_access"`
+	CreatedWeek        uint32       `json:"created_week"`
+	DeadlineWeek       uint32       `json:"deadline_week"`
+	Status             TenderStatus `json:"status"`
+	PlayerBid          *TenderBid   `json:"player_bid,omitempty"`
+	WinnerCorpID       string       `json:"winner_corp_id,omitempty"`
+	WinningScore       float64      `json:"winning_score,omitempty"`
+	Summary            string       `json:"summary"`
+}
+
 // Parliament represents the legislative chamber of a nation.
 type Parliament struct {
 	CountryID             string           `json:"country_id"`

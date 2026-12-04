@@ -9,19 +9,56 @@ type SuccessionWill struct {
 	HeirSharePct  float64 `json:"heir_share_pct"`
 }
 
+// HoldingCompany centralizes family voting power and shields assets from
+// personal succession fragmentation, at the cost of collective governance.
+type HoldingCompany struct {
+	ID                 string `json:"id"`
+	Name               string `json:"name"`
+	ChairPersonID      string `json:"chair_person_id"`
+	VotingPolicy       string `json:"voting_policy"`
+	JurisdictionID     string `json:"jurisdiction_id"`
+	GovernanceCohesion int    `json:"governance_cohesion"`
+	FoundedYear        int    `json:"founded_year"`
+}
+
+// FamilyBranch is a political bloc within the dynasty rather than a duplicate
+// share ledger; actual ownership remains in corporate cap tables.
+type FamilyBranch struct {
+	ID              string   `json:"id"`
+	Name            string   `json:"name"`
+	FounderPersonID string   `json:"founder_person_id"`
+	MemberIDs       []string `json:"member_ids"`
+	Loyalty         int      `json:"loyalty"`
+	Ambition        int      `json:"ambition"`
+	VotingStance    string   `json:"voting_stance"`
+}
+
+// MarriageContract determines whether a spouse can fragment control.
+type MarriageContract struct {
+	PersonAID            string  `json:"person_a_id"`
+	PersonBID            string  `json:"person_b_id"`
+	SeparateProperty     bool    `json:"separate_property"`
+	SpouseInheritancePct float64 `json:"spouse_inheritance_pct"`
+	SignedYear           int     `json:"signed_year"`
+}
+
 // Family represents a persistent dynastic bloodline.
 type Family struct {
-	ID               string         `json:"id"`
-	Surname          string         `json:"surname"`
-	OriginCountryID  string         `json:"origin_country_id"`
-	HeadPersonID     string         `json:"head_person_id"`
-	Prestige         int            `json:"prestige"`
-	TrustFundCash    int64          `json:"trust_fund_cash"`
-	MemberIDs        []string       `json:"member_ids"`
-	FoundingYear     int            `json:"founding_year"`
-	GenerationsCount int            `json:"generations_count"`
-	Will             SuccessionWill `json:"will"`
-	DynastyLore      string         `json:"dynasty_lore"`
+	ID                string             `json:"id"`
+	Surname           string             `json:"surname"`
+	OriginCountryID   string             `json:"origin_country_id"`
+	HeadPersonID      string             `json:"head_person_id"`
+	Prestige          int                `json:"prestige"`
+	TrustFundCash     int64              `json:"trust_fund_cash"`
+	MemberIDs         []string           `json:"member_ids"`
+	FoundingYear      int                `json:"founding_year"`
+	GenerationsCount  int                `json:"generations_count"`
+	Will              SuccessionWill     `json:"will"`
+	DynastyLore       string             `json:"dynasty_lore"`
+	Holding           *HoldingCompany    `json:"holding,omitempty"`
+	Branches          []FamilyBranch     `json:"branches"`
+	MarriageContracts []MarriageContract `json:"marriage_contracts"`
+	EstateTaxesPaid   int64              `json:"estate_taxes_paid"`
 }
 
 // AddMember adds a person to the family bloodline if not present.

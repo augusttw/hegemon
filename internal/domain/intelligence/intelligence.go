@@ -12,6 +12,33 @@ const (
 	ConfidenceVerified ConfidenceLevel = "CERTIFICADA (GRAVAÇÃO)"
 )
 
+// RumorStatus tracks whether a market/political rumor is unverified, under probe, confirmed or refuted.
+type RumorStatus string
+
+const (
+	RumorUnverified    RumorStatus = "Não Verificado"
+	RumorInvestigating RumorStatus = "Em Investigação"
+	RumorConfirmed     RumorStatus = "Confirmado (Fato Real)"
+	RumorRefuted       RumorStatus = "Desmentido (Boato Falso)"
+	RumorExploited     RumorStatus = "Explorado Estrategicamente"
+)
+
+// Rumor represents imperfect, noisy intelligence circulating in boardrooms and corridors of power.
+type Rumor struct {
+	ID                    string      `json:"id"`
+	Category              string      `json:"category"` // Corporativo, Político, Tech, Bancário, Dinástico
+	Headline              string      `json:"headline"`
+	Details               string      `json:"details"`
+	ConfidencePct         int         `json:"confidence_pct"` // e.g. 15% to 95%
+	TrueFact              bool        `json:"true_fact"`      // Objective truth in the simulation
+	TargetEntityID        string      `json:"target_entity_id"`
+	TargetName            string      `json:"target_name"`
+	WeekGenerated         int         `json:"week_generated"`
+	ExpiresWeeks          int         `json:"expires_weeks"`
+	Status                RumorStatus `json:"status"`
+	InvestigationProgress int         `json:"investigation_progress"` // 0 to 100
+}
+
 // AgencyAllocation tracks budget distribution across strategic intelligence pillars.
 type AgencyAllocation struct {
 	GovRegulatory  int `json:"gov_regulatory"`

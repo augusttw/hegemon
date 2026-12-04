@@ -32,7 +32,21 @@ func Step(w *domain.World, cal *calendar.Date, prng *rng.PRNG, content *data.Con
 		TickAnnual(w, cal, prng, content)
 	}
 
-	// 6. Enforce Invariant Sanity
+	// 6. Clear the exchange, rebalance finite funds and print the weekly tape.
+	TickCapitalMarkets(w, cal, prng, isMonthEnd)
+	TickMediaAndPublicAgenda(w, cal, prng, isMonthEnd)
+	TickExecutiveMarket(w, cal, content, prng, isMonthEnd)
+	TickMergerDeals(w, cal, prng)
+	TickDynasticOwnership(w, cal, prng, isYearEnd)
+
+	// 7. Generate and adjudicate finite public procurement competitions.
+	ProcessGovernmentProcurement(w, cal, prng, content)
+
+	// 8. Refresh systemic campaign mandates after every causal subsystem.
+	EvaluateCampaign(w, cal, true)
+	TickPlayerGuidance(w, cal)
+
+	// 9. Enforce Invariant Sanity
 	if err := ValidateInvariants(w); err != nil {
 		return fmt.Errorf("simulation invariant failure at week %d (%s): %w", cal.TotalWeeks, cal.String(), err)
 	}

@@ -1,5 +1,7 @@
 # Data Formats & Schemas
 
+Save schema version 4 adds serialized exchange orders and positions, supply contracts, media campaigns, executive contracts, merger pipelines, family holdings, strategic alert rules, tutorial state and insider-trading exposure. Older saves load with empty collections and receive deterministic subsystem initialization.
+
 ## 1. Countries (`content/countries/countries.json`)
 ```json
 [
@@ -86,3 +88,30 @@
   }
 ]
 ```
+
+## 5. Scenario Mandates (`content/scenarios/scenarios.json`)
+
+Scenario bootstraps define both operating identity and executable long-term requirements:
+
+```json
+{
+  "id": "scenario_corporate_prodigy",
+  "starting_sector_id": "ai",
+  "player_role": "cto",
+  "starting_ownership_pct": 28,
+  "starting_weekly_revenue": 12000000,
+  "starting_profit_margin": 0.20,
+  "starting_tech_rating": 92,
+  "objectives": [
+    {
+      "id": "prodigy_control",
+      "title": "Conquistar o Controle Acionário",
+      "requirements": [
+        {"metric": "player_ownership", "operator": "at_least", "target": 51, "label": "Participação pessoal"}
+      ]
+    }
+  ]
+}
+```
+
+Objective metrics are evaluated by the headless simulation. Presentation code only renders their serialized progress.

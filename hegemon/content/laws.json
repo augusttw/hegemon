@@ -1,0 +1,86 @@
+[
+  {
+    "id": "law_corporate_tax_reform",
+    "name": "Lei de Modernização Tributária Corporativa",
+    "category": "Fiscal",
+    "description": "Aumenta a alíquota corporativa estatutária em +4% para financiar infraestrutura nacional, ao mesmo tempo em que concede créditos de dedução para P&D.",
+    "tax_delta": 0.04,
+    "rd_subsidy_delta": 0.05,
+    "market_barrier_delta": 0.0,
+    "labor_cost_delta": 0.0,
+    "public_support": 65,
+    "business_support": 30
+  },
+  {
+    "id": "law_ai_safety_governance",
+    "name": "Protocolo de Segurança e Alinhamento de IA Autônoma",
+    "category": "Alta Tecnologia",
+    "description": "Exige auditorias de segurança e certificação neural para modelos cognitivos avançados. Eleva custos de P&D mas aumenta a confiança pública.",
+    "tax_delta": 0.0,
+    "rd_subsidy_delta": -0.08,
+    "market_barrier_delta": 0.15,
+    "labor_cost_delta": 0.0,
+    "public_support": 78,
+    "business_support": 42
+  },
+  {
+    "id": "law_antitrust_enforcement",
+    "name": "Lei de Defesa da Concorrência e Anti-Monopólio",
+    "category": "Antitruste",
+    "description": "Autoriza órgãos reguladores a vetar fusões quando a concentração de mercado superar 40%, elevando a pressão competitiva nos setores.",
+    "tax_delta": 0.0,
+    "rd_subsidy_delta": 0.0,
+    "market_barrier_delta": -0.20,
+    "labor_cost_delta": 0.0,
+    "public_support": 82,
+    "business_support": 25
+  },
+  {
+    "id": "law_defense_rearmament",
+    "name": "Iniciativa Estratégica de Modernização de Defesa",
+    "category": "Defesa",
+    "description": "Destina orçamentos plurianuais maciços para compras de plataformas hipersônicas, defesa cibernética e rastreamento orbital.",
+    "tax_delta": 0.01,
+    "rd_subsidy_delta": 0.12,
+    "market_barrier_delta": 0.10,
+    "labor_cost_delta": 0.0,
+    "public_support": 54,
+    "business_support": 72
+  },
+  {
+    "id": "law_clean_energy_mandate",
+    "name": "Acordo de Aceleração da Matriz de Zero Emissões",
+    "category": "Meio Ambiente",
+    "description": "Aplica taxas de carbono sobre geração fóssil e oferece subsídios generosos de depreciação acelerada para tecnologias verdes.",
+    "tax_delta": 0.02,
+    "rd_subsidy_delta": 0.10,
+    "market_barrier_delta": 0.08,
+    "labor_cost_delta": 0.02,
+    "public_support": 70,
+    "business_support": 45
+  },
+  {
+    "id": "law_labor_rights_charter",
+    "name": "Carta de Dignidade Trabalhista e Transição Robótica",
+    "category": "Trabalho",
+    "description": "Impõe fundos mandatórios de rescisão e requalificação sobre empresas que adotam automação robótica, elevando o custo da mão de obra.",
+    "tax_delta": 0.0,
+    "rd_subsidy_delta": 0.0,
+    "market_barrier_delta": 0.05,
+    "labor_cost_delta": 0.08,
+    "public_support": 75,
+    "business_support": 28
+  },
+  {
+    "id": "law_foreign_investment_scrutiny",
+    "name": "Lei de Proteção de Ativos Estratégicos e Veto Estrangeiro",
+    "category": "Segurança Nacional",
+    "description": "Sujeita aquisições estrangeiras em semicondutores, IA e energia a poder de veto pelo Conselho de Segurança Nacional.",
+    "tax_delta": 0.0,
+    "rd_subsidy_delta": 0.0,
+    "market_barrier_delta": 0.25,
+    "labor_cost_delta": 0.0,
+    "public_support": 68,
+    "business_support": 50
+  }
+]

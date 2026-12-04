@@ -49,6 +49,7 @@ go test -v ./...
 - `n`: Advance 1 week (Next Turn)
 - `N`: Advance 4 weeks (Fast Forward Month)
 - `s`: Save game menu
+- `B` / `Enter` na aba Política: Preparar proposta para a licitação selecionada
 - `?`: Toggle help & shortcuts overlay
 - `q` / `Ctrl+C`: Quit game
 

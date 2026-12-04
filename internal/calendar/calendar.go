@@ -9,7 +9,7 @@ type Date struct {
 	TotalWeeks uint32 `json:"total_weeks"`
 	Year       int    `json:"year"`
 	Month      int    `json:"month"`        // 1 - 12
-	Week       int    `json:"week"`         // 1 - 4 (4 weeks per month, 48-52 weeks mapped)
+	Week       int    `json:"week"`         // 1 - 5 (4-4-5 fiscal calendar)
 	WeekOfYear int    `json:"week_of_year"` // 1 - 52
 }
 
@@ -29,7 +29,11 @@ func (d *Date) Advance() (isMonthEnd bool, isQuarterEnd bool, isYearEnd bool) {
 	d.TotalWeeks++
 	d.WeekOfYear++
 
-	if d.Week >= 4 {
+	weeksInMonth := 4
+	if d.Month%3 == 0 {
+		weeksInMonth = 5
+	}
+	if d.Week >= weeksInMonth {
 		d.Week = 1
 		d.Month++
 		isMonthEnd = true
@@ -67,11 +71,17 @@ func (d Date) MonthName() string {
 // String returns formatted calendar date in Portuguese.
 func (d Date) String() string {
 	day := (d.Week-1)*7 + 1
+	if day > 28 {
+		day = 28
+	}
 	return fmt.Sprintf("%02d %s %d (Sem %d)", day, d.MonthName(), d.Year, d.WeekOfYear)
 }
 
 // ShortString returns a short date string.
 func (d Date) ShortString() string {
 	day := (d.Week-1)*7 + 1
+	if day > 28 {
+		day = 28
+	}
 	return fmt.Sprintf("%02d %s %d", day, d.MonthName(), d.Year)
 }

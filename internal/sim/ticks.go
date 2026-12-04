@@ -62,6 +62,7 @@ func sortedParliamentIDs(w *domain.World) []string {
 
 // TickWeekly processes 7-day operational updates.
 func TickWeekly(w *domain.World, cal *calendar.Date, prng *rng.PRNG, content *data.ContentBundle) {
+	TickSupplyChains(w, cal, prng, content)
 	// 1. Process Active R&D Projects
 	corpIDs := sortedCorpIDs(w)
 	for _, cID := range corpIDs {
@@ -174,14 +175,40 @@ func TickWeekly(w *domain.World, cal *calendar.Date, prng *rng.PRNG, content *da
 			if div == nil {
 				continue
 			}
-			earnedWeeklyRevenue := int64(weeklyMarketPool * (sharePct / 100.0))
+			utilization := div.CapacityUtilization / 100.0
+			if utilization <= 0 && len(div.InputRequirements) == 0 {
+				utilization = 1
+			}
+			earnedWeeklyRevenue := int64(weeklyMarketPool * (sharePct / 100.0) * utilization)
 			div.Revenue += earnedWeeklyRevenue
 			corp.WeeklyRevenue += earnedWeeklyRevenue
 		}
 	}
+	for i := range w.GovContracts {
+		contract := &w.GovContracts[i]
+		if contract.RemainingYears <= 0 || contract.WinnerCorpID == "" {
+			continue
+		}
+		if winner := w.Corporations[contract.WinnerCorpID]; winner != nil && !winner.IsBankrupt {
+			winner.WeeklyRevenue += contract.AnnualValue / 52
+		}
+	}
 
-	// 4. Check for Random Game Events
-	if w.PendingEvent == nil && len(content.Events) > 0 {
+	// 4. Multi-Turn Situations, Rumors & Autonomous NPC Processing
+	CheckAndGenerateSituations(w, cal, prng, content)
+	CheckProceduralCorporateCrises(w, cal, prng)
+	ProcessActiveSituations(w, cal, prng)
+	ProcessRumorsAndIntel(w, cal, prng)
+	ProcessNPCGoalsAndInitiatives(w, cal, prng, content)
+	ProcessNemesisAndRivalries(w, cal, prng, content)
+	ProcessMarketWarfare(w, cal, prng)
+	ProcessDynastyRPG(w, cal, prng, content)
+	ProcessCovertTacticalOps(w, cal, prng, content)
+	ProcessHegemonProgression(w, cal)
+	SimulateCorporateSolvencyAndRecovery(w, cal, prng)
+
+	// 5. Check for Random Narrative Game Events
+	if w.PendingEvent == nil && w.PendingSituation == nil && len(content.Events) > 0 {
 		player := w.GetPlayer()
 		playerCorp := w.GetPlayerCorp()
 
@@ -262,6 +289,12 @@ func TickMonthly(w *domain.World, cal *calendar.Date, prng *rng.PRNG) {
 		if agency, ok := w.IntelAgencies[corp.ID]; ok {
 			monthlyOpEx += agency.WeeklyBudget * 4
 		}
+		for _, executiveID := range sortedPeopleIDs(w) {
+			executive := w.People[executiveID]
+			if executive != nil && executive.IsAlive && executive.EmployerCorpID == corp.ID && executive.Salary > 0 {
+				monthlyOpEx += executive.Salary / 12
+			}
+		}
 
 		var monthlyInterest int64
 		for _, debt := range corp.DebtFacilities {
@@ -277,6 +310,8 @@ func TickMonthly(w *domain.World, cal *calendar.Date, prng *rng.PRNG) {
 		corp.WeeklyNetIncome = monthlyNetIncome / 4
 		corp.AnnualRevenue += totalInflow
 		corp.AnnualNetIncome += monthlyNetIncome
+		corp.QuarterRevenue += totalInflow
+		corp.QuarterNetIncome += monthlyNetIncome
 		corp.WeeklyRevenue = 0
 
 		if corp.Cash < -100000000 && corp.TotalDebt > corp.Valuation*2 {
@@ -314,6 +349,7 @@ func TickMonthly(w *domain.World, cal *calendar.Date, prng *rng.PRNG) {
 
 // TickQuarterly processes 13-week fiscal filings, tax, dividends, and market share rebalancing.
 func TickQuarterly(w *domain.World, cal *calendar.Date, prng *rng.PRNG) {
+	PublishQuarterlyResults(w, cal, prng)
 	corpIDs := sortedCorpIDs(w)
 	for _, cID := range corpIDs {
 		corp := w.Corporations[cID]
@@ -326,13 +362,21 @@ func TickQuarterly(w *domain.World, cal *calendar.Date, prng *rng.PRNG) {
 			taxRate = country.BaseTaxRate
 		}
 
-		quarterlyProfit := corp.AnnualNetIncome / 4
+		quarterlyProfit := corp.QuarterNetIncome
 		if quarterlyProfit > 0 {
 			taxDue := int64(float64(quarterlyProfit) * taxRate)
 			corp.Cash -= taxDue
 
-			if corp.Cash > 10000000 {
-				divPool := int64(float64(quarterlyProfit) * 0.10)
+			payoutPct := corp.DividendPayoutPct
+			if payoutPct <= 0 && corp.IsPubliclyTraded {
+				payoutPct = 0.15
+			}
+
+			if corp.Cash > 5000000 && payoutPct > 0 {
+				divPool := int64(float64(quarterlyProfit) * payoutPct)
+				if divPool > corp.Cash/2 {
+					divPool = corp.Cash / 2
+				}
 				corp.Cash -= divPool
 				corp.DividendsPaid += divPool
 
@@ -346,8 +390,12 @@ func TickQuarterly(w *domain.World, cal *calendar.Date, prng *rng.PRNG) {
 					for _, shareholderID := range capKeys {
 						shares := corp.CapTable[shareholderID]
 						payout := int64(float64(divPool) * (float64(shares) / float64(corp.TotalShares)))
-						if person, ok := w.People[shareholderID]; ok {
+						if person, ok := w.People[shareholderID]; ok && person.IsAlive {
 							person.Wealth += payout
+						} else if holdingCorp, ok := w.Corporations[shareholderID]; ok && !holdingCorp.IsBankrupt {
+							holdingCorp.Cash += payout
+						} else if family, ok := w.Families[shareholderID]; ok {
+							family.TrustFundCash += payout
 						}
 					}
 				}
@@ -357,11 +405,18 @@ func TickQuarterly(w *domain.World, cal *calendar.Date, prng *rng.PRNG) {
 		for i := range corp.Board {
 			member := &corp.Board[i]
 			if quarterlyProfit > 0 {
-				member.Approval = int(math.Min(100, float64(member.Approval+prng.IntRange(1, 4))))
+				gain := prng.IntRange(1, 4)
+				if member.Preference == corporation.DirectorPrefDividends && corp.DividendPayoutPct > 0 {
+					gain += 2
+				}
+				member.Approval = int(math.Min(100, float64(member.Approval+gain)))
 			} else {
 				member.Approval = int(math.Max(0, float64(member.Approval-prng.IntRange(1, 5))))
 			}
 		}
+		corp.RecalculateValuation()
+		corp.QuarterRevenue = 0
+		corp.QuarterNetIncome = 0
 	}
 
 	mKeys := sortedMarketKeys(w)
@@ -373,11 +428,20 @@ func TickQuarterly(w *domain.World, cal *calendar.Date, prng *rng.PRNG) {
 			if corp.IsBankrupt {
 				continue
 			}
-			div := corp.FindDivisionBySector(m.SectorID)
-			if div != nil && corp.CountryID == m.CountryID {
+			div := corp.FindDivisionBySectorAndCountry(m.SectorID, m.CountryID)
+			if div != nil {
+				priceLevel := 1.0
+				switch div.PricingStrategy {
+				case corporation.PricingPredatory:
+					priceLevel = 0.75
+				case corporation.PricingPremium:
+					priceLevel = 1.30
+				default:
+					priceLevel = 1.00
+				}
 				competitors = append(competitors, market.CompetitorProfile{
 					CorpID:            corp.ID,
-					PriceLevel:        1.0,
+					PriceLevel:        priceLevel,
 					QualityRating:     div.QualityRating,
 					TechAdvantage:     div.TechAdvantage,
 					BrandPower:        div.BrandPower,
@@ -388,11 +452,17 @@ func TickQuarterly(w *domain.World, cal *calendar.Date, prng *rng.PRNG) {
 		if len(competitors) > 0 {
 			m.RecalculateMarketShares(competitors)
 		}
+
 	}
 }
 
 // TickAnnual processes 52-week aging, dynasty succession, births, marriages, elections, and GDP updates.
 func TickAnnual(w *domain.World, cal *calendar.Date, prng *rng.PRNG, content *data.ContentBundle) {
+	for i := range w.GovContracts {
+		if w.GovContracts[i].RemainingYears > 0 {
+			w.GovContracts[i].RemainingYears--
+		}
+	}
 	corpIDs := sortedCorpIDs(w)
 	for _, cID := range corpIDs {
 		corp := w.Corporations[cID]
@@ -530,6 +600,14 @@ func TickAnnual(w *domain.World, cal *calendar.Date, prng *rng.PRNG, content *da
 			continue
 		}
 		p.Age++
+		if p.ID == w.PlayerPersonID && p.Age >= 18 && p.Role == person.RoleHeir {
+			if corp := w.GetPlayerCorp(); corp != nil && corp.CEO_ID == p.ID {
+				p.Role = person.RoleCEO
+				p.PositionTitle = fmt.Sprintf("Herdeiro Dinástico & CEO de %s", corp.Name)
+				w.Archive.AddChronicle(cal.Year, cal.Week, cal.String(), "Fim da Regência",
+					fmt.Sprintf("%s atingiu a maioridade e assumiu plenos poderes sobre a Casa e o conglomerado.", p.FullName()), "Pessoal")
+			}
+		}
 
 		// Health degradation
 		if p.Age > 65 {
@@ -558,18 +636,20 @@ func TickAnnual(w *domain.World, cal *calendar.Date, prng *rng.PRNG, content *da
 			p.IsAlive = false
 			p.DeathYear = cal.Year
 			p.DeathCause = "Causas naturais"
+			vacatedCEOSeats := vacateDeceasedOffices(w, p)
 			w.Archive.AddNews(cal.String(), "Sociedade",
 				fmt.Sprintf("Falecimento de Figura Proeminente: %s", p.FullName()),
 				fmt.Sprintf("%s faleceu aos %d anos de idade.", p.FullName(), p.Age),
 				"Arquivo Necrológico")
 
-			if p.EmployerCorpID != "" {
-				if corp, ok := w.Corporations[p.EmployerCorpID]; ok && corp.CEO_ID == p.ID {
-					if p.ID == w.PlayerPersonID {
-						ExecuteDynasticSuccession(w, cal, prng)
-					} else {
-						AppointNewAICEO(w, corp, cal, prng, content)
-					}
+			if p.ID == w.PlayerPersonID {
+				// The dynasty must transition even if a board vote previously removed
+				// the protagonist from the CEO seat or an old save lacks employer data.
+				ExecuteDynasticSuccession(w, cal, prng)
+			}
+			for _, vacatedCorp := range vacatedCEOSeats {
+				if vacatedCorp.CEO_ID == "" {
+					AppointNewAICEO(w, vacatedCorp, cal, prng, content)
 				}
 			}
 		}
@@ -623,6 +703,56 @@ func TickAnnual(w *domain.World, cal *calendar.Date, prng *rng.PRNG, content *da
 			econ.GDP = 1000000000
 		}
 	}
+}
+
+// vacateDeceasedOffices removes every active authority reference before a
+// succession is attempted. A person may lead a corporation that differs from
+// EmployerCorpID, so looking only at the employment record is insufficient.
+func vacateDeceasedOffices(w *domain.World, deceased *person.Person) []*corporation.Corporation {
+	var vacatedCEOSeats []*corporation.Corporation
+	for _, corpID := range sortedCorpIDs(w) {
+		corp := w.Corporations[corpID]
+		if corp.CEO_ID == deceased.ID {
+			corp.CEO_ID = ""
+			vacatedCEOSeats = append(vacatedCEOSeats, corp)
+		}
+		if corp.CFO_ID == deceased.ID {
+			corp.CFO_ID = ""
+		}
+		if corp.COO_ID == deceased.ID {
+			corp.COO_ID = ""
+		}
+		if corp.CTO_ID == deceased.ID {
+			corp.CTO_ID = ""
+		}
+		board := corp.Board[:0]
+		for _, director := range corp.Board {
+			if director.PersonID != deceased.ID && director.RepresentingID != deceased.ID {
+				board = append(board, director)
+			}
+		}
+		corp.Board = board
+		for i := range corp.Divisions {
+			if corp.Divisions[i].ManagerPersonID == deceased.ID {
+				corp.Divisions[i].ManagerPersonID = ""
+			}
+		}
+	}
+	for _, parliament := range w.Parliaments {
+		if parliament.PrimeMinisterPersonID == deceased.ID {
+			parliament.PrimeMinisterPersonID = ""
+		}
+		for i := range parliament.Parties {
+			if parliament.Parties[i].LeaderPersonID == deceased.ID {
+				parliament.Parties[i].LeaderPersonID = ""
+			}
+		}
+	}
+	deceased.Contract = nil
+	deceased.EmployerCorpID = ""
+	deceased.Role = person.RoleRetired
+	deceased.PositionTitle = "Falecido"
+	return vacatedCEOSeats
 }
 
 // AppointNewAICEO generates and installs a new CEO when an AI leader passes away.
@@ -700,53 +830,194 @@ func ExecuteDynasticSuccession(w *domain.World, cal *calendar.Date, prng *rng.PR
 		return
 	}
 
+	oldPlayer := w.People[w.PlayerPersonID]
 	var successor *person.Person
 	if playerFam.Will.PrimaryHeirID != "" && playerFam.Will.PrimaryHeirID != w.PlayerPersonID {
-		if heir, ok := w.People[playerFam.Will.PrimaryHeirID]; ok && heir.IsAlive {
+		if heir, ok := w.People[playerFam.Will.PrimaryHeirID]; ok && heir.IsAlive && heir.Age >= 18 {
 			successor = heir
 		}
 	}
 
 	if successor == nil {
-		for _, memberID := range playerFam.MemberIDs {
-			if memberID != w.PlayerPersonID {
-				if candidate, ok := w.People[memberID]; ok && candidate.IsAlive && candidate.Age >= 18 {
-					successor = candidate
-					break
-				}
-			}
-		}
+		successor = bestDynasticSuccessor(w, playerFam.MemberIDs, w.PlayerPersonID, true)
+	}
+
+	regency := false
+	if successor == nil {
+		// A living minor preserves the legal continuity of the House. The board
+		// governs as a regency until adulthood instead of ending the campaign.
+		successor = bestDynasticSuccessor(w, playerFam.MemberIDs, w.PlayerPersonID, false)
+		regency = successor != nil && successor.Age < 18
 	}
 
 	if successor == nil {
 		w.GameOver = true
-		w.GameOverReason = "Seu protagonista faleceu sem herdeiros adultos vivos para assumir a liderança."
+		w.GameOverReason = "A Casa foi extinta: nenhum membro vivo permaneceu para assumir a sucessão."
 		return
 	}
 
-	oldPlayer := w.People[w.PlayerPersonID]
+	corp := w.GetPlayerCorp()
+	corpName := "o conglomerado familiar"
+	if corp != nil {
+		corpName = corp.Name
+		successor.EmployerCorpID = corp.ID
+	}
 	w.PlayerPersonID = successor.ID
-	successor.Role = person.RoleCEO
-	successor.PositionTitle = fmt.Sprintf("Herdeiro Dinástico & CEO de %s", w.GetPlayerCorp().Name)
+	if regency {
+		successor.Role = person.RoleHeir
+		successor.PositionTitle = fmt.Sprintf("Herdeiro sob Regência da Casa %s", playerFam.Surname)
+	} else {
+		successor.Role = person.RoleCEO
+		successor.PositionTitle = fmt.Sprintf("Herdeiro Dinástico & CEO de %s", corpName)
+	}
 	playerFam.HeadPersonID = successor.ID
 	playerFam.GenerationsCount++
+	w.GameOver = false
+	w.GameOverReason = ""
 
-	if oldPlayer != nil {
-		inheritedCash := int64(float64(oldPlayer.Wealth) * playerFam.Will.HeirSharePct)
-		playerFam.TrustFundCash += int64(float64(oldPlayer.Wealth) * playerFam.Will.TrustPct)
-		successor.Wealth += inheritedCash
+	// Point the will at the next living member, avoiding a stale self-reference.
+	if next := bestDynasticSuccessor(w, playerFam.MemberIDs, successor.ID, true); next != nil {
+		playerFam.Will.PrimaryHeirID = next.ID
+	} else if next := bestDynasticSuccessor(w, playerFam.MemberIDs, successor.ID, false); next != nil {
+		playerFam.Will.PrimaryHeirID = next.ID
+	} else {
+		playerFam.Will.PrimaryHeirID = ""
 	}
 
-	if corp := w.GetPlayerCorp(); corp != nil {
-		corp.CEO_ID = successor.ID
-		if oldPlayer != nil && corp.CapTable != nil {
-			oldShares := corp.CapTable[oldPlayer.ID]
-			corp.CapTable[successor.ID] += oldShares
-			delete(corp.CapTable, oldPlayer.ID)
+	if oldPlayer == nil {
+		return
+	}
+	settleEstateTax(w, playerFam, oldPlayer, cal)
+
+	if regency && w.Archive != nil {
+		w.Archive.AddNews(cal.String(), "Dinastia",
+			fmt.Sprintf("Conselho de Regência Assume a Casa %s", playerFam.Surname),
+			fmt.Sprintf("%s, aos %d anos, tornou-se titular da dinastia sob tutela temporária do conselho.", successor.FullName(), successor.Age),
+			"Crônica das Casas")
+	}
+
+	heirPct := playerFam.Will.HeirSharePct
+	if heirPct <= 0 || heirPct > 1.0 {
+		heirPct = 0.60
+	}
+	trustPct := playerFam.Will.TrustPct
+	if trustPct < 0 || trustPct > (1.0-heirPct) {
+		trustPct = 0.20
+	}
+	remPct := 1.0 - heirPct - trustPct
+	if remPct < 0 {
+		remPct = 0
+	}
+
+	var otherHeirs []*person.Person
+	for _, mID := range playerFam.MemberIDs {
+		if mID != oldPlayer.ID && mID != successor.ID {
+			if mem, ok := w.People[mID]; ok && mem.IsAlive {
+				if mem.ID == oldPlayer.SpouseID && spouseHasSeparateProperty(playerFam, oldPlayer.ID, mem.ID) {
+					continue
+				}
+				otherHeirs = append(otherHeirs, mem)
+			}
 		}
+	}
+
+	if oldPlayer != nil {
+		inheritedCash := int64(float64(oldPlayer.Wealth) * heirPct)
+		trustCash := int64(float64(oldPlayer.Wealth) * trustPct)
+		playerFam.TrustFundCash += trustCash
+		successor.Wealth += inheritedCash
+
+		if len(otherHeirs) > 0 && remPct > 0 {
+			cashPerOther := int64(float64(oldPlayer.Wealth) * remPct / float64(len(otherHeirs)))
+			for _, other := range otherHeirs {
+				other.Wealth += cashPerOther
+			}
+		}
+	}
+
+	for _, corp := range w.Corporations {
+		if corp == nil || corp.CapTable == nil {
+			continue
+		}
+		oldShares, hasShares := corp.CapTable[oldPlayer.ID]
+		if !hasShares || oldShares <= 0 {
+			continue
+		}
+
+		delete(corp.CapTable, oldPlayer.ID)
+
+		var allocatedShares int64
+		if len(otherHeirs) > 0 && remPct > 0 {
+			sharesPerOther := int64(float64(oldShares) * remPct / float64(len(otherHeirs)))
+			for _, other := range otherHeirs {
+				corp.CapTable[other.ID] += sharesPerOther
+				allocatedShares += sharesPerOther
+			}
+		}
+
+		trustShares := int64(float64(oldShares) * trustPct)
+		if trustShares > 0 {
+			corp.CapTable[playerFam.ID] += trustShares
+			allocatedShares += trustShares
+		}
+
+		successorShares := oldShares - allocatedShares
+		if successorShares > 0 {
+			corp.CapTable[successor.ID] += successorShares
+		}
+
+		for i := range corp.Board {
+			if corp.Board[i].PersonID == oldPlayer.ID || corp.Board[i].RepresentingID == oldPlayer.ID {
+				corp.Board[i].PersonID = successor.ID
+				corp.Board[i].RepresentingID = successor.ID
+				corp.Board[i].SharesOwned = corp.CapTable[successor.ID]
+				corp.Board[i].IsPlayer = (successor.ID == w.PlayerPersonID)
+				corp.Board[i].Approval = 90
+				corp.Board[i].Loyalty = 100
+			}
+		}
+	}
+
+	if corp != nil {
+		corp.CEO_ID = successor.ID
 	}
 
 	w.Archive.AddChronicle(cal.Year, cal.Week, cal.String(), "Sucessão Dinástica",
 		fmt.Sprintf("%s assumiu a liderança da Casa %s (Geração %d).",
 			successor.FullName(), playerFam.Surname, playerFam.GenerationsCount), "Pessoal")
+}
+
+func bestDynasticSuccessor(w *domain.World, memberIDs []string, excludedID string, adultsOnly bool) *person.Person {
+	var candidates []*person.Person
+	for _, memberID := range memberIDs {
+		candidate := w.People[memberID]
+		if candidate == nil || candidate.ID == excludedID || !candidate.IsAlive {
+			continue
+		}
+		if adultsOnly && candidate.Age < 18 {
+			continue
+		}
+		candidates = append(candidates, candidate)
+	}
+	sort.Slice(candidates, func(i, j int) bool {
+		// Direct descendants take precedence, followed by capability and age.
+		iChild := candidates[i].FatherID == excludedID || candidates[i].MotherID == excludedID
+		jChild := candidates[j].FatherID == excludedID || candidates[j].MotherID == excludedID
+		if iChild != jChild {
+			return iChild
+		}
+		iScore := candidates[i].Attributes.Leadership + candidates[i].Attributes.Finance + candidates[i].Attributes.Politics
+		jScore := candidates[j].Attributes.Leadership + candidates[j].Attributes.Finance + candidates[j].Attributes.Politics
+		if iScore != jScore {
+			return iScore > jScore
+		}
+		if candidates[i].Age != candidates[j].Age {
+			return candidates[i].Age > candidates[j].Age
+		}
+		return candidates[i].ID < candidates[j].ID
+	})
+	if len(candidates) == 0 {
+		return nil
+	}
+	return candidates[0]
 }

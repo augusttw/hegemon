@@ -4,8 +4,6 @@ import (
 	"fmt"
 	"hegemon/internal/domain"
 	"strings"
-
-	"charm.land/lipgloss/v2"
 )
 
 // RenderIntel renders the strategic intelligence network, covert operations, and classified dossiers.
@@ -17,24 +15,16 @@ func RenderIntel(w *domain.World, selectedDossierIdx int, width int) string {
 		return "Nenhum aparelho de inteligência corporativa ativo."
 	}
 
-	titleStyle := lipgloss.NewStyle().Bold(true).Foreground(lipgloss.Color("#00F2FE"))
-	purpleStyle := lipgloss.NewStyle().Bold(true).Foreground(lipgloss.Color("#C084FC"))
-	goldStyle := lipgloss.NewStyle().Bold(true).Foreground(lipgloss.Color("#FCD34D"))
-	greenStyle := lipgloss.NewStyle().Bold(true).Foreground(lipgloss.Color("#34D399"))
-	cyanStyle := lipgloss.NewStyle().Bold(true).Foreground(lipgloss.Color("#38BDF8"))
-	grayStyle := lipgloss.NewStyle().Foreground(lipgloss.Color("#94A3B8"))
-	pillStyle := lipgloss.NewStyle().Bold(true).Background(lipgloss.Color("#1E293B")).Foreground(lipgloss.Color("#38BDF8")).Padding(0, 1)
-
 	alloc := agency.Allocation
-	ciBar := RenderProgressBar(float64(corp.CounterIntelRating), 100, 8, "#A855F7", "#334155")
+	ciGauge := RenderSmoothGauge(float64(corp.CounterIntelRating), 100, 7, "#38BDF8")
 
-	b.WriteString("╭─ " + titleStyle.Render("APARELHO DE INTELIGÊNCIA ESTRATÉGICA, ESPIONAGEM & DOSSIÊS") + " ────────────────────╮\n")
-	b.WriteString(fmt.Sprintf("│  ORÇAMENTO SEMANAL: %-10s  CONTRAINTELIGÊNCIA: %s  AGENTES EM CAMPO: %-2d    │\n",
-		goldStyle.Render(FormatMoney(agency.WeeklyBudget)), ciBar, len(agency.ActiveOperations)+2))
+	b.WriteString("╭─ " + StyleTitle.Render("👁 APARELHO DE INTELIGÊNCIA ESTRATÉGICA, ESPIONAGEM & DOSSIÊS") + " ─────────────╮\n")
+	b.WriteString(fmt.Sprintf("│  ORÇAMENTO SEMANAL: %-10s  CONTRAINTELIGÊNCIA: %s  AGENTES: %-2d      │\n",
+		StyleText.Render(FormatMoney(agency.WeeklyBudget)), ciGauge, len(agency.ActiveOperations)+2))
 	b.WriteString("├────────────────────────────────────────────────────────────────────────────────────────────┤\n")
 
 	// 5 Pillars Allocation
-	b.WriteString("│  " + purpleStyle.Render("ALOCAÇÃO DE RECURSOS ENTRE OS 5 PILARES DE INTELIGÊNCIA") + "                                   │\n")
+	b.WriteString("│  " + StyleTitle.Render("🌐 ALOCAÇÃO DE RECURSOS ENTRE OS 5 PILARES DE INTELIGÊNCIA") + "                               │\n")
 	b.WriteString(fmt.Sprintf("│  • Governo & Regulação: %2d%%   • Concorrentes & Megacorps: %2d%%   • Macroeconomia: %2d%%          │\n",
 		alloc.GovRegulatory, alloc.CompetitorCorp, alloc.MacroEconomic))
 	b.WriteString(fmt.Sprintf("│  • Descobertas de P&D:  %2d%%   • Contrainteligência/Defesa: %2d%%                                │\n",
@@ -42,24 +32,53 @@ func RenderIntel(w *domain.World, selectedDossierIdx int, width int) string {
 	b.WriteString("├────────────────────────────────────────────────────────────────────────────────────────────┤\n")
 
 	// Active Operations
-	b.WriteString("│  " + cyanStyle.Render("OPERAÇÕES COVERTAS EM ANDAMENTO") + "                                                            │\n")
+	b.WriteString("│  " + StyleTitle.Render("🕵 OPERAÇÕES CLANDESTINAS EM ANDAMENTO NO TEATRO GLOBAL") + "                                  │\n")
 	if len(agency.ActiveOperations) > 0 {
 		for _, op := range agency.ActiveOperations {
-			opBar := RenderProgressBar(float64(op.ProgressWeeks), float64(op.DurationWeeks), 6, "#38BDF8", "#334155")
+			opGauge := RenderSmoothGauge(float64(op.ProgressWeeks), float64(op.DurationWeeks), 5, "#38BDF8")
 			tName := op.TargetName
 			if tName == "" {
 				tName = op.TargetID
 			}
 			b.WriteString(fmt.Sprintf("│  • %-32s Alvo: %-16s  Progresso: %s  Sucesso: %2d%% │\n",
-				purpleStyle.Render(string(op.Type)), goldStyle.Render(tName), opBar, op.SuccessRate))
+				StyleText.Render(string(op.Type)), StyleSlate.Render(tName), opGauge, op.SuccessRate))
 		}
 	} else {
-		b.WriteString("│    Nenhuma operação clandestina ativa. Use o menu de missões [O] para deflagrar operações. │\n")
+		b.WriteString("│      Nenhuma missão ativa. Use [O] para deflagrar espionagem, sabotagem ou chantagem.       │\n")
+	}
+	b.WriteString("├────────────────────────────────────────────────────────────────────────────────────────────┤\n")
+
+	// Classified Rumors & Market Whispers
+	b.WriteString("│  " + StyleTitle.Render("📡 QUADRO DE RUMORES DE BASTIDORES & INTELIGÊNCIA IMPERFEITA") + "                                │\n")
+	if len(w.Rumors) > 0 {
+		for i, r := range w.Rumors {
+			statusBadge := RenderBadge("NÃO VERIFICADO", "dark")
+			if strings.Contains(string(r.Status), "INVESTIG") {
+				pGauge := RenderSmoothGauge(float64(r.InvestigationProgress), 100, 4, "#38BDF8")
+				statusBadge = RenderBadge(fmt.Sprintf("INVESTIGANDO %s", pGauge), "purple")
+			} else if strings.Contains(string(r.Status), "CONFIRM") {
+				statusBadge = RenderBadge("CONFIRMADO ✓", "green")
+			} else if strings.Contains(string(r.Status), "REFUT") {
+				statusBadge = RenderBadge("BOATO REFUTADO ✕", "red")
+			}
+
+			confBadge := RenderBadge(fmt.Sprintf("%d%%", r.ConfidencePct), "gold")
+			if r.ConfidencePct >= 70 {
+				confBadge = RenderBadge(fmt.Sprintf("%d%%", r.ConfidencePct), "green")
+			} else if r.ConfidencePct <= 35 {
+				confBadge = RenderBadge(fmt.Sprintf("%d%%", r.ConfidencePct), "red")
+			}
+
+			b.WriteString(fmt.Sprintf("│  [%d] %-42s  Confiança: %s  Status: %-22s │\n",
+				i+1, StyleCyan.Render(r.Headline), confBadge, statusBadge))
+		}
+	} else {
+		b.WriteString("│      Nenhum rumor circulando nas mesas de operações nesta semana.                          │\n")
 	}
 	b.WriteString("├────────────────────────────────────────────────────────────────────────────────────────────┤\n")
 
 	// Intelligence Dossiers
-	b.WriteString("│  " + goldStyle.Render("DOSSIÊS CLASSIFICADOS DE INFORMAÇÃO INCOMPLETA & ANÁLISES PROBABILÍSTICAS") + "                   │\n")
+	b.WriteString("│  " + StylePurple.Render("📁 DOSSIÊS CLASSIFICADOS & ANÁLISES PROBABILÍSTICAS") + "                                         │\n")
 	if len(agency.Dossiers) > 0 {
 		for i, rep := range agency.Dossiers {
 			prefix := "  "
@@ -67,25 +86,24 @@ func RenderIntel(w *domain.World, selectedDossierIdx int, width int) string {
 				prefix = "► "
 			}
 
-			confBadge := cyanStyle.Render(fmt.Sprintf("[%s]", rep.Confidence))
+			confBadge := RenderBadge(string(rep.Confidence), "dark")
 			if rep.Confidence == "ALTA" || rep.Confidence == "HIGH" || rep.Confidence == "VERIFIED" {
-				confBadge = greenStyle.Render(fmt.Sprintf("[%s]", rep.Confidence))
+				confBadge = RenderBadge(string(rep.Confidence), "green")
 			}
 
-			b.WriteString(fmt.Sprintf("│ %s[%d] %s %-32s  Probabilidade: %2d%%–%2d%%  Validade: %-2dsem │\n",
-				prefix, i+1, confBadge, goldStyle.Render(rep.Title), rep.EstimatedProbMin, rep.EstimatedProbMax, rep.ExpiresWeeks))
-			b.WriteString(fmt.Sprintf("│      Síntese: %-81s │\n", grayStyle.Render(rep.Summary)))
+			b.WriteString(fmt.Sprintf("│ %s[%d] %s %-32s  Probabilidade: %2d%%–%2d%%  Validade: %-2d sem │\n",
+				prefix, i+1, confBadge, StyleGold.Render(rep.Title), rep.EstimatedProbMin, rep.EstimatedProbMax, rep.ExpiresWeeks))
+			b.WriteString(fmt.Sprintf("│      Síntese: %-81s │\n", StyleSlate.Render(rep.Summary)))
 		}
 	} else {
-		b.WriteString("│    Aguardando coleta de dados dos agentes e fontes em campo...                             │\n")
+		b.WriteString("│      Aguardando coleta de dados e relatórios forenses dos analistas em campo...            │\n")
 	}
 	b.WriteString("├────────────────────────────────────────────────────────────────────────────────────────────┤\n")
-	b.WriteString(fmt.Sprintf("│  AÇÕES: %s  %s  %s  %s  %s │\n",
-		pillStyle.Render("[O] Deflagrar Operação Clandestina"),
-		pillStyle.Render("[E] Espionagem de P&D"),
-		pillStyle.Render("[A] Caça a Toupeiras"),
-		pillStyle.Render("[+] / [-] Verba Semanal"),
-		pillStyle.Render("[↑/↓] Navegar Dossiês")))
+	b.WriteString(fmt.Sprintf("│  AÇÕES: %s  %s  %s  %s │\n",
+		StylePillDark.Render("[H] Heist Industrial"),
+		StylePillDark.Render("[O] Operações Secretas"),
+		StylePillDark.Render("[I] Investigar Rumor"),
+		StylePillDark.Render("[D] Plantar Desinformação")))
 	b.WriteString("╰────────────────────────────────────────────────────────────────────────────────────────────╯\n")
 
 	return b.String()

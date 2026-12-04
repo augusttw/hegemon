@@ -96,35 +96,116 @@ const (
 	RoleUnemployed    Role = "Operador Independente"
 )
 
+// GoalType defines life aspirations and strategic drives of individuals.
+type GoalType string
+
+const (
+	GoalWealth         GoalType = "Acumular Fortuna Pessoal"
+	GoalBecomeCEO      GoalType = "Conquistar Cargo de CEO"
+	GoalPoliticalPower GoalType = "Alcançar Poder Político"
+	GoalFamilyLegacy   GoalType = "Consolidar Legado Dinástico"
+	GoalRevenge        GoalType = "Vingar-se de Rival"
+	GoalExpandCorp     GoalType = "Expandir Conglomerado"
+	GoalEnterPolitics  GoalType = "Ingressar no Parlamento"
+	GoalOustRival      GoalType = "Derrubar Rival Executivo"
+	GoalDevelopTech    GoalType = "Pioneirismo em Tecnologia"
+	GoalIndependence   GoalType = "Fundar Própria Empresa"
+)
+
+// PersonalGoal models autonomous initiatives and objectives pursued by an individual.
+type PersonalGoal struct {
+	Type        GoalType `json:"type"`
+	TargetID    string   `json:"target_id,omitempty"`
+	TargetName  string   `json:"target_name,omitempty"`
+	Description string   `json:"description"`
+	ProgressPct float64  `json:"progress_pct"`
+	Urgency     int      `json:"urgency"` // 1 to 10
+	IsCompleted bool     `json:"is_completed"`
+}
+
+// MemoryType classifies historical interactions that individuals remember.
+type MemoryType string
+
+const (
+	MemoryPromoted     MemoryType = "Promovido"
+	MemoryFired        MemoryType = "Demitido"
+	MemoryHelped       MemoryType = "Ajudado em Crise"
+	MemoryBetrayed     MemoryType = "Traído"
+	MemoryHired        MemoryType = "Contratado"
+	MemoryRefused      MemoryType = "Pedido Recusado"
+	MemorySupported    MemoryType = "Apoiado no Conselho/Governo"
+	MemoryHumiliated   MemoryType = "Humilhado Publicamente"
+	MemorySavedCompany MemoryType = "Salvou a Empresa"
+	MemoryBlockedDeal  MemoryType = "Bloqueou Negociação"
+	MemoryPoached      MemoryType = "Assediado por Concorrente"
+	MemoryLobbied      MemoryType = "Beneficiado por Lobby"
+	MemoryOusted       MemoryType = "Destituído do Cargo"
+	MemoryPraised      MemoryType = "Reconhecido Publicamente"
+	MemoryGifted       MemoryType = "Agraciado com Recursos"
+	MemoryAcquiredCorp MemoryType = "Empresa Adquirida"
+)
+
+// MemoryFact stores a single biographical event and its emotional consequence.
+type MemoryFact struct {
+	ID            string     `json:"id"`
+	Type          MemoryType `json:"type"`
+	Description   string     `json:"description"`
+	Year          int        `json:"year"`
+	Week          int        `json:"week"`
+	WithPersonID  string     `json:"with_person_id,omitempty"`
+	WithCorpID    string     `json:"with_corp_id,omitempty"`
+	ImpactTrust   int        `json:"impact_trust"`
+	ImpactLoyalty int        `json:"impact_loyalty"`
+	ImpactRivalry int        `json:"impact_rivalry"`
+	ImpactRespect int        `json:"impact_respect"`
+}
+
+// EmploymentContract makes executive compensation and mobility explicit.
+type EmploymentContract struct {
+	CorpID            string  `json:"corp_id"`
+	Role              Role    `json:"role"`
+	AnnualSalary      int64   `json:"annual_salary"`
+	TargetBonusPct    float64 `json:"target_bonus_pct"`
+	SigningBonus      int64   `json:"signing_bonus"`
+	EquityGrantShares int64   `json:"equity_grant_shares"`
+	RemainingWeeks    int     `json:"remaining_weeks"`
+	NonCompeteWeeks   int     `json:"non_compete_weeks"`
+	Morale            int     `json:"morale"`
+	PerformanceRating int     `json:"performance_rating"`
+}
+
 // Person represents a persistent individual in the simulation.
 type Person struct {
-	ID             string       `json:"id"`
-	FirstName      string       `json:"first_name"`
-	LastName       string       `json:"last_name"`
-	Gender         string       `json:"gender"`
-	BirthYear      int          `json:"birth_year"`
-	Age            int          `json:"age"`
-	CountryID      string       `json:"country_id"`
-	FamilyID       string       `json:"family_id"`
-	SpouseID       string       `json:"spouse_id,omitempty"`
-	FatherID       string       `json:"father_id,omitempty"`
-	MotherID       string       `json:"mother_id,omitempty"`
-	ChildrenIDs    []string     `json:"children_ids"`
-	Wealth         int64        `json:"wealth"`
-	Salary         int64        `json:"salary"`
-	Health         int          `json:"health"`       // 0 - 100
-	Energy         int          `json:"energy"`       // 0 - 100
-	PublicTrust    int          `json:"public_trust"` // 0 - 100
-	Role           Role         `json:"role"`
-	EmployerCorpID string       `json:"employer_corp_id,omitempty"`
-	PositionTitle  string       `json:"position_title"`
-	IsAlive        bool         `json:"is_alive"`
-	DeathYear      int          `json:"death_year,omitempty"`
-	DeathCause     string       `json:"death_cause,omitempty"`
-	Traits         []Trait      `json:"traits"`
-	Attributes     AttributeSet `json:"attributes"`
-	Biography      string       `json:"biography"`
-	Secrets        []string     `json:"secrets"`
+	ID             string              `json:"id"`
+	FirstName      string              `json:"first_name"`
+	LastName       string              `json:"last_name"`
+	Gender         string              `json:"gender"`
+	BirthYear      int                 `json:"birth_year"`
+	Age            int                 `json:"age"`
+	CountryID      string              `json:"country_id"`
+	FamilyID       string              `json:"family_id"`
+	SpouseID       string              `json:"spouse_id,omitempty"`
+	FatherID       string              `json:"father_id,omitempty"`
+	MotherID       string              `json:"mother_id,omitempty"`
+	ChildrenIDs    []string            `json:"children_ids"`
+	Wealth         int64               `json:"wealth"`
+	Salary         int64               `json:"salary"`
+	Health         int                 `json:"health"`       // 0 - 100
+	Energy         int                 `json:"energy"`       // 0 - 100
+	PublicTrust    int                 `json:"public_trust"` // 0 - 100
+	Role           Role                `json:"role"`
+	EmployerCorpID string              `json:"employer_corp_id,omitempty"`
+	PositionTitle  string              `json:"position_title"`
+	IsAlive        bool                `json:"is_alive"`
+	DeathYear      int                 `json:"death_year,omitempty"`
+	DeathCause     string              `json:"death_cause,omitempty"`
+	Traits         []Trait             `json:"traits"`
+	Attributes     AttributeSet        `json:"attributes"`
+	Biography      string              `json:"biography"`
+	Secrets        []string            `json:"secrets"`
+	Goal           PersonalGoal        `json:"goal"`
+	Memories       []MemoryFact        `json:"memories"`
+	Contract       *EmploymentContract `json:"contract,omitempty"`
 }
 
 // FullName returns the combined first and last name.
@@ -156,4 +237,17 @@ func (p *Person) AddChild(childID string) {
 		}
 	}
 	p.ChildrenIDs = append(p.ChildrenIDs, childID)
+}
+
+// AddMemory records a notable interaction in the person's lifelong memory store.
+func (p *Person) AddMemory(fact MemoryFact) {
+	p.Memories = append([]MemoryFact{fact}, p.Memories...)
+	if len(p.Memories) > 20 {
+		p.Memories = p.Memories[:20]
+	}
+}
+
+// SetGoal assigns or updates the individual's primary ambition.
+func (p *Person) SetGoal(g PersonalGoal) {
+	p.Goal = g
 }

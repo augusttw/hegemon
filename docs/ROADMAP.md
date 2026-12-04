@@ -48,5 +48,21 @@
 ## Phase 7: Deep Procedural Events, Scenarios, Polish & Validation
 - [x] Declarative JSON event system with condition trees and causal outcomes
 - [x] Preset scenarios (Garage Startup, Fallen Dynasty, Corporate Prodigy, Hostile World, etc.)
+- [x] Systemic campaign mandates with live progress, chronicle milestones, and save persistence
+- [x] Scenario-specific sectors, roles, ownership, operating scale, and technology
+- [x] Competitive government procurement with scored bids and finite contracts
+- [x] 52-week 4-4-5 calendar and multi-generation regency succession
+- [x] Responsive compact command center and political interface for narrow terminals
 - [x] Dynasty chronicle & comprehensive historical archives
 - [x] 100-year headless simulation stress test & invariant validation
+
+## Phase 8: Living Empire Expansion
+- [x] Capital markets with OHLC history, fundamentals, earnings surprises, institutional funds, limit orders, short selling and margin calls
+- [x] Media economics with finite ownership, editorial agendas, credibility, campaigns, backlash and investigations
+- [x] Physical supply chains with inventories, capacity constraints, suppliers, contracts, sanctions and procedural disruptions
+- [x] Persistent executive labor market with negotiated compensation, morale, performance, resignations and rival hiring
+- [x] Multi-stage M&A with diligence, hidden liabilities, financing, antitrust, shareholder approval and cultural integration
+- [x] Dynastic holdings, family branches, marriage contracts, estate tax, forced sales and family governance
+- [x] State-dependent procedural corporate crises with deterministic uncertain outcomes
+- [x] Material non-public information exposure and insider-trading investigations
+- [x] Saved contextual tutorial, systemic strategic alerts and player-versus-rival benchmark

@@ -58,6 +58,15 @@ func TestSaveAndLoadRoundtrip(t *testing.T) {
 	if loadedWorld.GetPlayerCorp().Cash != w.GetPlayerCorp().Cash {
 		t.Fatalf("cash mismatch: %d != %d", loadedWorld.GetPlayerCorp().Cash, w.GetPlayerCorp().Cash)
 	}
+	if loadedWorld.Campaign == nil || w.Campaign == nil {
+		t.Fatalf("campaign mandate state missing after save/load")
+	}
+	if loadedWorld.Campaign.PositiveCashWeeks != w.Campaign.PositiveCashWeeks {
+		t.Fatalf("campaign streak mismatch: %d != %d", loadedWorld.Campaign.PositiveCashWeeks, w.Campaign.PositiveCashWeeks)
+	}
+	if len(loadedWorld.Campaign.Objectives) != len(w.Campaign.Objectives) {
+		t.Fatalf("campaign objectives drifted after save/load")
+	}
 
 	// Step loaded world and original world 10 more turns -> should stay identical!
 	for i := 0; i < 10; i++ {

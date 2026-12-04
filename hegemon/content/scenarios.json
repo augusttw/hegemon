@@ -1,0 +1,305 @@
+[
+  {
+    "id": "scenario_sandbox",
+    "title": "Hegemonia Livre (Sandbox)",
+    "year": 2030,
+    "difficulty": "Normal",
+    "description": "Construa seu império do zero com parâmetros customizáveis de origem, país de fundação e setor de mercado inicial.",
+    "character_age": 28,
+    "starting_cash": 2500000,
+    "corp_name": "Apex Inovações",
+    "starting_debt": 0,
+    "initial_corp_valuation": 15000000,
+    "starting_sector_id": "ai",
+    "player_role": "founder",
+    "starting_weekly_revenue": 150000,
+    "starting_profit_margin": 0.26,
+    "starting_employees": 42,
+    "starting_tech_rating": 72,
+    "starting_brand_rating": 55,
+    "starting_security_rating": 60,
+    "starting_gov_access": 50,
+    "objectives": [
+      {
+        "id": "sandbox_hegemon",
+        "title": "Construir uma Megacorporação de $100 Bilhões",
+        "description": "Faça o valor econômico do grupo ultrapassar a barreira das megacorporações globais.",
+        "requirements": [{"metric": "valuation", "operator": "at_least", "target": 100000000000, "label": "Valuation corporativo"}]
+      },
+      {
+        "id": "sandbox_dynasty",
+        "title": "Estabelecer uma Dinastia de 3 Gerações",
+        "description": "Preserve a Casa e prepare uma linha sucessória multigeracional.",
+        "requirements": [{"metric": "dynasty_generations", "operator": "at_least", "target": 3, "label": "Gerações da dinastia"}]
+      },
+      {
+        "id": "sandbox_market_power",
+        "title": "Liderar 2 Mercados Estratégicos",
+        "description": "Torne sua corporação a maior participante em dois mercados nacionais/setoriais.",
+        "requirements": [{"metric": "leading_markets", "operator": "at_least", "target": 2, "label": "Mercados sob liderança"}]
+      }
+    ]
+  },
+  {
+    "id": "scenario_garage_startup",
+    "title": "A Startup de Garagem (2032)",
+    "year": 2032,
+    "difficulty": "Difícil",
+    "description": "Você é um jovem e brilhante engenheiro de 23 anos operando em um galpão alugado. O capital é escasso, os concorrentes são implacáveis e a sobrevivência é a prioridade absoluta.",
+    "character_age": 23,
+    "starting_cash": 85000,
+    "corp_name": "Vector Dinâmica",
+    "starting_debt": 40000,
+    "initial_corp_valuation": 500000,
+    "starting_sector_id": "ai",
+    "player_role": "founder",
+    "starting_weekly_revenue": 18000,
+    "starting_profit_margin": 0.08,
+    "starting_employees": 4,
+    "starting_tech_rating": 78,
+    "starting_brand_rating": 18,
+    "starting_security_rating": 30,
+    "starting_gov_access": 8,
+    "objectives": [
+      {
+        "id": "garage_survival",
+        "title": "Sobreviver 3 Anos sem Insolvência",
+        "description": "Mantenha a empresa operante durante 156 semanas em um ambiente de capital escasso.",
+        "requirements": [{"metric": "survived_weeks", "operator": "at_least", "target": 156, "label": "Semanas sobrevividas"}]
+      },
+      {
+        "id": "garage_runway",
+        "title": "Consolidar um Ano de Caixa Positivo",
+        "description": "Sustente reservas não negativas por 52 semanas consecutivas.",
+        "requirements": [{"metric": "positive_cash_weeks", "operator": "at_least", "target": 52, "label": "Semanas consecutivas com caixa positivo"}]
+      },
+      {
+        "id": "garage_scale",
+        "title": "Alcançar Valuation de $50 Milhões",
+        "description": "Transforme o protótipo de garagem em uma empresa financiável e escalável.",
+        "requirements": [{"metric": "valuation", "operator": "at_least", "target": 50000000, "label": "Valuation corporativo"}]
+      }
+    ]
+  },
+  {
+    "id": "scenario_fallen_dynasty",
+    "title": "A Dinastia em Declínio (2030)",
+    "year": 2030,
+    "difficulty": "Difícil",
+    "description": "Você assume o comando de um conglomerado industrial tradicional de 80 anos, sufocado por $480M em dívidas bancárias, parentes em disputa no conselho e maquinário obsoleto.",
+    "character_age": 42,
+    "starting_cash": 12000000,
+    "corp_name": "Vance-Stratton Global",
+    "starting_debt": 480000000,
+    "initial_corp_valuation": 350000000,
+    "starting_sector_id": "logistics",
+    "player_role": "ceo",
+    "starting_weekly_revenue": 6000000,
+    "starting_profit_margin": 0.08,
+    "starting_employees": 3800,
+    "starting_tech_rating": 42,
+    "starting_brand_rating": 72,
+    "starting_security_rating": 58,
+    "starting_gov_access": 64,
+    "objectives": [
+      {
+        "id": "fallen_deleveraging",
+        "title": "Amortizar $300M em Dívidas",
+        "description": "Reconstrua o balanço sem criar capital fictício ou abandonar as operações.",
+        "requirements": [{"metric": "debt_repaid", "operator": "at_least", "target": 300000000, "label": "Dívida amortizada"}]
+      },
+      {
+        "id": "fallen_board",
+        "title": "Pacificar o Conselho Familiar",
+        "description": "Reconquiste apoio sustentável entre os diretores não controlados pelo jogador.",
+        "requirements": [{"metric": "board_approval", "operator": "at_least", "target": 90, "label": "Aprovação média do conselho"}]
+      },
+      {
+        "id": "fallen_recovery",
+        "title": "Restaurar a Escala do Conglomerado",
+        "description": "Retome o patamar de $1B com caixa positivo após a desalavancagem.",
+        "requirements": [
+          {"metric": "valuation", "operator": "at_least", "target": 1000000000, "label": "Valuation corporativo"},
+          {"metric": "positive_cash_weeks", "operator": "at_least", "target": 24, "label": "Semanas consecutivas com caixa positivo"}
+        ]
+      }
+    ]
+  },
+  {
+    "id": "scenario_corporate_prodigy",
+    "title": "O Prodígio Corporativo (2035)",
+    "year": 2035,
+    "difficulty": "Médio",
+    "description": "Você possui 28% de participação e o cargo de CTO em uma empresa de Inteligência Artificial em rápida ascensão. O fundador idoso perdeu a visão estratégica; você deve articular um golpe no conselho para assumir o controle total.",
+    "character_age": 31,
+    "starting_cash": 18000000,
+    "corp_name": "Cognitive Nexus",
+    "starting_debt": 60000000,
+    "initial_corp_valuation": 850000000,
+    "starting_ownership_pct": 28,
+    "starting_sector_id": "ai",
+    "player_role": "cto",
+    "starting_weekly_revenue": 12000000,
+    "starting_profit_margin": 0.20,
+    "starting_employees": 720,
+    "starting_tech_rating": 92,
+    "starting_brand_rating": 74,
+    "starting_security_rating": 72,
+    "starting_gov_access": 58,
+    "starting_unlocked_tech_ids": ["tech_neural_transformers"],
+    "objectives": [
+      {
+        "id": "prodigy_control",
+        "title": "Conquistar o Controle Acionário",
+        "description": "Acumule maioria absoluta do capital votante da Cognitive Nexus.",
+        "requirements": [{"metric": "player_ownership", "operator": "at_least", "target": 51, "label": "Participação pessoal"}]
+      },
+      {
+        "id": "prodigy_board",
+        "title": "Consolidar a Autoridade no Conselho",
+        "description": "Converta influência acionária em apoio estável à sua liderança.",
+        "requirements": [{"metric": "board_approval", "operator": "at_least", "target": 92, "label": "Aprovação média do conselho"}]
+      },
+      {
+        "id": "prodigy_ipo",
+        "title": "Realizar IPO com Valuation de $5B",
+        "description": "Abra o capital somente após construir escala suficiente para sustentar a oferta.",
+        "requirements": [
+          {"metric": "public_company", "operator": "at_least", "target": 1, "label": "Companhia listada em bolsa"},
+          {"metric": "valuation", "operator": "at_least", "target": 5000000000, "label": "Valuation corporativo"}
+        ]
+      }
+    ]
+  },
+  {
+    "id": "scenario_hostile_world",
+    "title": "Mundo Hostil (2038)",
+    "year": 2038,
+    "difficulty": "Muito Difícil",
+    "description": "Estagflação global, embargos minerais e juros elevados pressionam as margens corporativas em todo o planeta. Apenas os estrategistas mais implacáveis prosperarão.",
+    "character_age": 36,
+    "starting_cash": 8000000,
+    "corp_name": "Solas Industrial",
+    "starting_debt": 120000000,
+    "initial_corp_valuation": 220000000,
+    "starting_sector_id": "energy",
+    "player_role": "ceo",
+    "starting_weekly_revenue": 5200000,
+    "starting_profit_margin": 0.06,
+    "starting_employees": 2400,
+    "starting_tech_rating": 58,
+    "starting_brand_rating": 48,
+    "starting_security_rating": 68,
+    "starting_gov_access": 38,
+    "objectives": [
+      {
+        "id": "hostile_liquidity",
+        "title": "Atravessar a Recessão com Liquidez",
+        "description": "Mantenha caixa não negativo por 104 semanas consecutivas.",
+        "requirements": [{"metric": "positive_cash_weeks", "operator": "at_least", "target": 104, "label": "Semanas consecutivas com caixa positivo"}]
+      },
+      {
+        "id": "hostile_acquisitions",
+        "title": "Comprar 2 Ativos em Crise",
+        "description": "Conclua aquisições oportunistas geradas por dificuldades sistêmicas de concorrentes.",
+        "requirements": [{"metric": "resolved_acquisitions", "operator": "at_least", "target": 2, "label": "Aquisições concluídas"}]
+      },
+      {
+        "id": "hostile_scale",
+        "title": "Alcançar Valuation de $10 Bilhões",
+        "description": "Use a crise para ganhar escala enquanto rivais recuam.",
+        "requirements": [{"metric": "valuation", "operator": "at_least", "target": 10000000000, "label": "Valuation corporativo"}]
+      }
+    ]
+  },
+  {
+    "id": "scenario_biotech_emperor",
+    "title": "O Monopólio da Vida & Biotecnologia (2036)",
+    "year": 2036,
+    "difficulty": "Médio",
+    "description": "Você lidera um laboratório pioneiro que sintetizou a primeira terapia de rejuvenescimento celular epigenético. Megacorporações rivais tentam roubar a patente enquanto ministros ameaçam estatizar a fórmula.",
+    "character_age": 39,
+    "starting_cash": 45000000,
+    "corp_name": "GenSys Therapeutics",
+    "starting_debt": 80000000,
+    "initial_corp_valuation": 1200000000,
+    "starting_sector_id": "biotech",
+    "player_role": "founder",
+    "starting_weekly_revenue": 14500000,
+    "starting_profit_margin": 0.31,
+    "starting_employees": 950,
+    "starting_tech_rating": 94,
+    "starting_brand_rating": 82,
+    "starting_security_rating": 76,
+    "starting_gov_access": 62,
+    "starting_unlocked_tech_ids": ["tech_mrna_synthesis", "tech_cellular_rejuvenation"],
+    "objectives": [
+      {
+        "id": "biotech_moat",
+        "title": "Blindar o Monopólio Tecnológico",
+        "description": "Eleve simultaneamente a liderança científica e a proteção contra espionagem industrial.",
+        "requirements": [
+          {"metric": "tech_rating", "operator": "at_least", "target": 95, "label": "Liderança tecnológica"},
+          {"metric": "counter_intel_rating", "operator": "at_least", "target": 85, "label": "Contrainteligência corporativa"}
+        ]
+      },
+      {
+        "id": "biotech_expansion",
+        "title": "Operar em 3 Países",
+        "description": "Expanda além da sede e estabeleça duas operações internacionais.",
+        "requirements": [{"metric": "operating_countries", "operator": "at_least", "target": 3, "target_id": "biotech", "label": "Países com operações de biotecnologia"}]
+      },
+      {
+        "id": "biotech_scale",
+        "title": "Alcançar Valuation de $50 Bilhões",
+        "description": "Converta ciência proprietária em hegemonia econômica sustentável.",
+        "requirements": [{"metric": "valuation", "operator": "at_least", "target": 50000000000, "label": "Valuation corporativo"}]
+      }
+    ]
+  },
+  {
+    "id": "scenario_aerospace_hegemon",
+    "title": "A Conquista Orbital & Defesa (2040)",
+    "year": 2040,
+    "difficulty": "Difícil",
+    "description": "A corrida espacial militarizada começou. Com foguetes reutilizáveis pesados e satélites quânticos, sua missão é monopolizar a infraestrutura orbital global e contratos de defesa soberanos.",
+    "character_age": 34,
+    "starting_cash": 60000000,
+    "corp_name": "Astra Orbital Dynamics",
+    "starting_debt": 250000000,
+    "initial_corp_valuation": 2800000000,
+    "starting_sector_id": "aerospace",
+    "player_role": "ceo",
+    "starting_weekly_revenue": 24000000,
+    "starting_profit_margin": 0.22,
+    "starting_employees": 4200,
+    "starting_tech_rating": 90,
+    "starting_brand_rating": 78,
+    "starting_security_rating": 84,
+    "starting_gov_access": 76,
+    "starting_unlocked_tech_ids": ["tech_reusable_heavy_lift"],
+    "objectives": [
+      {
+        "id": "aerospace_contracts",
+        "title": "Contratos Públicos com 3 Nações",
+        "description": "Vença licitações governamentais ativas em três países distintos.",
+        "requirements": [{"metric": "government_contract_countries", "operator": "at_least", "target": 3, "label": "Nações contratantes"}]
+      },
+      {
+        "id": "aerospace_constellation",
+        "title": "Dominar a Fronteira Tecnológica Orbital",
+        "description": "Conclua quatro tecnologias e alcance excelência técnica em escala industrial.",
+        "requirements": [
+          {"metric": "unlocked_technologies", "operator": "at_least", "target": 4, "label": "Tecnologias concluídas"},
+          {"metric": "tech_rating", "operator": "at_least", "target": 95, "label": "Liderança tecnológica"}
+        ]
+      },
+      {
+        "id": "aerospace_hegemon",
+        "title": "Maior Corporação de Defesa do Mundo",
+        "description": "Supere o valuation de todos os rivais com presença no setor de defesa.",
+        "requirements": [{"metric": "largest_corp_in_sector", "operator": "at_least", "target": 1, "target_id": "defense", "label": "Liderança global em defesa"}]
+      }
+    ]
+  }
+]

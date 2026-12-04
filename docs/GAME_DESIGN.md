@@ -30,3 +30,37 @@
 - **Technological Frontier (2031)**: Racing to pioneer quantum computing and synthetic biology ahead of rival giants.
 - **Small Nation Titan (2033)**: Dominating the domestic market of a small nation and expanding internationally against global behemoths.
 - **Open Sandbox**: Full customization of country, initial background, traits, wealth, and starting year.
+
+## 4. Campaign Mandates
+
+Every scenario carries three persistent mandates. They are executable design rules, not flavor text: each requirement reads a conserved or causally simulated world value such as valuation, debt repaid, voting ownership, consecutive positive-cash weeks, international divisions, technology, market leadership, or dynastic generations.
+
+- Progress is evaluated after every weekly simulation step and immediately after player commands.
+- Multi-part mandates require every condition to be true; for example, an IPO mandate can require both public listing and a minimum valuation.
+- Completion is permanent, recorded in the dynasty chronicle, published to the news archive, and preserved by save/load.
+- Mandates grant no arbitrary attribute bonuses. Their reward is strategic recognition and eventual scenario completion; the player must create the required state through the underlying systems.
+- Scenario-specific initial conditions are authoritative. A minority-shareholder scenario, for example, initializes the cap table with the declared minority stake while preserving exactly 100% of outstanding shares.
+
+## 5. Scenario Identity
+
+Scenarios alter the actual starting world rather than merely changing their introductory text. Initial sector, executive role, ownership, revenue, margin, workforce, technology, brand, security, political access, and unlocked research are content-driven. The Corporate Prodigy begins as a 28% minority CTO opposed by a founder-CEO; Biotech begins with a scientific patent base; Aerospace begins with orbital capability; the Fallen Dynasty carries an old logistics operation and weak technology.
+
+## 6. Public Procurement
+
+The political sphere produces open government tenders that connect statecraft to operating economics. Bid strategy creates a real trade-off among margin, price score, technical ambition, and preparation cost. Rival corporations bid according to their strategic personalities. Awards become finite multi-year revenue contracts, are visible in the political interface, and can satisfy scenario mandates across sovereign countries.
+
+## 7. Dynastic Continuity
+
+Succession follows the will when a qualified adult heir exists, otherwise selects the strongest living adult family member deterministically. If only a minor remains, the House enters a council regency instead of ending immediately; full authority transfers at age 18. Succession is triggered by the protagonist's death regardless of their current corporate office, preventing board politics or migrated saves from breaking the dynasty chain.
+
+## 8. Living Empire Systems
+
+The exchange separates fundamental value from price. Earnings surprises, macro conditions, sentiment, institutional mandates, limit orders and short interest produce a deterministic weekly tape. Intelligence can improve a trade thesis, but material informed trades leave a regulatory footprint.
+
+Operations require physical inputs. Supplier reliability, inventory and sanctions determine capacity utilization before revenue is earned. Media outlets likewise have price, cash flow, reach and credibility: ownership buys agenda-setting capacity, not guaranteed public obedience.
+
+Executives are persistent people with salaries, equity, morale and outside options. Acquisitions pass through diligence, finance, antitrust and shareholder approval, then spend a year integrating cultures and realizing synergies. Dynastic holdings protect control from succession fragmentation while creating family blocs capable of dissent.
+
+Procedural crises are conditional pressure releases. A breach requires weak security; a recall requires poor quality; a liquidity run requires leverage and inadequate cash. The seeded PRNG controls timing and uncertain outcomes, while the player's prior decisions create the underlying exposure.
+
+The command center exposes these systems through saved early-warning rules, contextual onboarding and comparison with the strongest rival. Alerts observe state and never grant modifiers.

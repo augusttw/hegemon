@@ -6,6 +6,8 @@ import (
 	"hegemon/internal/data"
 	"hegemon/internal/data/save"
 	"hegemon/internal/domain"
+	"hegemon/internal/domain/campaign"
+	"hegemon/internal/domain/politics"
 	"hegemon/internal/rng"
 	"hegemon/internal/sim"
 )
@@ -59,6 +61,25 @@ func (a *App) LoadGame(filename string) error {
 	a.World = w
 	a.Calendar = cal
 	a.PRNG = prng
+	sim.InitializeCapitalMarkets(w, &cal, prng)
+	sim.InitializeMediaLandscape(w, prng)
+	sim.InitializeSupplyChains(w, a.Content, prng)
+	sim.InitializeExecutiveMarket(w, &cal, a.Content, prng)
+	sim.InitializePlayerGuidance(w)
+	if w.Campaign == nil {
+		for i := range a.Content.Scenarios {
+			scenario := &a.Content.Scenarios[i]
+			if scenario.ID == w.ScenarioID {
+				w.Campaign = campaign.New(scenario.ID, scenario.Title, scenario.Difficulty, scenario.StartingDebt, scenario.Objectives)
+				sim.EvaluateCampaign(w, &cal, false)
+				break
+			}
+		}
+	}
+	if w.GovTenders == nil {
+		w.GovTenders = make([]politics.GovTender, 0)
+		sim.SeedInitialGovernmentTenders(w, &cal, prng, a.Content)
+	}
 	if meta != nil {
 		a.CurrentScenario = meta.ScenarioTitle
 	}
@@ -118,5 +139,8 @@ func (a *App) ExecuteCommand(cmd Command) error {
 		a.LastFeedback = fmt.Sprintf("Error: %v", err)
 		return err
 	}
+	// Player actions can satisfy a mandate immediately (IPO, expansion, debt
+	// repayment, acquisition). Refresh snapshots without advancing weekly streaks.
+	sim.EvaluateCampaign(a.World, &a.Calendar, false)
 	return nil
 }

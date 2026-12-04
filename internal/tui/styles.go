@@ -51,20 +51,16 @@ type Styles struct {
 
 // DefaultStyles returns the rich cyber-executive palette.
 func DefaultStyles() Styles {
-	cyan := lipgloss.Color("#00F2FE")
-	brightCyan := lipgloss.Color("#38BDF8")
-	amber := lipgloss.Color("#F59E0B")
-	brightGold := lipgloss.Color("#FCD34D")
-	green := lipgloss.Color("#10B981")
-	brightGreen := lipgloss.Color("#34D399")
-	red := lipgloss.Color("#EF4444")
-	purple := lipgloss.Color("#A855F7")
-	brightPurple := lipgloss.Color("#C084FC")
+	accent := lipgloss.Color("#38BDF8")
+	accentDark := lipgloss.Color("#0284C7")
+	green := lipgloss.Color("#34D399")
+	red := lipgloss.Color("#F87171")
+	gold := lipgloss.Color("#FCD34D")
 	gray := lipgloss.Color("#94A3B8")
 	darkNavy := lipgloss.Color("#0F172A")
 	navyBorder := lipgloss.Color("#334155")
-	bgDark := lipgloss.Color("#0B0F19")
-	textLight := lipgloss.Color("#E2E8F0")
+	bgDark := lipgloss.Color("#0B0F17")
+	textLight := lipgloss.Color("#F8FAFC")
 
 	return Styles{
 		Header: lipgloss.NewStyle().
@@ -74,30 +70,25 @@ func DefaultStyles() Styles {
 
 		HeaderTitle: lipgloss.NewStyle().
 			Bold(true).
-			Foreground(cyan),
+			Foreground(accent),
 
 		HeaderDate: lipgloss.NewStyle().
-			Bold(true).
-			Foreground(brightGold),
+			Foreground(textLight),
 
 		HeaderMetric: lipgloss.NewStyle().
 			Foreground(textLight),
 
 		HeaderGold: lipgloss.NewStyle().
-			Bold(true).
-			Foreground(brightGold),
+			Foreground(gold),
 
 		HeaderGreen: lipgloss.NewStyle().
-			Bold(true).
-			Foreground(brightGreen),
+			Foreground(green),
 
 		HeaderCyan: lipgloss.NewStyle().
-			Bold(true).
-			Foreground(brightCyan),
+			Foreground(accent),
 
 		HeaderPurple: lipgloss.NewStyle().
-			Bold(true).
-			Foreground(brightPurple),
+			Foreground(textLight),
 
 		TabBar: lipgloss.NewStyle().
 			Background(bgDark).
@@ -105,8 +96,8 @@ func DefaultStyles() Styles {
 
 		TabActive: lipgloss.NewStyle().
 			Bold(true).
-			Background(cyan).
-			Foreground(lipgloss.Color("#0B0F19")).
+			Background(accentDark).
+			Foreground(lipgloss.Color("#FFFFFF")).
 			Padding(0, 1),
 
 		TabInactive: lipgloss.NewStyle().
@@ -121,7 +112,7 @@ func DefaultStyles() Styles {
 
 		CardTitle: lipgloss.NewStyle().
 			Bold(true).
-			Foreground(brightCyan),
+			Foreground(accent),
 
 		MetricLabel: lipgloss.NewStyle().
 			Foreground(gray),
@@ -131,8 +122,7 @@ func DefaultStyles() Styles {
 			Foreground(textLight),
 
 		MetricValueAlt: lipgloss.NewStyle().
-			Bold(true).
-			Foreground(amber),
+			Foreground(textLight),
 
 		MetricPositive: lipgloss.NewStyle().
 			Bold(true).
@@ -144,15 +134,14 @@ func DefaultStyles() Styles {
 
 		MetricWarning: lipgloss.NewStyle().
 			Bold(true).
-			Foreground(amber),
+			Foreground(red),
 
 		MetricPurple: lipgloss.NewStyle().
-			Bold(true).
-			Foreground(purple),
+			Foreground(textLight),
 
 		PriorityBox: lipgloss.NewStyle().
 			Border(lipgloss.NormalBorder()).
-			BorderForeground(amber).
+			BorderForeground(navyBorder).
 			Padding(0, 1),
 
 		Footer: lipgloss.NewStyle().
@@ -161,80 +150,79 @@ func DefaultStyles() Styles {
 			Padding(0, 1),
 
 		FooterFeedback: lipgloss.NewStyle().
-			Bold(true).
-			Foreground(brightCyan),
+			Foreground(accent),
 
 		FooterNews: lipgloss.NewStyle().
-			Foreground(brightGold),
+			Foreground(textLight),
 
 		ModalOverlay: lipgloss.NewStyle().
 			Background(bgDark),
 
 		ModalBox: lipgloss.NewStyle().
-			Border(lipgloss.DoubleBorder()).
-			BorderForeground(brightGold).
+			Border(lipgloss.RoundedBorder()).
+			BorderForeground(accentDark).
 			Background(bgDark).
 			Padding(1, 2),
 
 		ButtonActive: lipgloss.NewStyle().
 			Bold(true).
-			Background(brightGold).
-			Foreground(lipgloss.Color("#000000")).
+			Background(accentDark).
+			Foreground(lipgloss.Color("#FFFFFF")).
 			Padding(0, 2),
 
 		ButtonInactive: lipgloss.NewStyle().
-			Background(darkNavy).
+			Background(lipgloss.Color("#1E293B")).
 			Foreground(textLight).
 			Padding(0, 2),
 
 		KeyPill: lipgloss.NewStyle().
 			Bold(true).
-			Background(darkNavy).
-			Foreground(cyan).
+			Background(lipgloss.Color("#1E293B")).
+			Foreground(accent).
 			Padding(0, 1),
 
 		ListSelected: lipgloss.NewStyle().
 			Bold(true).
-			Foreground(cyan),
+			Foreground(accent),
 
 		ListNormal: lipgloss.NewStyle().
 			Foreground(textLight),
 
 		TableHead: lipgloss.NewStyle().
 			Bold(true).
-			Foreground(brightCyan),
+			Foreground(accent),
 
 		TableCell: lipgloss.NewStyle().
 			Foreground(textLight),
 
 		BadgeGreen: lipgloss.NewStyle().
 			Bold(true).
-			Background(green).
-			Foreground(lipgloss.Color("#000000")).
+			Background(lipgloss.Color("#0D3325")).
+			Foreground(lipgloss.Color("#6EE7B7")).
 			Padding(0, 1),
 
 		BadgeCyan: lipgloss.NewStyle().
 			Bold(true).
-			Background(cyan).
-			Foreground(lipgloss.Color("#000000")).
+			Background(lipgloss.Color("#1E293B")).
+			Foreground(accent).
 			Padding(0, 1),
 
 		BadgeAmber: lipgloss.NewStyle().
 			Bold(true).
-			Background(amber).
-			Foreground(lipgloss.Color("#000000")).
+			Background(lipgloss.Color("#3B2910")).
+			Foreground(lipgloss.Color("#FDE68A")).
 			Padding(0, 1),
 
 		BadgePurple: lipgloss.NewStyle().
 			Bold(true).
-			Background(purple).
-			Foreground(lipgloss.Color("#FFFFFF")).
+			Background(lipgloss.Color("#1E293B")).
+			Foreground(textLight).
 			Padding(0, 1),
 
 		BadgeRed: lipgloss.NewStyle().
 			Bold(true).
-			Background(red).
-			Foreground(lipgloss.Color("#FFFFFF")).
+			Background(lipgloss.Color("#3B1717")).
+			Foreground(lipgloss.Color("#FCA5A5")).
 			Padding(0, 1),
 	}
 }

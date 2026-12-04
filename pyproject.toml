@@ -1,0 +1,37 @@
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "hegemon"
+version = "0.2.0"
+description = "HEGEMON — Corporate Dynasty Grand Strategy in Terminal"
+readme = "README.md"
+requires-python = ">=3.12"
+authors = [
+    { name = "Hegemon Team" }
+]
+dependencies = [
+    "textual>=0.80.0",
+    "rich>=13.0.0",
+    "pydantic>=2.5.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0.0",
+]
+
+[project.scripts]
+hegemon = "hegemon.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["hegemon*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+python_files = ["test_*.py"]
+python_classes = ["Test*"]
+python_functions = ["test_*"]

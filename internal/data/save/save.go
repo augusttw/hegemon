@@ -11,7 +11,7 @@ import (
 	"time"
 )
 
-const CurrentSaveVersion = 1
+const CurrentSaveVersion = 4
 
 // SaveMetadata provides basic header information for save slot lists.
 type SaveMetadata struct {
@@ -85,6 +85,7 @@ func SaveGame(filename string, w *domain.World, cal calendar.Date, prng *rng.PRN
 		},
 		Date:     cal,
 		RNGState: prng.State(),
+		RNGInc:   prng.Increment(),
 		World:    w,
 	}
 
@@ -123,7 +124,12 @@ func LoadGame(filename string) (*domain.World, calendar.Date, *rng.PRNG, *SaveMe
 	}
 
 	prng := rng.New(sf.World.Seed)
-	prng.SetState(sf.RNGState, sf.RNGInc)
+	inc := sf.RNGInc
+	if inc == 0 {
+		// Saves written before schema v4 omitted the PCG stream selector.
+		inc = prng.Increment()
+	}
+	prng.SetState(sf.RNGState, inc)
 
 	return sf.World, sf.Date, prng, &sf.Metadata, nil
 }

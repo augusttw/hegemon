@@ -5,9 +5,11 @@ import (
 	"hegemon/internal/calendar"
 	"hegemon/internal/data"
 	"hegemon/internal/domain"
+	"hegemon/internal/domain/campaign"
 	"hegemon/internal/domain/corporation"
 	"hegemon/internal/domain/economy"
 	"hegemon/internal/domain/family"
+	"hegemon/internal/domain/intelligence"
 	"hegemon/internal/domain/international"
 	"hegemon/internal/domain/market"
 	"hegemon/internal/domain/media"
@@ -156,11 +158,50 @@ func GenerateWorld(content *data.ContentBundle, prng *rng.PRNG, scenarioID, cust
 			},
 		}
 
+		pmID := fmt.Sprintf("person_pm_%s", country.Tag)
+		pmName := "Arthur Sterling"
+		if country.Tag == "SRF" {
+			pmName = "Kaelen Vance"
+		} else if country.Tag == "ORY" {
+			pmName = "Tariq Al-Mansoor"
+		} else if country.Tag == "VND" {
+			pmName = "Nikolai Voronin"
+		}
+
+		pm := &person.Person{
+			ID:            pmID,
+			FirstName:     pmName,
+			LastName:      "",
+			Gender:        "Male",
+			BirthYear:     startYear - 52,
+			Age:           52,
+			CountryID:     country.ID,
+			Wealth:        12000000,
+			Salary:        600000,
+			Health:        90,
+			Energy:        88,
+			PublicTrust:   70,
+			Role:          person.RolePrimeMinister,
+			PositionTitle: fmt.Sprintf("Prime Minister of %s", country.Name),
+			IsAlive:       true,
+			Traits:        []person.Trait{person.TraitDiplomatic, person.TraitCharismatic},
+			Attributes: person.AttributeSet{
+				Intelligence: 85, Charisma: 88, Politics: 92, Negotiation: 84, Leadership: 86, Administration: 82, Network: 90, Finance: 75,
+			},
+			Biography: fmt.Sprintf("Head of government of %s directing economic and industrial policy.", country.Name),
+			Goal: person.PersonalGoal{
+				Type:        person.GoalPoliticalPower,
+				Description: "Manter maioria parlamentar e consolidar a soberania econômica nacional.",
+				Urgency:     8,
+			},
+		}
+		w.People[pmID] = pm
+
 		w.Parliaments[country.ID] = &politics.Parliament{
 			CountryID:             country.ID,
 			TotalSeats:            200,
 			Parties:               parties,
-			PrimeMinisterPersonID: "",
+			PrimeMinisterPersonID: pmID,
 			WeeksUntilElection:    prng.IntRange(24, 156),
 			ActiveBills:           content.Laws,
 			PassedLaws:            nil,
@@ -220,6 +261,11 @@ func GenerateWorld(content *data.ContentBundle, prng *rng.PRNG, scenarioID, cust
 				Network:        prng.IntRange(70, 95),
 			},
 			Biography: fmt.Sprintf("Veteran executive commanding %s across international markets.", cDef.Name),
+			Goal: person.PersonalGoal{
+				Type:        person.GoalExpandCorp,
+				Description: fmt.Sprintf("Expandir a participação de mercado e a rentabilidade de %s.", cDef.Name),
+				Urgency:     8,
+			},
 		}
 		w.People[ceoID] = ceo
 
@@ -256,8 +302,8 @@ func GenerateWorld(content *data.ContentBundle, prng *rng.PRNG, scenarioID, cust
 				"Public Float":  int64(float64(totalShares) * 0.30),
 			},
 			Board: []corporation.BoardMember{
-				{PersonID: ceoID, SeatTitle: "Executive Chairman & CEO", SharesOwned: int64(float64(totalShares) * 0.15), Loyalty: 100, Approval: 90},
-				{PersonID: "Institutional Rep", SeatTitle: "Lead Independent Director", SharesOwned: int64(float64(totalShares) * 0.30), Loyalty: 65, Approval: 75},
+				{PersonID: ceoID, SeatTitle: "Executive Chairman & CEO", SharesOwned: int64(float64(totalShares) * 0.15), Loyalty: 100, Approval: 90, Preference: corporation.DirectorPrefGrowth},
+				{PersonID: "Institutional Rep", SeatTitle: "Lead Independent Director", SharesOwned: int64(float64(totalShares) * 0.30), Loyalty: 65, Approval: 75, Preference: corporation.DirectorPrefDividends},
 			},
 			DebtFacilities: []corporation.DebtLine{
 				{
@@ -274,12 +320,20 @@ func GenerateWorld(content *data.ContentBundle, prng *rng.PRNG, scenarioID, cust
 		}
 
 		// Add Divisions
+		strat := corporation.PricingCompetitive
+		if cDef.Personality == "Aggressive" {
+			strat = corporation.PricingPredatory
+		} else if cDef.Personality == "Technocrat" || cDef.Personality == "Visionary" {
+			strat = corporation.PricingPremium
+		}
+
 		for _, secID := range cDef.PrimarySectors {
 			secDiv := corporation.Division{
 				ID:                fmt.Sprintf("div_%s_%s", cDef.Ticker, secID),
 				CorpID:            corpID,
 				Name:              fmt.Sprintf("%s %s Division", cDef.Name, secID),
 				SectorID:          secID,
+				CountryID:         cDef.CountryID,
 				Revenue:           cDef.Revenue / int64(len(cDef.PrimarySectors)),
 				OperatingExpense:  int64(float64(cDef.Revenue/int64(len(cDef.PrimarySectors))) * (1.0 - cDef.ProfitMargin)),
 				ProfitMargin:      cDef.ProfitMargin,
@@ -288,6 +342,7 @@ func GenerateWorld(content *data.ContentBundle, prng *rng.PRNG, scenarioID, cust
 				BrandPower:        float64(prng.IntRange(70, 90)),
 				DistributionReach: float64(prng.IntRange(70, 95)),
 				EmployeeCount:     cDef.Employees / len(cDef.PrimarySectors),
+				PricingStrategy:   strat,
 				Products: []corporation.Product{
 					{
 						ID:            fmt.Sprintf("prod_%s_%s_1", cDef.Ticker, secID),
@@ -304,6 +359,40 @@ func GenerateWorld(content *data.ContentBundle, prng *rng.PRNG, scenarioID, cust
 				},
 			}
 			corp.AddDivision(secDiv)
+		}
+
+		// Add foreign multinational subsidiary for large conglomerates
+		if cDef.Valuation >= 250000000000 && len(cDef.PrimarySectors) > 0 {
+			foreignCountryID := "country_aethelgard"
+			if cDef.CountryID == "country_aethelgard" {
+				foreignCountryID = "country_vandoria"
+			} else if cDef.CountryID == "country_seraphis" {
+				foreignCountryID = "country_aethelgard"
+			} else if cDef.CountryID == "country_kalyx" {
+				foreignCountryID = "country_seraphis"
+			} else if cDef.CountryID == "country_nordmark" {
+				foreignCountryID = "country_vandoria"
+			} else if cDef.CountryID == "country_oryx" {
+				foreignCountryID = "country_kalyx"
+			}
+			secID := cDef.PrimarySectors[0]
+			foreignDiv := corporation.Division{
+				ID:                fmt.Sprintf("div_%s_%s_foreign", cDef.Ticker, secID),
+				CorpID:            corpID,
+				Name:              fmt.Sprintf("%s %s Foreign Sub", cDef.Name, secID),
+				SectorID:          secID,
+				CountryID:         foreignCountryID,
+				Revenue:           cDef.Revenue / 3,
+				OperatingExpense:  int64(float64(cDef.Revenue/3) * (1.0 - cDef.ProfitMargin)),
+				ProfitMargin:      cDef.ProfitMargin,
+				QualityRating:     float64(prng.IntRange(72, 90)),
+				TechAdvantage:     float64(cDef.TechRating),
+				BrandPower:        float64(prng.IntRange(65, 85)),
+				DistributionReach: float64(prng.IntRange(65, 88)),
+				EmployeeCount:     cDef.Employees / 4,
+				PricingStrategy:   strat,
+			}
+			corp.AddDivision(foreignDiv)
 		}
 
 		w.Corporations[corpID] = corp
@@ -346,6 +435,18 @@ func GenerateWorld(content *data.ContentBundle, prng *rng.PRNG, scenarioID, cust
 	if scenario != nil && scenario.StartingCash > 0 {
 		playerCash = scenario.StartingCash
 	}
+	playerRole := person.RoleFounder
+	playerPosition := "Founder & Chief Executive Officer"
+	if scenario != nil {
+		switch scenario.PlayerRole {
+		case "cto":
+			playerRole = person.RoleCTO
+			playerPosition = "Chief Technology Officer & Minority Director"
+		case "ceo":
+			playerRole = person.RoleCEO
+			playerPosition = "Chief Executive Officer & Chair"
+		}
+	}
 
 	player := &person.Person{
 		ID:             playerID,
@@ -361,9 +462,9 @@ func GenerateWorld(content *data.ContentBundle, prng *rng.PRNG, scenarioID, cust
 		Health:         95,
 		Energy:         98,
 		PublicTrust:    60,
-		Role:           person.RoleFounder,
+		Role:           playerRole,
 		EmployerCorpID: "player_corp",
-		PositionTitle:  "Founder & Chief Executive Officer",
+		PositionTitle:  playerPosition,
 		IsAlive:        true,
 		Traits:         []person.Trait{person.TraitVisionary, person.TraitTechnocrat},
 		Attributes: person.AttributeSet{
@@ -428,75 +529,302 @@ func GenerateWorld(content *data.ContentBundle, prng *rng.PRNG, scenarioID, cust
 	if scenario != nil && scenario.StartingDebt > 0 {
 		pDebt = scenario.StartingDebt
 	}
+	weeklyRevenue := int64(150000)
+	profitMargin := 0.26
+	employees := 42
+	techRating := 72
+	brandRating := 55
+	securityRating := 60
+	govAccess := 50
+	unlockedTechIDs := []string(nil)
+	if scenario != nil {
+		if scenario.StartingWeeklyRevenue > 0 {
+			weeklyRevenue = scenario.StartingWeeklyRevenue
+		}
+		if scenario.StartingProfitMargin > 0 {
+			profitMargin = scenario.StartingProfitMargin
+		}
+		if scenario.StartingEmployees > 0 {
+			employees = scenario.StartingEmployees
+		}
+		if scenario.StartingTechRating > 0 {
+			techRating = scenario.StartingTechRating
+		}
+		if scenario.StartingBrandRating > 0 {
+			brandRating = scenario.StartingBrandRating
+		}
+		if scenario.StartingSecurityRating > 0 {
+			securityRating = scenario.StartingSecurityRating
+		}
+		if scenario.StartingGovAccess > 0 {
+			govAccess = scenario.StartingGovAccess
+		}
+		unlockedTechIDs = append(unlockedTechIDs, scenario.StartingUnlockedTechIDs...)
+	}
+	weeklyNetIncome := int64(float64(weeklyRevenue) * profitMargin)
+	weeklyOpEx := weeklyRevenue - weeklyNetIncome
 
 	pTotalShares := int64(10000000)
+	playerOwnershipPct := 70.0
+	if scenario != nil && scenario.StartingOwnershipPct > 0 {
+		playerOwnershipPct = scenario.StartingOwnershipPct
+	}
+	playerShares := int64(float64(pTotalShares) * playerOwnershipPct / 100.0)
+	remainingShares := pTotalShares - playerShares
+	sterlingShares := remainingShares * 2 / 3
+	thorneShares := remainingShares - sterlingShares
+	ceoID := playerID
+	ctoID := ""
+	capTable := map[string]int64{
+		playerID:              playerShares,
+		"person_dir_sterling": sterlingShares,
+		"person_dir_thorne":   thorneShares,
+	}
+	board := []corporation.BoardMember{
+		{
+			PersonID: playerID, SeatTitle: playerPosition, SharesOwned: playerShares,
+			Loyalty: 100, Approval: 100, IsPlayer: true,
+			Preference: corporation.DirectorPrefGrowth, Personality: "Visionary",
+		},
+		{
+			PersonID: "person_dir_sterling", SeatTitle: "Lead Independent Director", SharesOwned: sterlingShares,
+			Loyalty: 75, Approval: 85, Preference: corporation.DirectorPrefDividends,
+			Personality: "Conservative", Demands: "Retorno sustentável e dividendos regulares.",
+		},
+		{
+			PersonID: "person_dir_thorne", SeatTitle: "Scientific & Strategy Director", SharesOwned: thorneShares,
+			Loyalty: 80, Approval: 90, Preference: corporation.DirectorPrefInnovation,
+			Personality: "Technocrat", Demands: "Aporte contínuo em pesquisa de ponta.",
+		},
+	}
+
+	if playerRole == person.RoleCTO {
+		founderID := "person_scenario_founder"
+		founderShares := int64(float64(pTotalShares) * 0.42)
+		outsideShares := pTotalShares - playerShares - founderShares
+		sterlingShares = outsideShares * 2 / 3
+		thorneShares = outsideShares - sterlingShares
+		ceoID = founderID
+		ctoID = playerID
+		capTable = map[string]int64{
+			playerID:              playerShares,
+			founderID:             founderShares,
+			"person_dir_sterling": sterlingShares,
+			"person_dir_thorne":   thorneShares,
+		}
+		board = []corporation.BoardMember{
+			{PersonID: founderID, SeatTitle: "Founder, Chair & CEO", SharesOwned: founderShares, Loyalty: 100, Approval: 72, Preference: corporation.DirectorPrefConservative, Personality: "Entrenched Founder"},
+			{PersonID: playerID, SeatTitle: "Chief Technology Officer & Director", SharesOwned: playerShares, Loyalty: 100, Approval: 100, IsPlayer: true, Preference: corporation.DirectorPrefInnovation, Personality: "Prodigy"},
+			{PersonID: "person_dir_sterling", SeatTitle: "Lead Independent Director", SharesOwned: sterlingShares, Loyalty: 58, Approval: 62, Preference: corporation.DirectorPrefDividends, Personality: "Conservative"},
+			{PersonID: "person_dir_thorne", SeatTitle: "Scientific Director", SharesOwned: thorneShares, Loyalty: 68, Approval: 78, Preference: corporation.DirectorPrefInnovation, Personality: "Technocrat"},
+		}
+		w.People[founderID] = &person.Person{
+			ID: founderID, FirstName: "Adrian", LastName: "Vale", Gender: "Male",
+			BirthYear: startYear - 67, Age: 67, CountryID: selectedCountryID,
+			Wealth: 320000000, Salary: 4500000, Health: 72, Energy: 58, PublicTrust: 71,
+			Role: person.RoleFounder, EmployerCorpID: "player_corp", PositionTitle: "Founder, Chair & Chief Executive Officer",
+			IsAlive: true, Traits: []person.Trait{person.TraitConservative, person.TraitWorkaholic},
+			Attributes: person.AttributeSet{Intelligence: 86, Leadership: 76, Finance: 88, Administration: 84, Technology: 68, Politics: 80, Network: 91},
+			Biography:  "Fundador veterano cujo controle da companhia é contestado por uma nova geração tecnológica.",
+			Goal:       person.PersonalGoal{Type: person.GoalOustRival, TargetID: playerID, TargetName: player.FullName(), Description: "Preservar o controle fundador sobre a companhia.", Urgency: 9},
+		}
+	}
 	pCorp := &corporation.Corporation{
 		ID:                 "player_corp",
 		Name:               pCorpName,
 		Ticker:             "APEX",
 		CountryID:          selectedCountryID,
-		CEO_ID:             playerID,
+		CEO_ID:             ceoID,
+		CTO_ID:             ctoID,
 		Valuation:          pValuation,
 		Cash:               playerCash,
 		TotalDebt:          pDebt,
-		WeeklyRevenue:      150000,
-		WeeklyOpEx:         110000,
-		WeeklyNetIncome:    40000,
-		AnnualRevenue:      7800000,
-		AnnualNetIncome:    2080000,
+		WeeklyRevenue:      weeklyRevenue,
+		WeeklyOpEx:         weeklyOpEx,
+		WeeklyNetIncome:    weeklyNetIncome,
+		AnnualRevenue:      weeklyRevenue * 52,
+		AnnualNetIncome:    weeklyNetIncome * 52,
 		PublicTrust:        62,
-		GovAccess:          50,
-		BrandRating:        55,
-		TechRating:         72,
-		SecurityRating:     60,
-		CounterIntelRating: 65,
+		GovAccess:          govAccess,
+		BrandRating:        brandRating,
+		TechRating:         techRating,
+		SecurityRating:     securityRating,
+		CounterIntelRating: securityRating,
 		IsPubliclyTraded:   false,
 		TotalShares:        pTotalShares,
 		SharePrice:         float64(pValuation) / float64(pTotalShares),
-		CapTable: map[string]int64{
-			playerID: pTotalShares, // 100% initial player control
-		},
-		Board: []corporation.BoardMember{
-			{
-				PersonID:    playerID,
-				SeatTitle:   "Founder, Chairman & CEO",
-				SharesOwned: pTotalShares,
-				Loyalty:     100,
-				Approval:    100,
-				IsPlayer:    true,
-			},
-		},
-		Personality: "PlayerControlled",
-		Description: "Your flagship corporate enterprise.",
+		CapTable:           capTable,
+		Board:              board,
+		UnlockedTechIDs:    unlockedTechIDs,
+		Personality:        "PlayerControlled",
+		Description:        "Your flagship corporate enterprise.",
 	}
 
-	// Add Initial Division for player in chosen sector (AI & Software by default)
+	// Create Director Persons in World
+	w.People["person_dir_sterling"] = &person.Person{
+		ID:             "person_dir_sterling",
+		FirstName:      "Harrison",
+		LastName:       "Sterling",
+		Gender:         "Male",
+		BirthYear:      startYear - 58,
+		Age:            58,
+		CountryID:      selectedCountryID,
+		Wealth:         45000000,
+		Salary:         350000,
+		Health:         88,
+		Energy:         82,
+		PublicTrust:    75,
+		Role:           person.RoleBoardDirector,
+		EmployerCorpID: "player_corp",
+		PositionTitle:  "Conselheiro Independente Sênior",
+		IsAlive:        true,
+		Traits:         []person.Trait{person.TraitConservative, person.TraitDiplomatic},
+		Attributes: person.AttributeSet{
+			Finance: 92, Administration: 85, Negotiation: 80, Network: 88, Leadership: 80, Intelligence: 82, Politics: 78,
+		},
+		Biography: "Investidor institucional e veterano do mercado de capitais que subscreveu a rodada anjo inicial.",
+		Goal: person.PersonalGoal{
+			Type:        person.GoalWealth,
+			Description: "Garantir a solidez patrimonial e dividendos crescentes da empresa.",
+			Urgency:     7,
+		},
+	}
+
+	w.People["person_dir_thorne"] = &person.Person{
+		ID:             "person_dir_thorne",
+		FirstName:      "Cassandra",
+		LastName:       "Thorne",
+		Gender:         "Female",
+		BirthYear:      startYear - 42,
+		Age:            42,
+		CountryID:      selectedCountryID,
+		Wealth:         22000000,
+		Salary:         400000,
+		Health:         95,
+		Energy:         94,
+		PublicTrust:    80,
+		Role:           person.RoleBoardDirector,
+		EmployerCorpID: "player_corp",
+		PositionTitle:  "Conselheira de Estratégia Científica",
+		IsAlive:        true,
+		Traits:         []person.Trait{person.TraitVisionary, person.TraitTechnocrat},
+		Attributes: person.AttributeSet{
+			Technology: 96, Intelligence: 94, Creativity: 90, Leadership: 78, Finance: 75, Network: 82,
+		},
+		Biography: "Cientista laureada e conselheira estratégica orientada à inovação de fronteira.",
+		Goal: person.PersonalGoal{
+			Type:        person.GoalDevelopTech,
+			Description: "Transformar a corporação no laboratório tecnológico mais avançado do planeta.",
+			Urgency:     8,
+		},
+	}
+
+	// Initialize Starting Relationships
+	relSterling := w.RelGraph.GetRelationship(playerID, "person_dir_sterling")
+	relSterling.Trust = 35
+	relSterling.Respect = 45
+	relSterling.Loyalty = 40
+
+	relThorne := w.RelGraph.GetRelationship(playerID, "person_dir_thorne")
+	relThorne.Trust = 45
+	relThorne.Respect = 55
+	relThorne.Loyalty = 50
+	if founder, exists := w.People["person_scenario_founder"]; exists {
+		relFounder := w.RelGraph.GetRelationship(playerID, founder.ID)
+		relFounder.Trust = -15
+		relFounder.Respect = 62
+		relFounder.Loyalty = 5
+		relFounder.Rivalry = 55
+	}
+
+	pmID := fmt.Sprintf("person_pm_%s", w.Countries[selectedCountryID].Tag)
+	relPM := w.RelGraph.GetRelationship(playerID, pmID)
+	relPM.Trust = 20
+	relPM.Respect = 30
+
+	// Initialize Initial Rumors
+	w.Rumors = append(w.Rumors,
+		intelligence.Rumor{
+			ID:             "rumor_start_1",
+			Category:       "Corporativo",
+			Headline:       "Aegis Dynamics prepara consolidação no setor de semicondutores",
+			Details:        "Bancos de investimento estruturam proposta confidencial de aquisição hostil.",
+			ConfidencePct:  48,
+			TrueFact:       true,
+			TargetEntityID: "corp_aegis_dynamics",
+			TargetName:     "Aegis Dynamics",
+			WeekGenerated:  1,
+			ExpiresWeeks:   18,
+			Status:         intelligence.RumorUnverified,
+		},
+		intelligence.Rumor{
+			ID:             "rumor_start_2",
+			Category:       "Político",
+			Headline:       "Ministério da Economia estuda pacote tributário de estímulo a semicondutores e IA",
+			Details:        "Bancada governista costura projeto de lei para desoneração de bens de capital tecnológico.",
+			ConfidencePct:  62,
+			TrueFact:       true,
+			TargetEntityID: pmID,
+			TargetName:     "Gabinete de Governo",
+			WeekGenerated:  1,
+			ExpiresWeeks:   20,
+			Status:         intelligence.RumorUnverified,
+		},
+		intelligence.Rumor{
+			ID:             "rumor_start_3",
+			Category:       "Bancário",
+			Headline:       "Comitê de risco de bancos cogita elevar taxas de juros no próximo semestre",
+			Details:        "Especula-se aumento preventivo de spreads de crédito corporativo diante da inflação.",
+			ConfidencePct:  35,
+			TrueFact:       false,
+			TargetEntityID: "bank_vanguard",
+			TargetName:     "Vanguard Sovereign Bancorp",
+			WeekGenerated:  1,
+			ExpiresWeeks:   14,
+			Status:         intelligence.RumorUnverified,
+		},
+	)
+
+	// Add the scenario's signature operating division.
 	initSector := "ai"
+	if scenario != nil && scenario.StartingSectorID != "" {
+		initSector = scenario.StartingSectorID
+	}
+	divisionLabel := initSector
+	for _, sector := range content.Sectors {
+		if sector.ID == initSector {
+			divisionLabel = sector.Name
+			break
+		}
+	}
+	unitPrice := 1000.0
+	unitCost := unitPrice * (1.0 - profitMargin)
 	pDiv := corporation.Division{
 		ID:                "div_player_core",
 		CorpID:            "player_corp",
-		Name:              fmt.Sprintf("%s Intelligence Labs", pCorpName),
+		Name:              fmt.Sprintf("%s — %s", pCorpName, divisionLabel),
 		SectorID:          initSector,
-		Revenue:           7800000,
-		OperatingExpense:  5720000,
-		ProfitMargin:      0.26,
-		QualityRating:     75.0,
-		TechAdvantage:     75.0,
-		BrandPower:        50.0,
+		CountryID:         selectedCountryID,
+		Revenue:           weeklyRevenue * 52,
+		OperatingExpense:  weeklyOpEx * 52,
+		ProfitMargin:      profitMargin,
+		QualityRating:     float64(techRating) * 0.95,
+		TechAdvantage:     float64(techRating),
+		BrandPower:        float64(brandRating),
 		DistributionReach: 45.0,
-		EmployeeCount:     42,
+		EmployeeCount:     employees,
 		ManagerPersonID:   playerID,
 		Products: []corporation.Product{
 			{
 				ID:            "prod_player_core_1",
 				DivisionID:    "div_player_core",
-				Name:          "Nexus Core Engine",
-				Category:      "ai",
-				Quality:       76.0,
-				UnitCost:      450.0,
-				UnitPrice:     850.0,
-				Innovation:    80.0,
-				Reputation:    65.0,
+				Name:          fmt.Sprintf("Linha Fundadora — %s", divisionLabel),
+				Category:      initSector,
+				Quality:       float64(techRating) * 0.95,
+				UnitCost:      unitCost,
+				UnitPrice:     unitPrice,
+				Innovation:    float64(techRating),
+				Reputation:    float64(brandRating),
 				LifeSpanWeeks: 12,
 			},
 		},
@@ -521,10 +849,19 @@ func GenerateWorld(content *data.ContentBundle, prng *rng.PRNG, scenarioID, cust
 	for _, m := range w.Markets {
 		var competitors []market.CompetitorProfile
 		for _, corp := range w.Corporations {
-			if div := corp.FindDivisionBySector(m.SectorID); div != nil && corp.CountryID == m.CountryID {
+			if div := corp.FindDivisionBySectorAndCountry(m.SectorID, m.CountryID); div != nil {
+				priceLevel := 1.0
+				switch div.PricingStrategy {
+				case corporation.PricingPredatory:
+					priceLevel = 0.75
+				case corporation.PricingPremium:
+					priceLevel = 1.30
+				default:
+					priceLevel = 1.00
+				}
 				competitors = append(competitors, market.CompetitorProfile{
 					CorpID:            corp.ID,
-					PriceLevel:        1.0,
+					PriceLevel:        priceLevel,
 					QualityRating:     div.QualityRating,
 					TechAdvantage:     div.TechAdvantage,
 					BrandPower:        div.BrandPower,
@@ -542,6 +879,17 @@ func GenerateWorld(content *data.ContentBundle, prng *rng.PRNG, scenarioID, cust
 		fmt.Sprintf("%s fundou a corporação %s em %s.", player.FullName(), pCorp.Name, selectedCountryID), "Corp")
 	w.Archive.AddNews(cal.String(), "Economia", fmt.Sprintf("Nova Empresa %s é Fundada em %s", pCorp.Name, selectedCountryID),
 		"Analistas de mercado antecipam acirrada disputa competitiva no setor de alta tecnologia.", "Gazeta Financeira Global")
+	SeedInitialGovernmentTenders(w, &cal, prng, content)
 
+	if scenario != nil {
+		w.Campaign = campaign.New(scenario.ID, scenario.Title, scenario.Difficulty, pDebt, scenario.Objectives)
+		EvaluateCampaign(w, &cal, false)
+	}
+
+	InitializeCapitalMarkets(w, &cal, prng)
+	InitializeMediaLandscape(w, prng)
+	InitializeSupplyChains(w, content, prng)
+	InitializeExecutiveMarket(w, &cal, content, prng)
+	InitializePlayerGuidance(w)
 	return w, cal, nil
 }

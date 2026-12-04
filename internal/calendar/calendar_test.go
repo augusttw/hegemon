@@ -23,9 +23,9 @@ func TestCalendar_Advance(t *testing.T) {
 		t.Fatalf("unexpected quarter or year end at month 2")
 	}
 
-	// Advance until Year end (48 weeks total in year)
+	// Advance until year end (52 weeks in a 4-4-5 fiscal calendar).
 	var monthEnds, quarterEnds, yearEnds int
-	for i := 0; i < 44; i++ {
+	for i := 0; i < 48; i++ {
 		m, q, y := cal.Advance()
 		if m {
 			monthEnds++
@@ -43,5 +43,11 @@ func TestCalendar_Advance(t *testing.T) {
 	}
 	if cal.Year != 2031 {
 		t.Fatalf("expected year 2031, got %d", cal.Year)
+	}
+	if cal.TotalWeeks != 52 || cal.WeekOfYear != 1 {
+		t.Fatalf("expected exact 52-week rollover, got total=%d weekOfYear=%d", cal.TotalWeeks, cal.WeekOfYear)
+	}
+	if monthEnds != 11 || quarterEnds != 4 {
+		t.Fatalf("unexpected cadence after January: monthEnds=%d quarterEnds=%d", monthEnds, quarterEnds)
 	}
 }

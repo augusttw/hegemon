@@ -104,6 +104,12 @@ func (p *PRNG) State() uint64 {
 	return p.state
 }
 
+// Increment returns the serialized PCG stream selector. State alone is not a
+// complete snapshot: restoring it with a different increment forks the world.
+func (p *PRNG) Increment() uint64 {
+	return p.inc
+}
+
 // SetState restores state.
 func (p *PRNG) SetState(state, inc uint64) {
 	p.state = state

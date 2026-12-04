@@ -3,9 +3,8 @@ package views
 import (
 	"fmt"
 	"hegemon/internal/domain"
+	"sort"
 	"strings"
-
-	"charm.land/lipgloss/v2"
 )
 
 // RenderDivisions renders operational business divisions and products.
@@ -16,28 +15,20 @@ func RenderDivisions(w *domain.World, selectedIndex int, width int) string {
 		return "Nenhuma corporação ativa do jogador."
 	}
 
-	titleStyle := lipgloss.NewStyle().Bold(true).Foreground(lipgloss.Color("#00F2FE"))
-	cyanStyle := lipgloss.NewStyle().Bold(true).Foreground(lipgloss.Color("#38BDF8"))
-	greenStyle := lipgloss.NewStyle().Bold(true).Foreground(lipgloss.Color("#34D399"))
-	goldStyle := lipgloss.NewStyle().Bold(true).Foreground(lipgloss.Color("#FCD34D"))
-	purpleStyle := lipgloss.NewStyle().Bold(true).Foreground(lipgloss.Color("#C084FC"))
-	grayStyle := lipgloss.NewStyle().Foreground(lipgloss.Color("#94A3B8"))
-	pillStyle := lipgloss.NewStyle().Bold(true).Background(lipgloss.Color("#1E293B")).Foreground(lipgloss.Color("#38BDF8")).Padding(0, 1)
-
-	b.WriteString("╭─ " + titleStyle.Render("FILIAIS OPERACIONAIS, PLANTAS GLOBAIS & PRODUTOS") + " ──────────────────────────────╮\n")
-	b.WriteString(fmt.Sprintf("│  TOTAL DE FILIAIS: %-2d  FORÇA DE TRABALHO: %-8s  FOLHA DE PAGAMENTO/MÊS: %-16s │\n",
-		len(corp.Divisions), fmt.Sprintf("%d func.", corp.CalculateTotalEmployees()), goldStyle.Render(FormatMoney(int64(corp.CalculateTotalEmployees()*4000)))))
+	b.WriteString("╭─ " + StyleTitle.Render("🏭 FILIAIS OPERACIONAIS, PLANTAS GLOBAIS & PRODUTOS") + " ─────────────────────────╮\n")
+	b.WriteString(fmt.Sprintf("│  TOTAL DE FILIAIS: %-2d  FORÇA DE TRABALHO: %-8s  FOLHA SALARIAL/MÊS: %-18s │\n",
+		len(corp.Divisions), fmt.Sprintf("%d func.", corp.CalculateTotalEmployees()), StyleGold.Render(FormatMoney(int64(corp.CalculateTotalEmployees()*4000)))))
 	b.WriteString("├────────────────────────────────────────────────────────────────────────────────────────────┤\n")
 
 	if len(corp.Divisions) == 0 {
-		b.WriteString("│  Nenhuma filial operacional ativa. Pressione [I] para fundar uma filial internacional.    │\n")
+		b.WriteString("│      Nenhuma filial operacional ativa. Pressione [I] para inaugurar sua primeira fábrica.   │\n")
 	} else {
 		for i, div := range corp.Divisions {
 			prefix := "  "
-			nameRender := cyanStyle.Render(div.Name)
+			nameRender := StyleText.Render(div.Name)
 			if i == selectedIndex {
 				prefix = "► "
-				nameRender = goldStyle.Render(div.Name) + " " + pillStyle.Render("SELECIONADA")
+				nameRender = StyleCyan.Render(div.Name) + " " + RenderBadge("SELECIONADA", "dark")
 			}
 
 			countryName := div.CountryID
@@ -45,30 +36,50 @@ func RenderDivisions(w *domain.World, selectedIndex int, width int) string {
 				countryName = fmt.Sprintf("%s (%s)", c.Name, c.Tag)
 			}
 
-			stratRender := string(div.PricingStrategy)
-			if stratRender == "" {
-				stratRender = "Competitivo (Equilibrado)"
+			stratBadge := RenderBadge("Competitivo", "dark")
+			if strings.Contains(string(div.PricingStrategy), "Predatório") || strings.Contains(string(div.PricingStrategy), "Agressivo") {
+				stratBadge = RenderBadge("Predatório (-25%)", "red")
+			} else if strings.Contains(string(div.PricingStrategy), "Premium") {
+				stratBadge = RenderBadge("Premium (+30%)", "gold")
 			}
 
 			b.WriteString(fmt.Sprintf("│ %s[%d] %-34s  País: %-18s  Setor: %-12s │\n",
-				prefix, i+1, nameRender, purpleStyle.Render(countryName), grayStyle.Render(div.SectorID)))
+				prefix, i+1, nameRender, StyleText.Render(countryName), StyleSlate.Render(div.SectorID)))
 
-			qBar := RenderProgressBar(div.QualityRating, 100, 6, "#10B981", "#334155")
-			tBar := RenderProgressBar(div.TechAdvantage, 100, 6, "#38BDF8", "#334155")
-			bBar := RenderProgressBar(div.BrandPower, 100, 6, "#F59E0B", "#334155")
-			rBar := RenderProgressBar(div.DistributionReach, 100, 6, "#A855F7", "#334155")
+			qGauge := RenderSmoothGauge(div.QualityRating, 100, 5, "#38BDF8")
+			tGauge := RenderSmoothGauge(div.TechAdvantage, 100, 5, "#38BDF8")
+			bGauge := RenderSmoothGauge(div.BrandPower, 100, 5, "#38BDF8")
+			rGauge := RenderSmoothGauge(div.DistributionReach, 100, 5, "#38BDF8")
 
 			b.WriteString(fmt.Sprintf("│     Qualidade: %s  Tech: %s  Marca: %s  Alcance: %s │\n",
-				qBar, tBar, bBar, rBar))
-			b.WriteString(fmt.Sprintf("│     Margem: %-8s  Preço: %-26s  Receita Semanal: %-14s │\n",
-				greenStyle.Render(fmt.Sprintf("%.1f%%", div.ProfitMargin*100)),
-				goldStyle.Render(stratRender),
-				greenStyle.Render(FormatMoney(div.Revenue))))
+				qGauge, tGauge, bGauge, rGauge))
+			b.WriteString(fmt.Sprintf("│     Margem: %-8s  Preço: %-22s  Receita Semanal: %-14s │\n",
+				StyleGreen.Render(fmt.Sprintf("%.1f%%", div.ProfitMargin*100)),
+				stratBadge,
+				StyleGreen.Render(FormatMoney(div.Revenue))))
+			if len(div.InputRequirements) > 0 {
+				inputs := make([]string, 0, len(div.InputRequirements))
+				for input := range div.InputRequirements {
+					inputs = append(inputs, input)
+				}
+				sort.Strings(inputs)
+				inventory := make([]string, 0, len(inputs))
+				for _, input := range inputs {
+					weeks := div.InputInventory[input] / div.InputRequirements[input]
+					inventory = append(inventory, fmt.Sprintf("%s %.1f sem", input, weeks))
+				}
+				utilStyle := StyleGreen
+				if div.CapacityUtilization < 80 {
+					utilStyle = StyleRed
+				}
+				b.WriteString(fmt.Sprintf("│     Produção: %-8s  Estoques: %-58s │\n",
+					utilStyle.Render(fmt.Sprintf("%.0f%%", div.CapacityUtilization)), StyleSlate.Render(strings.Join(inventory, " • "))))
+			}
 
 			if len(div.Products) > 0 {
 				b.WriteString("│     Linha de Produtos: ")
 				for _, prod := range div.Products {
-					b.WriteString(fmt.Sprintf("[%s: $%.0f (Custo $%.0f)] ", cyanStyle.Render(prod.Name), prod.UnitPrice, prod.UnitCost))
+					b.WriteString(fmt.Sprintf("[%s: $%.0f (Custo $%.0f)] ", StyleCyan.Render(prod.Name), prod.UnitPrice, prod.UnitCost))
 				}
 				b.WriteString("\n")
 			}
@@ -78,13 +89,11 @@ func RenderDivisions(w *domain.World, selectedIndex int, width int) string {
 
 	b.WriteString("├────────────────────────────────────────────────────────────────────────────────────────────┤\n")
 	b.WriteString("│  AÇÕES ESTRATÉGICAS DE EXPANSÃO & GESTÃO DA FILIAL:                                       │\n")
-	b.WriteString(fmt.Sprintf("│  %s  %s  %s  %s  %s  %s │\n",
-		pillStyle.Render("[I] Nova Filial Internacional"),
-		pillStyle.Render("[P] Estratégia de Preço"),
-		pillStyle.Render("[Q] Qualidade ($10M)"),
-		pillStyle.Render("[T] Tech ($10M)"),
-		pillStyle.Render("[M] Marca ($10M)"),
-		pillStyle.Render("[E] Distribuição ($10M)")))
+	b.WriteString(fmt.Sprintf("│  %s  %s  %s  %s │\n",
+		StylePillActive.Render("[C / Enter] Estúdio de Capex"),
+		StylePillDark.Render("[P] Estratégia de Preço"),
+		StylePillDark.Render("[I] Nova Filial Internacional"),
+		StylePillDark.Render("[S] Diversificar Fornecedor")))
 	b.WriteString("╰────────────────────────────────────────────────────────────────────────────────────────────╯\n")
 
 	return b.String()

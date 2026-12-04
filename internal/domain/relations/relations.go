@@ -42,6 +42,17 @@ func (r *Relationship) Clamp() {
 	clampRange(&r.ProfessionalDependency, 0, 100)
 }
 
+// RecordInteraction applies the consequences of a memorable interaction between two people.
+func (r *Relationship) RecordInteraction(year int, deltaTrust, deltaFriendship, deltaRespect, deltaLoyalty, deltaRivalry int) {
+	r.Trust += deltaTrust
+	r.Friendship += deltaFriendship
+	r.Respect += deltaRespect
+	r.Loyalty += deltaLoyalty
+	r.Rivalry += deltaRivalry
+	r.LastInteractionYear = year
+	r.Clamp()
+}
+
 // Graph tracks all relationships and calculates influence pathways.
 type Graph struct {
 	Edges map[string]*Relationship `json:"edges"`

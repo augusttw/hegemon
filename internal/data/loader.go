@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"hegemon/content"
+	"hegemon/internal/domain/campaign"
 	"hegemon/internal/domain/events"
 	"hegemon/internal/domain/international"
 	"hegemon/internal/domain/market"
@@ -13,17 +14,28 @@ import (
 
 // ScenarioDefinition defines a preset game scenario.
 type ScenarioDefinition struct {
-	ID                   string   `json:"id"`
-	Title                string   `json:"title"`
-	Year                 int      `json:"year"`
-	Difficulty           string   `json:"difficulty"`
-	Description          string   `json:"description"`
-	CharacterAge         int      `json:"character_age"`
-	StartingCash         int64    `json:"starting_cash"`
-	CorpName             string   `json:"corp_name"`
-	StartingDebt         int64    `json:"starting_debt"`
-	InitialCorpValuation int64    `json:"initial_corp_valuation"`
-	Objectives           []string `json:"objectives"`
+	ID                      string               `json:"id"`
+	Title                   string               `json:"title"`
+	Year                    int                  `json:"year"`
+	Difficulty              string               `json:"difficulty"`
+	Description             string               `json:"description"`
+	CharacterAge            int                  `json:"character_age"`
+	StartingCash            int64                `json:"starting_cash"`
+	CorpName                string               `json:"corp_name"`
+	StartingDebt            int64                `json:"starting_debt"`
+	InitialCorpValuation    int64                `json:"initial_corp_valuation"`
+	StartingOwnershipPct    float64              `json:"starting_ownership_pct,omitempty"`
+	StartingSectorID        string               `json:"starting_sector_id,omitempty"`
+	PlayerRole              string               `json:"player_role,omitempty"`
+	StartingWeeklyRevenue   int64                `json:"starting_weekly_revenue,omitempty"`
+	StartingProfitMargin    float64              `json:"starting_profit_margin,omitempty"`
+	StartingEmployees       int                  `json:"starting_employees,omitempty"`
+	StartingTechRating      int                  `json:"starting_tech_rating,omitempty"`
+	StartingBrandRating     int                  `json:"starting_brand_rating,omitempty"`
+	StartingSecurityRating  int                  `json:"starting_security_rating,omitempty"`
+	StartingGovAccess       int                  `json:"starting_gov_access,omitempty"`
+	StartingUnlockedTechIDs []string             `json:"starting_unlocked_tech_ids,omitempty"`
+	Objectives              []campaign.Objective `json:"objectives"`
 }
 
 // StartingCorpDef defines initial competitor megacorporations.

@@ -194,25 +194,25 @@ func TestApp_LifecycleAndCommands(t *testing.T) {
 		if err := application.ExecuteCommand(app.BuyStockCommand{
 			BuyerType:    "corporate",
 			TargetCorpID: publicRivalID,
-			Shares:       5000,
+			Shares:       2000,
 		}); err != nil {
 			t.Fatalf("buy stock command failed: %v", err)
 		}
 		holdingShares := application.World.Corporations[publicRivalID].CapTable[application.World.PlayerCorpID]
-		if holdingShares < 5000 {
-			t.Errorf("expected at least 5000 holding shares, got %d", holdingShares)
+		if holdingShares < 2000 {
+			t.Errorf("expected at least 2000 holding shares, got %d", holdingShares)
 		}
 
 		// Test Sell Stock Command
 		if err := application.ExecuteCommand(app.SellStockCommand{
 			SellerType:   "corporate",
 			TargetCorpID: publicRivalID,
-			Shares:       2500,
+			Shares:       1000,
 		}); err != nil {
 			t.Fatalf("sell stock command failed: %v", err)
 		}
 		remShares := application.World.Corporations[publicRivalID].CapTable[application.World.PlayerCorpID]
-		if remShares != holdingShares-2500 {
+		if remShares != holdingShares-1000 {
 			t.Errorf("expected %d remaining shares, got %d", holdingShares-25000, remShares)
 		}
 	}

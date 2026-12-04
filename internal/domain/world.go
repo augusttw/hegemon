@@ -229,10 +229,10 @@ func (w World) Summary() string {
 	cVal := int64(0)
 	if corp != nil {
 		cName = corp.Name
-		cVal = corp.Valuation / 1000000000
+		cVal = corp.Valuation
 	}
-	return fmt.Sprintf("Player: %s (Age %d) | Corp: %s ($%dB) | World Corps: %d | People: %d",
-		pName, pAge, cName, cVal, len(w.Corporations), len(w.People))
+	return fmt.Sprintf("Player: %s (Age %d) | Corp: %s (%s) | World Corps: %d | People: %d",
+		pName, pAge, cName, shortMoney(cVal), len(w.Corporations), len(w.People))
 }
 
 // GetHoldingsForEntity returns all corporate equity stakes held by a given entity ID.
@@ -304,5 +304,24 @@ func (w *World) AddStrategicAlert(severity, message string, week int) {
 
 	if len(w.StrategicAlerts) > 40 {
 		w.StrategicAlerts = w.StrategicAlerts[:40]
+	}
+}
+
+// shortMoney is a compact money formatter for diagnostics and summaries.
+func shortMoney(v int64) string {
+	sign := ""
+	if v < 0 {
+		sign = "-"
+		v = -v
+	}
+	switch {
+	case v >= 1_000_000_000_000:
+		return fmt.Sprintf("%s$%.2fT", sign, float64(v)/1_000_000_000_000)
+	case v >= 1_000_000_000:
+		return fmt.Sprintf("%s$%.2fB", sign, float64(v)/1_000_000_000)
+	case v >= 1_000_000:
+		return fmt.Sprintf("%s$%.2fM", sign, float64(v)/1_000_000)
+	default:
+		return fmt.Sprintf("%s$%d", sign, v)
 	}
 }

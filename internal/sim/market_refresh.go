@@ -1,6 +1,8 @@
 package sim
 
 import (
+	"sort"
+
 	"hegemon/internal/domain"
 	"hegemon/internal/domain/corporation"
 	"hegemon/internal/domain/market"
@@ -15,7 +17,13 @@ func RefreshMarketShares(w *domain.World) {
 			continue
 		}
 		competitors := make([]market.CompetitorProfile, 0)
-		for _, corp := range w.Corporations {
+		corpIDs := make([]string, 0, len(w.Corporations))
+		for id := range w.Corporations {
+			corpIDs = append(corpIDs, id)
+		}
+		sort.Strings(corpIDs)
+		for _, id := range corpIDs {
+			corp := w.Corporations[id]
 			if corp == nil || corp.IsBankrupt {
 				continue
 			}

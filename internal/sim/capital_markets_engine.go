@@ -79,7 +79,11 @@ func InitializeCapitalMarkets(w *domain.World, cal *calendar.Date, prng *rng.PRN
 			corp.MarketSentiment = prng.Float64Range(45, 55)
 		}
 		if corp.ExpectedQuarterlyIncome == 0 {
-			corp.ExpectedQuarterlyIncome = corp.AnnualNetIncome / 4
+			if corp.TrailingAnnualNet != 0 {
+				corp.ExpectedQuarterlyIncome = corp.TrailingAnnualNet / 4
+			} else {
+				corp.ExpectedQuarterlyIncome = corp.AnnualNetIncome / 4
+			}
 		}
 		if corp.IsPubliclyTraded && len(corp.PriceHistory) == 0 {
 			fundamentalPrice := corp.SharePrice
@@ -303,7 +307,11 @@ func institutionalScore(fund *corporation.InstitutionalFund, corp *corporation.C
 		fairPrice = float64(corp.FundamentalValue) / float64(corp.TotalShares)
 	}
 	discount := (fairPrice - corp.SharePrice) / math.Max(corp.SharePrice, 0.01)
-	profitability := float64(corp.AnnualNetIncome) / math.Max(float64(corp.FundamentalValue), 1)
+	trailingNet := corp.TrailingAnnualNet
+	if trailingNet == 0 {
+		trailingNet = corp.AnnualNetIncome
+	}
+	profitability := float64(trailingNet) / math.Max(float64(corp.FundamentalValue), 1)
 	debt := float64(corp.TotalDebt) / math.Max(float64(corp.FundamentalValue), 1)
 	switch fund.Strategy {
 	case corporation.FundGrowth:

@@ -28,10 +28,15 @@ Written from scratch in **Go**, powered by **Bubble Tea v2** and **Lip Gloss v2*
 cd hegemon
 
 # Run the interactive game
-go run ./cmd/game
+make run
+# or: go run ./cmd/game
+
+# Build a standalone binary
+make build
 
 # Run headless 100-year simulation benchmark
-go run ./cmd/game --headless --years 100 --seed 98765
+make benchmark
+# or: go run ./cmd/game --headless --years 100 --seed 98765
 ```
 
 ### Run Tests

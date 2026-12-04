@@ -1367,6 +1367,19 @@ func (m *Model) advanceTime(weeks int) {
 	}
 	m.FeedbackMessage = strings.Join(parts, " · ")
 	m.syncLatestNews()
+	if m.App.World.PendingSituation != nil {
+		m.State = StateModalSituation
+		m.SelectedSituationOpt = 0
+	} else if m.App.World.PendingEvent != nil {
+		m.State = StateModalEvent
+		m.SelectedChoice = 0
+	} else if m.App.World.PendingMeeting != nil {
+		m.State = StateModalMeeting
+		m.SelectedMeetingTopic = 0
+		m.SelectedMeetingTopicIDs = nil
+	} else if m.App.World.PendingBoardVote != nil {
+		m.State = StateModalBoardVote
+	}
 }
 
 func (m *Model) handleTabAction(key string) {
@@ -1529,7 +1542,7 @@ func (m *Model) handleTabAction(key string) {
 
 	case views.TabDivisions:
 		switch key {
-		case "i", "I", "n":
+		case "i", "I":
 			m.State = StateModalInternational
 		case "up", "k":
 			if m.SelectedDivision > 0 {

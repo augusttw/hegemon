@@ -103,6 +103,14 @@ func RenderDashboard(w *domain.World, cal calendar.Date, width int) string {
 		fmt.Sprintf("%s  %s  %s %d", StyleFaint.Render("Casa"), StyleText.Render(famName), StyleFaint.Render("prestígio"), famPrestige),
 		fmt.Sprintf("%s %s  %s %s", StyleFaint.Render("Fundo fiduciário"), FormatMoney(famTrust), StyleFaint.Render("gerações"), fmt.Sprintf("%d", famGens)),
 	)
+	if w.Tutorial.Enabled && !w.Tutorial.Completed {
+		title, lesson := tutorialLesson(w.Tutorial.Step)
+		commandBody = append(commandBody, "", StyleGold.Bold(true).Render("GUIA · "+title))
+		for _, line := range Wrap(lesson, leftWidth-8) {
+			commandBody = append(commandBody, StyleMuted.Render(line))
+		}
+		commandBody = append(commandBody, StyleKey.Render("Y")+StyleMuted.Render("  próximo passo do guia"))
+	}
 	left := Panel("COMANDO EXECUTIVO  ·  "+monthTitle, leftWidth, commandBody...)
 
 	// Operations
@@ -285,6 +293,25 @@ func formatCampaignRequirement(requirement campaign.Requirement) string {
 	default:
 		return fmt.Sprintf("%.0f / %.0f", requirement.Current, requirement.Target)
 	}
+}
+
+func tutorialLesson(step int) (string, string) {
+	lessons := [][2]string{
+		{"Leia o pulso antes de agir", "O painel reúne caixa, dívida, mandato e crises. Avance uma semana somente após revisar os alertas."},
+		{"Construa um motor de caixa", "Abra Divisões, invista em capacidade, qualidade e distribuição. Fornecedores limitam a produção real."},
+		{"Proteja o controle", "Em Corporação, acompanhe cap table, dívida e conselho. Capital barato pode custar a companhia."},
+		{"Use a bolsa com tese", "Mercados têm fundamentos, volatilidade, ordens limitadas e short. Informação privilegiada cria risco regulatório."},
+		{"Transforme informação em vantagem", "Inteligência reduz incerteza; mídia e política mudam agenda, fiscalização e contratos."},
+		{"Planeje além do fundador", "Dinastia consolida ações em holding, organiza herdeiros, ramos familiares e sucessão tributária."},
+		{"Busque hegemonia sistêmica", "Aquisições, executivos e P&D funcionam juntos. Crescimento sem caixa, integração ou legitimidade cobra seu preço."},
+	}
+	if step < 0 {
+		step = 0
+	}
+	if step >= len(lessons) {
+		step = len(lessons) - 1
+	}
+	return lessons[step][0], lessons[step][1]
 }
 
 func truncateText(value string, maxRunes int) string {

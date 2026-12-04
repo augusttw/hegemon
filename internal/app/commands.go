@@ -195,7 +195,7 @@ func (c StartAcquisitionCommand) Execute(app *App) error {
 		culture += 14
 	}
 	id := fmt.Sprintf("merger_%d_%d", app.Calendar.TotalWeeks, len(app.World.MergerDeals)+1)
-	app.World.MergerDeals[id] = &corporation.MergerDeal{ID: id, AcquirerCorpID: acquirer.ID, TargetCorpID: target.ID, OfferValue: offer, OfferPremiumPct: premium, Stage: corporation.MergerDueDiligence, StageWeeksRemaining: 8, AntitrustRisk: minCommandInt(95, 20+overlap*22), CultureCompatibility: minCommandInt(100, culture), TargetSynergyAnnual: int64(float64(target.AnnualRevenue) * 0.05), CreatedWeek: app.Calendar.TotalWeeks}
+	app.World.MergerDeals[id] = &corporation.MergerDeal{ID: id, AcquirerCorpID: acquirer.ID, TargetCorpID: target.ID, OfferValue: offer, OfferPremiumPct: premium, Stage: corporation.MergerDueDiligence, StageWeeksRemaining: 8, AntitrustRisk: minCommandInt(95, 20+overlap*22), CultureCompatibility: minCommandInt(100, culture), TargetSynergyAnnual: int64(float64(target.TrailingAnnualRevenue) * 0.05), CreatedWeek: app.Calendar.TotalWeeks}
 	app.World.Archive.AddNews(app.Calendar.String(), "M&A", fmt.Sprintf("%s Confirma Negociações para Adquirir %s", acquirer.Name, target.Name), "Assessores iniciaram auditoria de contratos, passivos, tecnologia e cadeia de suprimentos.", "DealBook")
 	return nil
 }

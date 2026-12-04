@@ -285,8 +285,8 @@ func GenerateWorld(content *data.ContentBundle, prng *rng.PRNG, scenarioID, cust
 			WeeklyRevenue:         cDef.Revenue / 52,
 			WeeklyOpEx:            int64(float64(cDef.Revenue/52) * (1.0 - cDef.ProfitMargin)),
 			WeeklyNetIncome:       int64(float64(cDef.Revenue/52) * cDef.ProfitMargin),
-			AnnualRevenue:         cDef.Revenue,
-			AnnualNetIncome:       int64(float64(cDef.Revenue) * cDef.ProfitMargin),
+			AnnualRevenue:         0,
+			AnnualNetIncome:       0,
 			TrailingAnnualRevenue: cDef.Revenue,
 			TrailingAnnualNet:     int64(float64(cDef.Revenue) * cDef.ProfitMargin),
 			PublicTrust:           cDef.PublicTrust,
@@ -657,8 +657,8 @@ func GenerateWorld(content *data.ContentBundle, prng *rng.PRNG, scenarioID, cust
 		WeeklyRevenue:         weeklyRevenue,
 		WeeklyOpEx:            weeklyOpEx,
 		WeeklyNetIncome:       weeklyNetIncome,
-		AnnualRevenue:         weeklyRevenue * 52,
-		AnnualNetIncome:       weeklyNetIncome * 52,
+		AnnualRevenue:         0,
+		AnnualNetIncome:       0,
 		TrailingAnnualRevenue: weeklyRevenue * 52,
 		TrailingAnnualNet:     weeklyNetIncome * 52,
 		PublicTrust:           62,
@@ -865,35 +865,7 @@ func GenerateWorld(content *data.ContentBundle, prng *rng.PRNG, scenarioID, cust
 	w.PlayerCorpID = "player_corp"
 
 	// Recalculate all market shares across the world
-	for _, m := range w.Markets {
-		var competitors []market.CompetitorProfile
-		for _, corp := range w.Corporations {
-			if div := corp.FindDivisionBySectorAndCountry(m.SectorID, m.CountryID); div != nil {
-				priceLevel := 1.0
-				switch div.PricingStrategy {
-				case corporation.PricingPredatory:
-					priceLevel = 0.75
-				case corporation.PricingPremium:
-					priceLevel = 1.30
-				default:
-					priceLevel = 1.00
-				}
-				competitors = append(competitors, market.CompetitorProfile{
-					CorpID:            corp.ID,
-					Scale:             divisionMarketScale(div),
-					PriceLevel:        priceLevel,
-					QualityRating:     div.QualityRating,
-					TechAdvantage:     div.TechAdvantage,
-					BrandPower:        div.BrandPower,
-					DistributionReach: div.DistributionReach,
-				})
-			}
-		}
-		if len(competitors) > 0 {
-			m.RecalculateMarketShares(competitors)
-		}
-	}
-
+	RefreshMarketShares(w)
 	// Initialize Archive
 	countryName := selectedCountryID
 	if country, ok := w.Countries[selectedCountryID]; ok {

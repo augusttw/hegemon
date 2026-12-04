@@ -118,11 +118,19 @@ func (m *Market) RecalculateMarketShares(competitors []CompetitorProfile) {
 			newShares[c.CorpID] = share
 			assignedSum += share
 		}
-		// Adjust any rounding residue into top share
+		// Adjust any rounding residue into the largest share. Ties are broken
+		// by CorpID so the result is independent of map iteration order.
 		if len(competitors) > 0 {
 			diff := 100.0 - assignedSum
-			firstID := competitors[0].CorpID
-			newShares[firstID] = math.Round((newShares[firstID]+diff)*100) / 100
+			targetID := ""
+			best := -1.0
+			for id, share := range newShares {
+				if share > best || (share == best && (targetID == "" || id < targetID)) {
+					best = share
+					targetID = id
+				}
+			}
+			newShares[targetID] = math.Round((newShares[targetID]+diff)*100) / 100
 		}
 	}
 

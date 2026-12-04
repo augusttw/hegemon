@@ -251,6 +251,11 @@ func RenderCorporation(w *domain.World, selectedDebtIdx int, width int) string {
 			fmt.Sprintf("    %s %s  %s %s  %s %s", StyleFaint.Render("aprovação"), MiniGauge(float64(m.Approval), 6), StyleFaint.Render("lealdade"), MiniGauge(float64(m.Loyalty), 6), StyleFaint.Render("perfil"), StyleText.Render(pref)),
 		)
 	}
+	if player != nil && corp.CEO_ID != player.ID {
+		boardBody = append(boardBody, "", StyleKey.Render("K")+StyleMuted.Render("  articular moção de destituição do CEO (proxy fight, custa $5M)"))
+	} else if player != nil {
+		boardBody = append(boardBody, "", StyleGreen.Render("Você é o CEO desta corporação."))
+	}
 	b.WriteString("\n" + strings.Join(Panel("CONSELHO DE ADMINISTRAÇÃO", width, boardBody...), "\n"))
 
 	return b.String()

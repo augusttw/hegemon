@@ -61,6 +61,9 @@ type SituationOptionEffects struct {
 	TriggerSituationType string  `json:"trigger_situation_type,omitempty"`
 	TriggerMemoryType    string  `json:"trigger_memory_type,omitempty"`
 	AcquireDivisionID    string  `json:"acquire_division_id,omitempty"`
+	StartupName          string  `json:"startup_name,omitempty"`
+	StartupSector        string  `json:"startup_sector,omitempty"`
+	StartupCapacity      int64   `json:"startup_capacity,omitempty"`
 	HirePersonID         string  `json:"hire_person_id,omitempty"`
 	FirePersonID         string  `json:"fire_person_id,omitempty"`
 	TargetCorpID         string  `json:"target_corp_id,omitempty"`

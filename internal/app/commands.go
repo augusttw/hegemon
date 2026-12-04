@@ -1330,6 +1330,9 @@ func (c ResolveSituationOptionCommand) Execute(app *App) error {
 			}
 		}
 	}
+	if eff.StartupName != "" {
+		incorporateStartup(app, eff.StartupName, eff.StartupSector, eff.StartupCapacity)
+	}
 	if eff.CounterIntelGain > 0 && playerCorp != nil {
 		playerCorp.CounterIntelRating += eff.CounterIntelGain
 		if playerCorp.CounterIntelRating > 100 {
@@ -1526,6 +1529,100 @@ func (c ProposeBoardActionCommand) Execute(app *App) error {
 	}
 
 	return nil
+}
+
+// LaunchBoardCoupCommand launches a proxy fight to remove the incumbent CEO.
+// It is available to executives, board members and 10%+ shareholders.
+type LaunchBoardCoupCommand struct{}
+
+func (c LaunchBoardCoupCommand) Execute(app *App) error {
+	corp := app.World.GetPlayerCorp()
+	player := app.World.GetPlayer()
+	if corp == nil || player == nil {
+		return fmt.Errorf("nenhuma corporação ou protagonista ativo")
+	}
+	if corp.CEO_ID == player.ID {
+		return fmt.Errorf("você já é o CEO de %s", corp.Name)
+	}
+
+	hasSeat := false
+	for _, member := range corp.Board {
+		if member.IsPlayer || member.PersonID == player.ID {
+			hasSeat = true
+			break
+		}
+	}
+	if !hasSeat && corp.GetOwnershipPercentage(player.ID) < 10 {
+		return fmt.Errorf("é preciso ser executivo, conselheiro ou deter ao menos 10%% para convocar um proxy fight")
+	}
+
+	cost := int64(5_000_000)
+	if corp.Cash < cost {
+		return fmt.Errorf("a campanha de procuração exige $5M em caixa corporativo")
+	}
+	oldCEO := corp.CEO_ID
+	oldCEOName := oldCEO
+	if p := app.World.People[oldCEO]; p != nil {
+		oldCEOName = p.FullName()
+	}
+
+	proposal := corporation.BoardProposal{
+		ID:              fmt.Sprintf("prop_coup_%d", app.Calendar.TotalWeeks),
+		Type:            corporation.ProposalReplaceExecutive,
+		Title:           "Moção de Destituição do CEO",
+		Description:     fmt.Sprintf("Proxy fight para substituir %s por %s na direção executiva.", oldCEOName, player.FullName()),
+		Cost:            cost,
+		TargetID:        oldCEO,
+		TargetName:      oldCEOName,
+		ExpectedBenefit: "Renovação da liderança executiva e alinhamento com a visão do conselho.",
+	}
+	corp.EvaluateBoardProposal(&proposal)
+	app.World.PendingBoardVote = &proposal
+	corp.Cash -= cost
+
+	if !proposal.Passed {
+		return fmt.Errorf("moção rejeitada pelo conselho (%.1f%% a favor); a campanha custou $5M", proposal.TotalWeightFor)
+	}
+
+	corp.CEO_ID = player.ID
+	player.Role = person.RoleCEO
+	player.PositionTitle = "CEO & Presidente do Conselho"
+	for i := range corp.Board {
+		member := &corp.Board[i]
+		if member.IsPlayer || member.PersonID == player.ID {
+			member.SeatTitle = "CEO & Presidente do Conselho"
+			member.Approval = 100
+			member.Loyalty = 100
+		} else if member.PersonID == oldCEO {
+			member.SeatTitle = "Fundador & Conselheiro"
+			member.Approval = maxIntCommand(member.Approval-10, 20)
+		}
+	}
+	if !hasSeat {
+		corp.Board = append(corp.Board, corporation.BoardMember{
+			PersonID: player.ID, SeatTitle: "CEO & Presidente do Conselho",
+			SharesOwned: corp.CapTable[player.ID], Loyalty: 100, Approval: 100,
+			IsPlayer: true, Preference: corporation.DirectorPrefGrowth, Personality: "Visionary",
+			RepresentingID: player.ID, LastVoteRationale: "Assumiu a liderança após moção vitoriosa.",
+		})
+	}
+
+	app.World.Archive.AddNews(app.Calendar.String(), "Governança Corporativa",
+		fmt.Sprintf("Golpe de Conselho: %s Assume o Comando de %s", player.FullName(), corp.Name),
+		fmt.Sprintf("Após um proxy fight, o conselho destituiu %s e elegeu o novo CEO com %.1f%% dos votos.", oldCEOName, proposal.TotalWeightFor),
+		"Global Financial Herald")
+	app.World.Archive.AddChronicle(app.Calendar.Year, app.Calendar.Week, app.Calendar.String(),
+		"Golpe de Conselho Vitorioso",
+		fmt.Sprintf("%s assumiu o cargo de CEO de %s, encerrando a gestão de %s.", player.FullName(), corp.Name, oldCEOName),
+		"Governança")
+	return nil
+}
+
+func maxIntCommand(a, b int) int {
+	if a > b {
+		return a
+	}
+	return b
 }
 
 // InvestigateRumorCommand directs the intelligence department to verify an unconfirmed rumor.

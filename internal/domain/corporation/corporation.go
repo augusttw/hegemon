@@ -729,7 +729,11 @@ func (c *Corporation) EvaluateBoardProposal(p *BoardProposal) {
 				score -= 20
 			}
 		case ProposalReplaceExecutive:
-			score += (50 - m.Approval) // Low approval wants executive overhaul
+			if p.TargetID != "" && m.PersonID == p.TargetID {
+				score -= 100 // The incumbent CEO opposes their own removal.
+			} else if p.Cost > 0 {
+				score += 20 // Funded proxy campaign builds support among independents.
+			}
 		}
 
 		if score >= 0 {

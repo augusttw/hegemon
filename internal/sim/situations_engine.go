@@ -95,7 +95,7 @@ func CheckAndGenerateSituations(w *domain.World, cal *calendar.Date, prng *rng.P
 					Description:      "Injeta $15M em caixa da startup e incorpora o laboratório e patentes à sua divisão de IA.",
 					MinCash:          15000000,
 					RiskPct:          10,
-					Effects:          situation.SituationOptionEffects{Cost: 15000000, TechBonus: 12, MarginDelta: 0.03, BoardApprovalDelta: 5},
+					Effects:          situation.SituationOptionEffects{Cost: 15000000, TechBonus: 12, MarginDelta: 0.03, BoardApprovalDelta: 5, StartupName: startupName, StartupSector: "ai", StartupCapacity: 12_000_000},
 					NarrativeOutcome: "A equipe da Aetheria Synapse Labs foi incorporada ao seu conglomerado. Suas patentes aceleraram imediatamente sua liderança em P&D.",
 				},
 				{

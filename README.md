@@ -56,6 +56,7 @@ go test -v ./...
 - `s`: Save game menu
 - `B` / `Enter` na aba Política: Preparar proposta para a licitação selecionada
 - `U` na aba Corporação: Emitir novas ações (diluição)
+- `K` na aba Corporação: Articular moção de destituição do CEO / proxy fight (CTO, conselheiro ou ≥10%)
 - `?`: Abrir/fechar o manual de ajuda
 - `q` / `Ctrl+C`: Sair do jogo
 

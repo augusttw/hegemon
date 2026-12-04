@@ -33,7 +33,7 @@ func RenderHelp(width int) string {
 	}
 	groups := []group{
 		{"Aba 1 · Visão Geral", []action{{"X", "contra-atacar rival / resolver escândalo"}, {"V", "vitórias e hegemonia"}}},
-		{"Aba 2 · Corporação", []action{{"O", "OPA hostil"}, {"W", "poison pill"}, {"I", "IPO"}, {"D", "bancos e crédito"}, {"R", "amortizar dívida"}, {"H", "headhunter"}, {"V", "votação do conselho"}, {"U", "emitir ações"}}},
+		{"Aba 2 · Corporação", []action{{"O", "OPA hostil"}, {"W", "poison pill"}, {"K", "golpe de conselho / proxy fight"}, {"I", "IPO"}, {"D", "bancos e crédito"}, {"R", "amortizar dívida"}, {"H", "headhunter"}, {"V", "votação do conselho"}, {"U", "emitir ações"}}},
 		{"Aba 3 · Divisões", []action{{"C / Enter", "estúdio de capex"}, {"P", "estratégia de preço"}, {"I", "nova filial internacional"}, {"S", "diversificar fornecedor"}}},
 		{"Aba 4 · P&D", []action{{"↑/↓", "selecionar tecnologia"}, {"Enter", "financiar pesquisa"}}},
 		{"Aba 5 · Mercados", []action{{"←/→", "trocar país"}, {"B / S", "comprar / vender ações"}, {"10% / 50%", "assento no conselho / controle"}, {"G", "guerra de preços"}, {"A", "aquisição"}, {"E", "expandir operação"}}},

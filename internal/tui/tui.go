@@ -1472,6 +1472,15 @@ func (m *Model) handleTabAction(key string) {
 			} else {
 				m.State = StateModalBoardVote
 			}
+		case "K":
+			if err := m.App.ExecuteCommand(app.LaunchBoardCoupCommand{}); err != nil {
+				m.FeedbackMessage = fmt.Sprintf("Proxy fight: %v", err)
+			} else {
+				m.FeedbackMessage = "Proxy fight vitorioso! Você assumiu o cargo de CEO."
+			}
+			if m.App.World != nil && m.App.World.PendingBoardVote != nil {
+				m.State = StateModalBoardVote
+			}
 		case "i", "I":
 			if corp.IsPubliclyTraded {
 				m.FeedbackMessage = "A corporação já é uma companhia aberta listada em bolsa."
@@ -2400,7 +2409,7 @@ func (m Model) renderFooter() []string {
 		case views.TabDashboard:
 			context = key("e", "situações") + "  " + key("Y", "guia")
 		case views.TabCorporation:
-			context = key("V", "conselho") + "  " + key("I", "IPO") + "  " + key("D", "bancos") + "  " + key("R", "amortizar")
+			context = key("V", "conselho") + "  " + key("K", "golpe") + "  " + key("I", "IPO") + "  " + key("D", "bancos") + "  " + key("R", "amortizar")
 		case views.TabDivisions:
 			context = key("C", "capex") + "  " + key("P", "preço") + "  " + key("I", "expansão")
 		case views.TabRD:

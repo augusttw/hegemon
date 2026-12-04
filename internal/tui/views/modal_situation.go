@@ -93,6 +93,12 @@ func situationEffects(e situation.SituationOptionEffects) []string {
 	if e.MarginDelta != 0 {
 		out = append(out, StyleGreen.Render(fmt.Sprintf("margem %+.1f%%", e.MarginDelta*100)))
 	}
+	if e.DilutePlayerPct > 0 {
+		out = append(out, StyleRed.Render(fmt.Sprintf("diluição %.0f%%", e.DilutePlayerPct*100)))
+	}
+	if e.DebtDelta != 0 {
+		out = append(out, StyleGreen.Render("dívida "+FormatMoney(e.DebtDelta)))
+	}
 	return out
 }
 

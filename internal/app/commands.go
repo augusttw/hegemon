@@ -1394,6 +1394,13 @@ func (c ResolveSituationOptionCommand) Execute(app *App) error {
 			}
 		}
 	}
+	if eff.DilutePlayerPct > 0 && playerCorp != nil && eff.DilutePlayerPct < 1 {
+		newTotal := int64(float64(playerCorp.TotalShares) / (1 - eff.DilutePlayerPct))
+		if newShares := newTotal - playerCorp.TotalShares; newShares > 0 {
+			capital := int64(float64(newShares) * playerCorp.SharePrice * 0.95)
+			_ = playerCorp.IssueNewShares("Public Float", newShares, capital)
+		}
+	}
 	if eff.OustCEO && playerCorp != nil {
 		playerCorp.CEO_ID = eff.NewCEO_ID
 		if player != nil {

@@ -30,6 +30,16 @@ const (
 	SitLaborStrike        SituationType = "Greve Operacional"
 	SitSupplierCollapse   SituationType = "Colapso de Fornecedor Crítico"
 	SitLiquidityRun       SituationType = "Corrida de Credores & Liquidez"
+
+	// Scenario signature arcs. Each campaign gets its own opening dilemma
+	// instead of reusing the same generic situation.
+	SitGarageRunway     SituationType = "Runway de Caixa da Startup"
+	SitDynastyCovenant  SituationType = "Covenant dos Credores da Dinastia"
+	SitProdigyDilution  SituationType = "Tentativa de Diluição do Fundador"
+	SitHostileEmbargo   SituationType = "Embargo Mineral & Estagflação"
+	SitBiotechTrial     SituationType = "Ensaio Clínico de Fase III"
+	SitAerospaceLaunch  SituationType = "Falha no Lançamento Orbital"
+	SitSandboxFirstDeal SituationType = "Primeiro Grande Contrato"
 )
 
 // SituationActor models individuals and corporations taking active roles in the situation.
@@ -71,6 +81,7 @@ type SituationOptionEffects struct {
 	StockTransferTo      string  `json:"stock_transfer_to,omitempty"`
 	StockTransferShares  int64   `json:"stock_transfer_shares,omitempty"`
 	DiluteRivalPct       float64 `json:"dilute_rival_pct,omitempty"`
+	DilutePlayerPct      float64 `json:"dilute_player_pct,omitempty"`
 	OustCEO              bool    `json:"oust_ceo,omitempty"`
 	NewCEO_ID            string  `json:"new_ceo_id,omitempty"`
 }

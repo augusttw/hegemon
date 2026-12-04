@@ -59,11 +59,20 @@ func CheckAndGenerateSituations(w *domain.World, cal *calendar.Date, prng *rng.P
 	sort.Strings(rivalIDs)
 
 	turn := int(cal.TotalWeeks)
+	lore := scenarioLoreFor(w)
 
 	// --- 1. Startup Buyout Opportunity (Turn 3-12 or periodic) ---
 	if (turn == 3 || (turn%48 == 16 && prng.Chance(0.40))) && !isTypeActive(situation.SitStartupOpportunity) {
-		startupName := "Aetheria Synapse Labs"
-		techName := "Arquitetura Neural de Baixa Latência"
+		startupName := lore.StartupName
+		techName := lore.StartupTech
+		startupCost := lore.StartupCost
+		if startupCost <= 0 {
+			startupCost = 15_000_000
+		}
+		minorityCost := lore.StartupValuation / 5
+		if minorityCost < 250_000 {
+			minorityCost = 250_000
+		}
 		sitID := fmt.Sprintf("sit_startup_%d", turn)
 		sit := &situation.Situation{
 			ID:            sitID,
@@ -76,35 +85,35 @@ func CheckAndGenerateSituations(w *domain.World, cal *calendar.Date, prng *rng.P
 			DeadlineWeeks: 4,
 			WeeksElapsed:  0,
 			Actors: []situation.SituationActor{
-				{PersonName: "Dra. Elena Rostova", RoleTitle: "Fundadora & Pesquisadora-Chefe", Stance: "Buscando Capital"},
+				{PersonName: lore.StartupFounder, RoleTitle: "Fundadora & Pesquisadora-Chefe", Stance: "Buscando Capital"},
 				{CorpID: playerCorp.ID, CorpName: playerCorp.Name, RoleTitle: "Investidor Potencial", Stance: "Avaliador"},
 			},
 			Context: fmt.Sprintf("A startup acadêmica %s patenteou uma promissora '%s'. Concorrentes já começaram a sondar a empresa, mas a fundadora deu preferência ao seu grupo.", startupName, techName),
 			KnownInfo: []string{
-				"Valuation da rodada de investimento: $15M por 80% do controle societário.",
+				fmt.Sprintf("Valuation da rodada: %s por 80%% do controle societário.", fmtMoney(lore.StartupValuation)),
 				"A tecnologia concede +12 em P&D e eleva a qualidade fabril.",
 				"Se você recusar, concorrentes tentarão adquirir a tecnologia em até 4 semanas.",
 			},
 			UncertainInfo: []string{
-				"A fundadora pode trazer 2 patentes adicionais ainda em segredo (Confiança: 70%).",
+				"A fundadora pode trazer patentes adicionais ainda em segredo (Confiança: 70%).",
 			},
 			Options: []situation.SituationOption{
 				{
 					ID:               "opt_buyout_controlling",
-					Label:            "Aquisição Integral: Comprar 80% da Startup ($15M)",
-					Description:      "Injeta $15M em caixa da startup e incorpora o laboratório e patentes à sua divisão de IA.",
-					MinCash:          15000000,
+					Label:            fmt.Sprintf("Aquisição Integral: Comprar 80%% da Startup (%s)", fmtMoney(startupCost)),
+					Description:      "Incorpora o laboratório e as patentes como uma nova divisão controlável da sua corporação.",
+					MinCash:          startupCost,
 					RiskPct:          10,
-					Effects:          situation.SituationOptionEffects{Cost: 15000000, TechBonus: 12, MarginDelta: 0.03, BoardApprovalDelta: 5, StartupName: startupName, StartupSector: "ai", StartupCapacity: 12_000_000},
-					NarrativeOutcome: "A equipe da Aetheria Synapse Labs foi incorporada ao seu conglomerado. Suas patentes aceleraram imediatamente sua liderança em P&D.",
+					Effects:          situation.SituationOptionEffects{Cost: startupCost, TechBonus: 12, MarginDelta: 0.03, BoardApprovalDelta: 5, StartupName: startupName, StartupSector: lore.StartupSector, StartupCapacity: lore.StartupCapacity},
+					NarrativeOutcome: fmt.Sprintf("A equipe da %s foi incorporada ao seu conglomerado como divisão operacional.", startupName),
 				},
 				{
 					ID:               "opt_angel_investment",
-					Label:            "Aporte Minoritário de Apoio: Investir $5M (20%)",
+					Label:            fmt.Sprintf("Aporte Minoritário de Apoio: Investir %s (20%%)", fmtMoney(minorityCost)),
 					Description:      "Garante participação nos lucros futuros e direitos de preferência sem assumir custos operacionais.",
-					MinCash:          5000000,
+					MinCash:          minorityCost,
 					RiskPct:          25,
-					Effects:          situation.SituationOptionEffects{Cost: 5000000, TechBonus: 5, BoardApprovalDelta: 2},
+					Effects:          situation.SituationOptionEffects{Cost: minorityCost, TechBonus: 5, BoardApprovalDelta: 2},
 					NarrativeOutcome: "Seu aporte minoritário garantiu royalties e transferência de tecnologia sem onerar o fluxo de caixa.",
 				},
 				{
@@ -113,12 +122,29 @@ func CheckAndGenerateSituations(w *domain.World, cal *calendar.Date, prng *rng.P
 					Description:      "Preserva reservas de caixa. A startup buscará capital com seus rivais de mercado.",
 					RiskPct:          60,
 					Effects:          situation.SituationOptionEffects{TriggerSituationType: "rival_acquired_startup"},
-					NarrativeOutcome: "Você declinou a proposta. A Dra. Elena Rostova buscou capital com outros investidores.",
+					NarrativeOutcome: fmt.Sprintf("Você declinou a proposta. %s buscou capital com outros investidores.", lore.StartupFounder),
 				},
 			},
 		}
 		w.ActiveSituations[sitID] = sit
 		w.PendingSituation = sit
+		return
+	}
+
+	// --- 1b. Scenario-specific signature dilemma ---
+	if lore.Signature != nil && turn >= 5 && !hasResolvedType(w, lore.Signature.Type) &&
+		!isTypeActive(lore.Signature.Type) && !isTypeActive(situation.SitStartupOpportunity) && w.PendingSituation == nil {
+		signature := *lore.Signature
+		signature.ID = fmt.Sprintf("sit_signature_%s_%d", w.ScenarioID, turn)
+		signature.CreatedWeek = turn
+		signature.Stage = 1
+		signature.MaxStages = 1
+		signature.WeeksElapsed = 0
+		if signature.DeadlineWeeks <= 0 {
+			signature.DeadlineWeeks = 5
+		}
+		w.ActiveSituations[signature.ID] = &signature
+		w.PendingSituation = &signature
 		return
 	}
 

@@ -13,7 +13,8 @@ Written from scratch in **Go**, powered by **Bubble Tea v2** and **Lip Gloss v2*
 3. **Incomplete Information & Espionage**: Operate in the fog of economic and political war. Allocate intelligence networks to uncover competitor secrets, anticipate regulatory shifts, and counter industrial espionage.
 4. **Dynasties & Succession**: Build a bloodline. Arrange marriages, raise heirs with distinct traits and ambitions, manage family trust funds, and transition control across generations.
 5. **Macroeconomic & Political Engine**: Navigate interest rate cycles, inflation, supply chain chokepoints, parliament elections, antitrust probes, government defense contracts, and global trade wars.
-6. **Executive Terminal TUI**: High-density, cyberpunk-infused corporate executive interface designed for intuitive navigation and deep command.
+6. **Scenario-Specific Dilemmas**: Each campaign opens with its own named startup, founder and signature crisis. The garage has a runway emergency, the fallen dynasty faces a creditor covenant, the prodigy confronts founder dilution, and the orbital hegemon survives a launch failure. No copy-pasted opening arcs.
+7. **Executive Terminal TUI**: High-density, cyberpunk-infused corporate executive interface designed for intuitive navigation and deep command.
 
 ---
 

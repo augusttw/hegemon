@@ -2060,7 +2060,7 @@ func (m Model) View() tea.View {
 
 	case StateModalEvent:
 		if m.App.World != nil && m.App.World.PendingEvent != nil {
-			v = tea.NewView(views.RenderModalEvent(m.App.World.PendingEvent, m.SelectedChoice, m.Width))
+			v = tea.NewView(views.RenderModalEvent(m.App.World.PendingEvent, m.SelectedChoice, m.Width, m.Height))
 		} else {
 			m.State = StateInGame
 			v = tea.NewView("")
@@ -2075,7 +2075,7 @@ func (m Model) View() tea.View {
 			}
 		}
 		if sit != nil {
-			v = tea.NewView(views.RenderModalSituation(sit, m.SelectedSituationOpt, m.Width))
+			v = tea.NewView(views.RenderModalSituation(sit, m.SelectedSituationOpt, m.Width, m.Height))
 		} else {
 			m.State = StateInGame
 			v = tea.NewView("")

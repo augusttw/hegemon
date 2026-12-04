@@ -8,9 +8,15 @@ import (
 )
 
 // RenderModalSituation renders a multi-turn strategic dilemma.
-func RenderModalSituation(sit *situation.Situation, selectedOptionIdx int, width int) string {
+func RenderModalSituation(sit *situation.Situation, selectedOptionIdx int, width, height int) string {
 	if width <= 0 {
 		width = 100
+	}
+	if height <= 0 {
+		height = 30
+	}
+	if height < 34 {
+		return renderCompactSituation(sit, selectedOptionIdx, width, height)
 	}
 	body := []string{
 		StyleMuted.Render(sit.Category),
@@ -88,4 +94,43 @@ func situationEffects(e situation.SituationOptionEffects) []string {
 		out = append(out, StyleGreen.Render(fmt.Sprintf("margem %+.1f%%", e.MarginDelta*100)))
 	}
 	return out
+}
+
+func renderCompactSituation(sit *situation.Situation, selectedOptionIdx, width, height int) string {
+	body := []string{
+		StyleMuted.Render(sit.Category + " · " + sit.Title),
+		fmt.Sprintf("%s %d/%d  %s %d semanas", StyleFaint.Render("etapa"), sit.Stage, sit.MaxStages, StyleFaint.Render("prazo"), sit.RemainingWeeks()),
+		"",
+	}
+	desc := Wrap(sit.Context, minInt(width-8, 84))
+	maxDesc := height - 8 - len(sit.Options)*2
+	if maxDesc < 2 {
+		maxDesc = 2
+	}
+	if len(desc) > maxDesc {
+		desc = desc[:maxDesc]
+		if len(desc) > 0 {
+			desc[len(desc)-1] = Truncate(desc[len(desc)-1]+" …", width-8)
+		}
+	}
+	body = append(body, desc...)
+	body = append(body, "", StyleGold.Bold(true).Render("DECISÕES"))
+	for i, opt := range sit.Options {
+		cursor := "  "
+		label := Truncate(opt.Label, width-10)
+		if i == selectedOptionIdx {
+			cursor = StyleGold.Render("▸ ")
+			label = StyleGold.Bold(true).Render(label)
+		}
+		body = append(body, cursor+label)
+		effects := situationEffects(opt.Effects)
+		if opt.RiskPct > 0 {
+			effects = append(effects, StyleRed.Render(fmt.Sprintf("risco %d%%", opt.RiskPct)))
+		}
+		if len(effects) > 0 {
+			body = append(body, "    "+StyleMuted.Render(Truncate(strings.Join(effects, " · "), width-10)))
+		}
+	}
+	body = append(body, "", StyleMuted.Render("↑/↓ selecionar   Enter decidir   Esc adiar"))
+	return Modal("SITUAÇÃO ESTRATÉGICA", width, body...)
 }

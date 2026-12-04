@@ -412,3 +412,8 @@ func FormatShares(shares int64) string {
 func marketKey(countryID, sectorID string) string {
 	return countryID + ":" + sectorID
 }
+
+// SectorLabel exposes the human-readable sector name to the TUI package.
+func SectorLabel(id string) string {
+	return sectorLabel(id)
+}

@@ -1,7 +1,9 @@
 # AGENTS.md — Hegemon Engineering & Agent Architecture Guide
 
 ## Project Overview
-**Hegemon** is an original emergent strategy, economic simulation, political statecraft, intelligence, and dynastic management game played entirely in the terminal. It is a single, supported **Go** implementation.
+**Hegemon** is an original emergent strategy, economic simulation, political statecraft, intelligence, dynastic management and corporate career game played entirely in the terminal. It is a single, supported **Go** implementation.
+
+The simulation includes career mobility (resign, assume another company, found a new one), self-dealing with forensic audit risk, a hidden family slush fund, intercompany service contracts, and related-party detection.
 
 ---
 
@@ -38,7 +40,7 @@ Data (Embedded JSON content, Save/Load serializer, Schema versioning, Validation
 - `internal/calendar/`: Game time management (1 turn = 1 game week; 4-4-5 weekly/monthly/quarterly/annual cadence).
 - `internal/domain/`: Pure domain models and entity definitions, including `narrative` (arcs, chapters, scheduled triggers).
 - `internal/data/`: Static content loader, `go:embed` asset bundles, savegame encoder/decoder, content validation.
-- `internal/sim/`: Simulation execution loop, causal sub-systems, narrative director, AI decision engine, headless validation suite, sanity invariant checks.
+- `internal/sim/`: Simulation execution loop, causal sub-systems, narrative director, AI decision engine, headless validation suite, sanity invariant checks. Includes `career_engine.go`, `corruption_engine.go` and `intercompany_engine.go` for the self-dealing and career layer.
 - `internal/app/`: Game state manager, command execution, scenario bootstrap.
 - `internal/tui/`: Bubble Tea v2 user interface, Lip Gloss themes, custom widgets, views, and modal dialogs.
 - `content/`: Embedded JSON assets (countries, companies, technologies, laws, events, names, scenarios, situations, arcs).

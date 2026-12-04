@@ -50,6 +50,7 @@ type Family struct {
 	HeadPersonID      string             `json:"head_person_id"`
 	Prestige          int                `json:"prestige"`
 	TrustFundCash     int64              `json:"trust_fund_cash"`
+	SlushFundCash     int64              `json:"slush_fund_cash"`
 	MemberIDs         []string           `json:"member_ids"`
 	FoundingYear      int                `json:"founding_year"`
 	GenerationsCount  int                `json:"generations_count"`

@@ -96,6 +96,12 @@ func requirementChips(opt situation.SituationOption) string {
 	if opt.MinCounterIntel > 0 {
 		parts = append(parts, fmt.Sprintf("contrainteligência %d", opt.MinCounterIntel))
 	}
+	if opt.MinFamilyCash > 0 {
+		parts = append(parts, "caixa familiar "+FormatMoney(opt.MinFamilyCash))
+	}
+	if opt.MinSlushFund > 0 {
+		parts = append(parts, "caixa dois "+FormatMoney(opt.MinSlushFund))
+	}
 	if opt.RequirementsText != "" && len(parts) == 0 {
 		parts = append(parts, opt.RequirementsText)
 	}
@@ -160,6 +166,18 @@ func situationEffects(e situation.SituationOptionEffects) []string {
 	}
 	if e.OustCEO {
 		out = append(out, StyleRed.Render("afasta o CEO"))
+	}
+	if e.FamilyCashDelta != 0 {
+		out = append(out, StyleGold.Render("caixa familiar "+FormatDelta(e.FamilyCashDelta)))
+	}
+	if e.SlushFundDelta != 0 {
+		out = append(out, StyleRed.Render("caixa dois "+FormatDelta(e.SlushFundDelta)))
+	}
+	if e.RelatedPartyRiskDelta != 0 {
+		out = append(out, StyleRed.Render(fmt.Sprintf("risco de governança %+d", e.RelatedPartyRiskDelta)))
+	}
+	if e.ForcePlayerResign {
+		out = append(out, StyleRed.Render("renúncia do CEO"))
 	}
 	return out
 }

@@ -306,16 +306,17 @@ type BoardMember struct {
 type BoardProposalType string
 
 const (
-	ProposalLargeAcquisition BoardProposalType = "Grande Aquisição Corporativa / M&A"
-	ProposalIssueDebt        BoardProposalType = "Emissão de Grande Linha de Dívida"
-	ProposalNewSector        BoardProposalType = "Expansão para Novo Setor / País"
-	ProposalReplaceExecutive BoardProposalType = "Destituição / Mudança na Diretoria Executiva"
-	ProposalSellDivision     BoardProposalType = "Venda / Desinvestimento de Subsidiária"
-	ProposalIPO              BoardProposalType = "Abertura de Capital na Bolsa (IPO)"
-	ProposalDividendChange   BoardProposalType = "Alteração da Política de Dividendos"
-	ProposalIssueEquity      BoardProposalType = "Emissão Primária de Ações (Aumento de Capital)"
-	ProposalShareBuyback     BoardProposalType = "Autorização de Recompra de Ações (Buyback)"
-	ProposalPoisonPill       BoardProposalType = "Adoção de Poison Pill (Defesa Anti-Takeover)"
+	ProposalLargeAcquisition      BoardProposalType = "Grande Aquisição Corporativa / M&A"
+	ProposalIssueDebt             BoardProposalType = "Emissão de Grande Linha de Dívida"
+	ProposalNewSector             BoardProposalType = "Expansão para Novo Setor / País"
+	ProposalReplaceExecutive      BoardProposalType = "Destituição / Mudança na Diretoria Executiva"
+	ProposalSellDivision          BoardProposalType = "Venda / Desinvestimento de Subsidiária"
+	ProposalIPO                   BoardProposalType = "Abertura de Capital na Bolsa (IPO)"
+	ProposalDividendChange        BoardProposalType = "Alteração da Política de Dividendos"
+	ProposalIssueEquity           BoardProposalType = "Emissão Primária de Ações (Aumento de Capital)"
+	ProposalShareBuyback          BoardProposalType = "Autorização de Recompra de Ações (Buyback)"
+	ProposalPoisonPill            BoardProposalType = "Adoção de Poison Pill (Defesa Anti-Takeover)"
+	ProposalExecutiveCompensation BoardProposalType = "Pacote de Remuneração Executiva"
 )
 
 // BoardProposal models a formal resolution submitted to the Board of Directors.
@@ -413,6 +414,104 @@ type Corporation struct {
 	GoldenParachuteCost     int64            `json:"golden_parachute_cost,omitempty"`
 	InsolvencyWeeks         int              `json:"insolvency_weeks,omitempty"`
 	UnderJudicialRecovery   bool             `json:"under_judicial_recovery,omitempty"`
+}
+
+// ServiceType classifies an intercompany commercial contract.
+type ServiceType string
+
+const (
+	ServiceConsulting ServiceType = "Consultoria Estratégica"
+	ServiceComponents ServiceType = "Componentes Industriais"
+	ServiceChips      ServiceType = "Chips & Semicondutores"
+	ServiceMarketing  ServiceType = "Marketing & Distribuição"
+	ServiceSecurity   ServiceType = "Segurança & Cibersegurança"
+	ServiceIP         ServiceType = "Licenciamento de Propriedade Intelectual"
+)
+
+// IntercompanyContract moves real cash from a buyer to a seller every week in
+// exchange for a service. Related-party contracts are the legal surface of
+// self-dealing: they can be disclosed to the board or kept off the minutes.
+type IntercompanyContract struct {
+	ID             string      `json:"id"`
+	BuyerCorpID    string      `json:"buyer_corp_id"`
+	SellerCorpID   string      `json:"seller_corp_id"`
+	Service        ServiceType `json:"service"`
+	WeeklyAmount   int64       `json:"weekly_amount"`
+	TotalWeeks     int         `json:"total_weeks"`
+	RemainingWeeks int         `json:"remaining_weeks"`
+	Disclosed      bool        `json:"disclosed"`
+	RelatedParty   bool        `json:"related_party"`
+	OverpricePct   float64     `json:"overprice_pct"`
+	StartedWeek    int         `json:"started_week"`
+	CreatedBy      string      `json:"created_by,omitempty"`
+}
+
+// FairWeeklyServiceRate estimates an arm's-length weekly fee for a service,
+// scaled by the buyer's revenue. Amounts far above this are audit bait.
+func FairWeeklyServiceRate(service ServiceType, buyer *Corporation) int64 {
+	revenue := int64(10_000_000)
+	if buyer != nil && buyer.TrailingAnnualRevenue > revenue {
+		revenue = buyer.TrailingAnnualRevenue
+	}
+	var fair int64
+	switch service {
+	case ServiceConsulting:
+		fair = revenue / 1500
+	case ServiceComponents:
+		fair = revenue / 1200
+	case ServiceChips:
+		fair = revenue / 900
+	case ServiceMarketing:
+		fair = revenue / 2000
+	case ServiceSecurity:
+		fair = revenue / 2500
+	case ServiceIP:
+		fair = revenue / 1400
+	default:
+		fair = revenue / 1500
+	}
+	if fair < 250_000 {
+		fair = 250_000
+	}
+	if fair > 25_000_000 {
+		fair = 25_000_000
+	}
+	return fair
+}
+
+// ServiceRequiresSellerSector reports whether the seller must operate in a
+// specific sector to deliver the service.
+func ServiceRequiresSellerSector(service ServiceType) string {
+	switch service {
+	case ServiceChips:
+		return "semiconductors"
+	case ServiceComponents:
+		return "robotics"
+	case ServiceMarketing:
+		return "media"
+	default:
+		return ""
+	}
+}
+
+// SellerCanDeliver validates that the seller has the physical or intellectual
+// capacity to provide the service.
+func SellerCanDeliver(seller *Corporation, service ServiceType) bool {
+	if seller == nil || seller.IsBankrupt {
+		return false
+	}
+	if sector := ServiceRequiresSellerSector(service); sector != "" {
+		for _, div := range seller.Divisions {
+			if div.SectorID == sector {
+				return true
+			}
+		}
+		return false
+	}
+	if service == ServiceIP {
+		return seller.TechRating >= 55 || len(seller.UnlockedTechIDs) > 0
+	}
+	return true
 }
 
 // AddDivision appends a new division.
@@ -749,6 +848,16 @@ func (c *Corporation) EvaluateBoardProposal(p *BoardProposal) {
 				score -= 100 // The incumbent CEO opposes their own removal.
 			} else if p.Cost > 0 {
 				score += 20 // Funded proxy campaign builds support among independents.
+			}
+		case ProposalExecutiveCompensation:
+			if m.Preference == DirectorPrefDividends || m.Preference == DirectorPrefConservative {
+				score -= 35
+			}
+			if p.Cost > int64(float64(c.QuarterRevenue)*0.05) {
+				score -= 30
+			}
+			if p.Cost > int64(float64(c.TrailingAnnualNet)*0.10) {
+				score -= 25
 			}
 		}
 

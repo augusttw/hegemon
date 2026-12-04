@@ -113,6 +113,24 @@ func ValidateInvariants(w *domain.World) error {
 		}
 	}
 
+	if w.RelatedPartyRisk < 0 || w.RelatedPartyRisk > 100 {
+		return fmt.Errorf("invariant violation: related party risk out of range: %d", w.RelatedPartyRisk)
+	}
+	if w.EmbezzledTotal < 0 {
+		return fmt.Errorf("invariant violation: negative embezzled total")
+	}
+	for _, contract := range w.IntercompanyContracts {
+		if w.Corporations[contract.BuyerCorpID] == nil || w.Corporations[contract.SellerCorpID] == nil {
+			return fmt.Errorf("invariant violation: intercompany contract %s references a missing corporation", contract.ID)
+		}
+		if contract.WeeklyAmount < 0 || contract.RemainingWeeks < 0 || contract.TotalWeeks < 0 {
+			return fmt.Errorf("invariant violation: invalid intercompany contract %s", contract.ID)
+		}
+	}
+	if fam := w.GetPlayerFamily(); fam != nil && fam.SlushFundCash < 0 {
+		return fmt.Errorf("invariant violation: negative family slush fund")
+	}
+
 	// 3. Validate finite institutional portfolios and exchange liabilities.
 	for fundID, fund := range w.InstitutionalFunds {
 		if fund == nil || fund.Cash < 0 {

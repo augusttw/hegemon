@@ -902,7 +902,11 @@ func ProcessActiveSituations(w *domain.World, cal *calendar.Date, prng *rng.PRNG
 				continue
 			}
 			sit.IsResolved = true
-			expiryPenalty(w, sit)
+			if sit.Type == situation.SitEmbezzlementAudit {
+				resolveEmbezzlementExpiry(w, cal, sit)
+			} else {
+				expiryPenalty(w, sit)
+			}
 			w.ResolvedSituations = append(w.ResolvedSituations, sit)
 			delete(w.ActiveSituations, k)
 			RecordSituation(w, int(cal.TotalWeeks), sit, "", true)

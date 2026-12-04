@@ -63,35 +63,38 @@ type World struct {
 	PlayerCorpID   string `json:"player_corp_id"`
 	PlayerFamilyID string `json:"player_family_id"`
 
-	People             map[string]*person.Person                    `json:"people"`
-	Families           map[string]*family.Family                    `json:"families"`
-	Corporations       map[string]*corporation.Corporation          `json:"corporations"`
-	Markets            map[string]*market.Market                    `json:"markets"`
-	Economies          map[string]*economy.Economy                  `json:"economies"`
-	Countries          map[string]*international.Country            `json:"countries"`
-	Diplomacy          map[string]*international.DiplomaticRelation `json:"diplomacy"`
-	Parliaments        map[string]*politics.Parliament              `json:"parliaments"`
-	MediaHouses        map[string]*media.MediaHouse                 `json:"media_houses"`
-	MediaCampaigns     []media.Campaign                             `json:"media_campaigns"`
-	IssueSalience      map[string]*media.IssueSalience              `json:"issue_salience"`
-	IntelAgencies      map[string]*intelligence.IntelAgency         `json:"intel_agencies"`
-	TechTree           *research.TechTree                           `json:"tech_tree"`
-	RelGraph           *relations.Graph                             `json:"rel_graph"`
-	Archive            *history.Archive                             `json:"archive"`
-	Campaign           *campaign.Campaign                           `json:"campaign,omitempty"`
-	GovContracts       []politics.GovContract                       `json:"gov_contracts"`
-	GovTenders         []politics.GovTender                         `json:"gov_tenders"`
-	InstitutionalFunds map[string]*corporation.InstitutionalFund    `json:"institutional_funds"`
-	StockOrders        []corporation.StockOrder                     `json:"stock_orders"`
-	ShortPositions     []corporation.ShortPosition                  `json:"short_positions"`
-	SupplyChains       map[string]*international.SupplyChainNode    `json:"supply_chains"`
-	SupplyContracts    []international.SupplyContract               `json:"supply_contracts"`
-	ExecutiveMarket    []string                                     `json:"executive_market"`
-	MergerDeals        map[string]*corporation.MergerDeal           `json:"merger_deals"`
-	AlertRules         []AlertRule                                  `json:"alert_rules"`
-	StrategicAlerts    []StrategicAlert                             `json:"strategic_alerts"`
-	Tutorial           TutorialState                                `json:"tutorial"`
-	InsiderTradingRisk int                                          `json:"insider_trading_risk"`
+	People                map[string]*person.Person                    `json:"people"`
+	Families              map[string]*family.Family                    `json:"families"`
+	Corporations          map[string]*corporation.Corporation          `json:"corporations"`
+	Markets               map[string]*market.Market                    `json:"markets"`
+	Economies             map[string]*economy.Economy                  `json:"economies"`
+	Countries             map[string]*international.Country            `json:"countries"`
+	Diplomacy             map[string]*international.DiplomaticRelation `json:"diplomacy"`
+	Parliaments           map[string]*politics.Parliament              `json:"parliaments"`
+	MediaHouses           map[string]*media.MediaHouse                 `json:"media_houses"`
+	MediaCampaigns        []media.Campaign                             `json:"media_campaigns"`
+	IssueSalience         map[string]*media.IssueSalience              `json:"issue_salience"`
+	IntelAgencies         map[string]*intelligence.IntelAgency         `json:"intel_agencies"`
+	TechTree              *research.TechTree                           `json:"tech_tree"`
+	RelGraph              *relations.Graph                             `json:"rel_graph"`
+	Archive               *history.Archive                             `json:"archive"`
+	Campaign              *campaign.Campaign                           `json:"campaign,omitempty"`
+	GovContracts          []politics.GovContract                       `json:"gov_contracts"`
+	GovTenders            []politics.GovTender                         `json:"gov_tenders"`
+	InstitutionalFunds    map[string]*corporation.InstitutionalFund    `json:"institutional_funds"`
+	StockOrders           []corporation.StockOrder                     `json:"stock_orders"`
+	ShortPositions        []corporation.ShortPosition                  `json:"short_positions"`
+	SupplyChains          map[string]*international.SupplyChainNode    `json:"supply_chains"`
+	SupplyContracts       []international.SupplyContract               `json:"supply_contracts"`
+	ExecutiveMarket       []string                                     `json:"executive_market"`
+	MergerDeals           map[string]*corporation.MergerDeal           `json:"merger_deals"`
+	IntercompanyContracts []corporation.IntercompanyContract           `json:"intercompany_contracts"`
+	AlertRules            []AlertRule                                  `json:"alert_rules"`
+	StrategicAlerts       []StrategicAlert                             `json:"strategic_alerts"`
+	Tutorial              TutorialState                                `json:"tutorial"`
+	InsiderTradingRisk    int                                          `json:"insider_trading_risk"`
+	RelatedPartyRisk      int                                          `json:"related_party_risk"`
+	EmbezzledTotal        int64                                        `json:"embezzled_total"`
 
 	ActiveSituations   map[string]*situation.Situation `json:"active_situations"`
 	ResolvedSituations []*situation.Situation          `json:"resolved_situations"`

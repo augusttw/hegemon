@@ -30,6 +30,7 @@ const (
 	SitLaborStrike        SituationType = "Greve Operacional"
 	SitSupplierCollapse   SituationType = "Colapso de Fornecedor Crítico"
 	SitLiquidityRun       SituationType = "Corrida de Credores & Liquidez"
+	SitEmbezzlementAudit  SituationType = "Auditoria Forense de Caixa"
 
 	// Scenario signature arcs. Each campaign gets its own opening dilemma
 	// instead of reusing the same generic situation.
@@ -57,43 +58,47 @@ type SituationActor struct {
 
 // SituationOptionEffects encapsulates all systemic state changes when an option is selected.
 type SituationOptionEffects struct {
-	Cost                 int64   `json:"cost"`
-	CashGain             int64   `json:"cash_gain"`
-	PrestigeDelta        int     `json:"prestige_delta"`
-	PublicTrustDelta     int     `json:"public_trust_delta"`
-	GovAccessDelta       int     `json:"gov_access_delta"`
-	HealthDelta          int     `json:"health_delta"`
-	TechBonus            int     `json:"tech_bonus"`
-	MarginDelta          float64 `json:"margin_delta"`
-	BoardApprovalDelta   int     `json:"board_approval_delta"`
-	CounterIntelGain     int     `json:"counter_intel_gain"`
-	DebtDelta            int64   `json:"debt_delta"`
-	CapacityBoostPct     float64 `json:"capacity_boost_pct"`
-	RegulatoryRiskDelta  float64 `json:"regulatory_risk_reduction"`
-	IntelRisk            int     `json:"intel_risk"`
-	MALeverageGain       int     `json:"ma_leverage_gain"`
-	ContractRevenueGain  int64   `json:"contract_revenue_gain"`
-	SupplyResilienceGain int     `json:"supply_resilience_gain"`
-	PlayerSharesGain     float64 `json:"player_shares_gain"`
-	TargetTrustDelta     int     `json:"target_trust_delta"`
-	TargetRivalryDelta   int     `json:"target_rivalry_delta"`
-	TriggerSituationType string  `json:"trigger_situation_type,omitempty"`
-	TriggerMemoryType    string  `json:"trigger_memory_type,omitempty"`
-	AcquireDivisionID    string  `json:"acquire_division_id,omitempty"`
-	StartupName          string  `json:"startup_name,omitempty"`
-	StartupFounder       string  `json:"startup_founder,omitempty"`
-	StartupSector        string  `json:"startup_sector,omitempty"`
-	StartupCapacity      int64   `json:"startup_capacity,omitempty"`
-	HirePersonID         string  `json:"hire_person_id,omitempty"`
-	FirePersonID         string  `json:"fire_person_id,omitempty"`
-	TargetCorpID         string  `json:"target_corp_id,omitempty"`
-	StockTransferFrom    string  `json:"stock_transfer_from,omitempty"`
-	StockTransferTo      string  `json:"stock_transfer_to,omitempty"`
-	StockTransferShares  int64   `json:"stock_transfer_shares,omitempty"`
-	DiluteRivalPct       float64 `json:"dilute_rival_pct,omitempty"`
-	DilutePlayerPct      float64 `json:"dilute_player_pct,omitempty"`
-	OustCEO              bool    `json:"oust_ceo,omitempty"`
-	NewCEO_ID            string  `json:"new_ceo_id,omitempty"`
+	Cost                  int64   `json:"cost"`
+	CashGain              int64   `json:"cash_gain"`
+	PrestigeDelta         int     `json:"prestige_delta"`
+	PublicTrustDelta      int     `json:"public_trust_delta"`
+	GovAccessDelta        int     `json:"gov_access_delta"`
+	HealthDelta           int     `json:"health_delta"`
+	TechBonus             int     `json:"tech_bonus"`
+	MarginDelta           float64 `json:"margin_delta"`
+	BoardApprovalDelta    int     `json:"board_approval_delta"`
+	CounterIntelGain      int     `json:"counter_intel_gain"`
+	DebtDelta             int64   `json:"debt_delta"`
+	CapacityBoostPct      float64 `json:"capacity_boost_pct"`
+	RegulatoryRiskDelta   float64 `json:"regulatory_risk_reduction"`
+	IntelRisk             int     `json:"intel_risk"`
+	MALeverageGain        int     `json:"ma_leverage_gain"`
+	ContractRevenueGain   int64   `json:"contract_revenue_gain"`
+	SupplyResilienceGain  int     `json:"supply_resilience_gain"`
+	PlayerSharesGain      float64 `json:"player_shares_gain"`
+	FamilyCashDelta       int64   `json:"family_cash_delta"`
+	SlushFundDelta        int64   `json:"slush_fund_delta"`
+	RelatedPartyRiskDelta int     `json:"related_party_risk_delta"`
+	ForcePlayerResign     bool    `json:"force_player_resign,omitempty"`
+	TargetTrustDelta      int     `json:"target_trust_delta"`
+	TargetRivalryDelta    int     `json:"target_rivalry_delta"`
+	TriggerSituationType  string  `json:"trigger_situation_type,omitempty"`
+	TriggerMemoryType     string  `json:"trigger_memory_type,omitempty"`
+	AcquireDivisionID     string  `json:"acquire_division_id,omitempty"`
+	StartupName           string  `json:"startup_name,omitempty"`
+	StartupFounder        string  `json:"startup_founder,omitempty"`
+	StartupSector         string  `json:"startup_sector,omitempty"`
+	StartupCapacity       int64   `json:"startup_capacity,omitempty"`
+	HirePersonID          string  `json:"hire_person_id,omitempty"`
+	FirePersonID          string  `json:"fire_person_id,omitempty"`
+	TargetCorpID          string  `json:"target_corp_id,omitempty"`
+	StockTransferFrom     string  `json:"stock_transfer_from,omitempty"`
+	StockTransferTo       string  `json:"stock_transfer_to,omitempty"`
+	StockTransferShares   int64   `json:"stock_transfer_shares,omitempty"`
+	DiluteRivalPct        float64 `json:"dilute_rival_pct,omitempty"`
+	DilutePlayerPct       float64 `json:"dilute_player_pct,omitempty"`
+	OustCEO               bool    `json:"oust_ceo,omitempty"`
+	NewCEO_ID             string  `json:"new_ceo_id,omitempty"`
 }
 
 // SituationRiskEffects is the concrete downside applied when a risky option
@@ -106,6 +111,8 @@ type SituationRiskEffects struct {
 	PrestigeDelta    int   `json:"prestige_delta,omitempty"`
 	InsiderRisk      int   `json:"insider_risk,omitempty"`
 	SecurityDelta    int   `json:"security_delta,omitempty"`
+	RelatedPartyRisk int   `json:"related_party_risk,omitempty"`
+	ForceResign      bool  `json:"force_resign,omitempty"`
 }
 
 // SituationOption defines an actionable strategic choice available to the player.
@@ -118,6 +125,8 @@ type SituationOption struct {
 	MinGovAccess     int                    `json:"min_gov_access,omitempty"`
 	MinPrestige      int                    `json:"min_prestige,omitempty"`
 	MinCounterIntel  int                    `json:"min_counter_intel,omitempty"`
+	MinFamilyCash    int64                  `json:"min_family_cash,omitempty"`
+	MinSlushFund     int64                  `json:"min_slush_fund,omitempty"`
 	RiskPct          int                    `json:"risk_pct"` // 0 - 100%
 	RiskConsequence  string                 `json:"risk_consequence,omitempty"`
 	RiskEffects      SituationRiskEffects   `json:"risk_effects,omitempty"`

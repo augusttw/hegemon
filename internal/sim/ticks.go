@@ -292,6 +292,11 @@ func TickMonthly(w *domain.World, cal *calendar.Date, prng *rng.PRNG) {
 		}
 		monthlyOpEx += rdCost
 
+		// The protagonist's executive package is a real corporate expense.
+		if player := w.GetPlayer(); player != nil && player.ID == corp.CEO_ID && player.EmployerCorpID == corp.ID {
+			monthlyOpEx += player.Salary / 12
+		}
+
 		if agency, ok := w.IntelAgencies[corp.ID]; ok {
 			monthlyOpEx += agency.WeeklyBudget * 4
 		}

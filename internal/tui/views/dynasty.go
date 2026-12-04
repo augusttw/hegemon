@@ -38,6 +38,10 @@ func RenderDynasty(w *domain.World, selectedMemberIdx int, width int) string {
 		{"Caixa pessoal", FormatMoney(player.Wealth)},
 		{"Ações", FormatMoney(portfolioValue)},
 		{"Dividendos/ano", FormatMoney(annualDividends)},
+		{"Caixa dois", FormatMoney(fam.SlushFundCash)},
+		{"Risco de governança", fmt.Sprintf("%d/100", w.RelatedPartyRisk)},
+		{"Salário anual", FormatMoney(player.Salary)},
+		{"Cargo", string(player.Role)},
 	})...)
 	head = append(head,
 		"",

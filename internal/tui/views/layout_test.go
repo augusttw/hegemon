@@ -31,6 +31,16 @@ func TestMainViewsFitTerminalWidth(t *testing.T) {
 		"global":      func(width int) string { return RenderGlobal(w, width) },
 		"history":     func(width int) string { return RenderHistory(w, width) },
 		"help":        func(width int) string { return RenderHelp(width) },
+		"diversion":   func(width int) string { return RenderModalDiversion(w, 2, false, width) },
+		"career": func(width int) string {
+			return RenderModalCareer(w, []CareerItem{
+				{Kind: "resign", Title: "Renunciar ao cargo de CEO", Detail: "Mantém ações e assento no conselho.", Eligibility: "controle majoritário"},
+				{Kind: "corp", Title: "Aegis Dynamics Group", Detail: "$450B · você detém 0% · setor defesa", Eligibility: "voto do conselho ($3M de campanha)"},
+				{Kind: "found", Title: "Fundar nova empresa", Detail: "Capital $25M + $2M · setor IA", Eligibility: "patrimônio suficiente"},
+			}, 1, "ai", width)
+		},
+		"contract":       func(width int) string { return RenderModalContract(w, 0, 0, 0, 0, 1, 1, false, width) },
+		"contract_terms": func(width int) string { return RenderModalContract(w, 3, 0, 0, 0, 4, 3, true, width) },
 	}
 
 	for name, render := range renderers {

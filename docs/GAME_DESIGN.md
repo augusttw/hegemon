@@ -74,3 +74,11 @@ Six serialized arcs (nemesis ascension, state capture, the bubble, succession wa
 ## 10. Consequence Chains
 
 Situations and events can schedule future triggers (`rival_acquired_startup`, regulator escalation, nemesis retaliation). Multi-stage dilemmas escalate when a deadline is missed instead of expiring with a generic message. Declining an opportunity has a follow-up; ignoring a crisis has a priced outcome; risk consequences are specific to each option.
+
+## 11. Self-Dealing, Careers & Intercompany Commerce
+
+The protagonist is not permanently welded to one company. A career room allows resigning the CEO seat while retaining shares and a board chair, taking over another company through majority control or a funded board vote, or founding a new private company with personal capital.
+
+Corporate cash can be moved to the dynasty through disclosed related-party transfers or covert diversions into a slush fund. Disclosed transfers require board support and create a paper trail; covert ones build forensic exposure. High governance risk triggers a forensic audit with real choices: repay, scapegoat the CFO, bribe the auditor, or resign before the regulator arrives. The slush fund can be laundered into personal wealth or used to buy board loyalty without corporate minutes.
+
+Companies can also contract each other for consulting, industrial components, chips, marketing, security and IP licensing. Each contract transfers real cash weekly and delivers a physical or operational benefit. When the seller is under player influence, the contract becomes a related-party transaction: disclosed deals need board approval, covert deals can drain a company into another one you own, and prices far above the arm's-length rate feed the same audit system.

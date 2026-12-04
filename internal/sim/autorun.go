@@ -97,6 +97,39 @@ func AutoResolveSituation(w *domain.World, cal *calendar.Date, content *data.Con
 	if eff.TechBonus != 0 && playerCorp != nil {
 		playerCorp.TechRating += eff.TechBonus
 	}
+	if playerFam != nil {
+		if eff.FamilyCashDelta > 0 {
+			playerFam.TrustFundCash += eff.FamilyCashDelta
+		} else if eff.FamilyCashDelta < 0 {
+			need := -eff.FamilyCashDelta
+			fromSlush := need
+			if fromSlush > playerFam.SlushFundCash {
+				fromSlush = playerFam.SlushFundCash
+			}
+			playerFam.SlushFundCash -= fromSlush
+			need -= fromSlush
+			if need <= playerFam.TrustFundCash {
+				playerFam.TrustFundCash -= need
+			}
+		}
+		if eff.SlushFundDelta != 0 {
+			playerFam.SlushFundCash += eff.SlushFundDelta
+			if playerFam.SlushFundCash < 0 {
+				playerFam.SlushFundCash = 0
+			}
+		}
+	}
+	if eff.RelatedPartyRiskDelta != 0 {
+		w.RelatedPartyRisk += eff.RelatedPartyRiskDelta
+		if w.RelatedPartyRisk < 0 {
+			w.RelatedPartyRisk = 0
+		} else if w.RelatedPartyRisk > 100 {
+			w.RelatedPartyRisk = 100
+		}
+	}
+	if eff.ForcePlayerResign && playerCorp != nil {
+		VacateCEOSpot(w, cal, playerCorp.ID, sit.Title)
+	}
 
 	sit.SelectedOptionID = chosen.ID
 	sit.IsResolved = true

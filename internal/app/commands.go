@@ -1732,6 +1732,16 @@ func (c ResolveSituationOptionCommand) Execute(app *App) error {
 	if chosenOption.MinCounterIntel > 0 && (playerCorp == nil || playerCorp.CounterIntelRating < chosenOption.MinCounterIntel) {
 		return fmt.Errorf("requisito não atendido: contrainteligência mínima %d", chosenOption.MinCounterIntel)
 	}
+	familyCash := int64(0)
+	if playerFam != nil {
+		familyCash = playerFam.TrustFundCash + playerFam.SlushFundCash
+	}
+	if chosenOption.MinFamilyCash > 0 && familyCash < chosenOption.MinFamilyCash {
+		return fmt.Errorf("requisito não atendido: caixa familiar disponível insuficiente (necessário $%d)", chosenOption.MinFamilyCash)
+	}
+	if chosenOption.MinSlushFund > 0 && (playerFam == nil || playerFam.SlushFundCash < chosenOption.MinSlushFund) {
+		return fmt.Errorf("requisito não atendido: caixa dois insuficiente")
+	}
 
 	eff := chosenOption.Effects
 
@@ -1970,6 +1980,45 @@ func (c ResolveSituationOptionCommand) Execute(app *App) error {
 			_ = playerCorp.TransferShares("Public Float", player.ID, shares)
 		}
 	}
+	if eff.FamilyCashDelta != 0 && playerFam != nil {
+		if eff.FamilyCashDelta > 0 {
+			playerFam.TrustFundCash += eff.FamilyCashDelta
+		} else {
+			need := -eff.FamilyCashDelta
+			fromSlush := need
+			if fromSlush > playerFam.SlushFundCash {
+				fromSlush = playerFam.SlushFundCash
+			}
+			playerFam.SlushFundCash -= fromSlush
+			need -= fromSlush
+			if need > playerFam.TrustFundCash {
+				return fmt.Errorf("caixa familiar insuficiente para a reparação")
+			}
+			playerFam.TrustFundCash -= need
+		}
+	}
+	if eff.SlushFundDelta != 0 && playerFam != nil {
+		if eff.SlushFundDelta < 0 && playerFam.SlushFundCash < -eff.SlushFundDelta {
+			return fmt.Errorf("caixa dois insuficiente para esta operação")
+		}
+		playerFam.SlushFundCash += eff.SlushFundDelta
+		if playerFam.SlushFundCash < 0 {
+			playerFam.SlushFundCash = 0
+		}
+	}
+	if eff.RelatedPartyRiskDelta != 0 {
+		w.RelatedPartyRisk += eff.RelatedPartyRiskDelta
+		if w.RelatedPartyRisk < 0 {
+			w.RelatedPartyRisk = 0
+		} else if w.RelatedPartyRisk > 100 {
+			w.RelatedPartyRisk = 100
+		}
+	}
+	if eff.ForcePlayerResign && playerCorp != nil {
+		if successor := sim.VacateCEOSpot(w, &app.Calendar, playerCorp.ID, sit.Title); successor == nil {
+			return fmt.Errorf("o conselho não aceitou a renúncia")
+		}
+	}
 	if eff.MALeverageGain != 0 && playerCorp != nil {
 		playerCorp.MAEdge += eff.MALeverageGain
 		if playerCorp.MAEdge > 100 {
@@ -2117,6 +2166,17 @@ func (c ResolveSituationOptionCommand) Execute(app *App) error {
 			} else if playerCorp.SecurityRating > 100 {
 				playerCorp.SecurityRating = 100
 			}
+		}
+		if re.RelatedPartyRisk != 0 {
+			w.RelatedPartyRisk += re.RelatedPartyRisk
+			if w.RelatedPartyRisk < 0 {
+				w.RelatedPartyRisk = 0
+			} else if w.RelatedPartyRisk > 100 {
+				w.RelatedPartyRisk = 100
+			}
+		}
+		if re.ForceResign && playerCorp != nil {
+			sim.VacateCEOSpot(w, &app.Calendar, playerCorp.ID, "risco materializado em auditoria de governança")
 		}
 	}
 

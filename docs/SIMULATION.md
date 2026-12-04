@@ -86,3 +86,11 @@ Weekly dilemma selection is deterministic and state-aware:
 ### 10. Narrative Arcs
 
 Six serialized arcs advance in chapters. Each chapter is a full `Situation` with the shared option/effect schema, linked by `ArcID`/`ArcChapter`. Resolving a chapter advances the arc state and schedules the next chapter after a gap; completion writes a chronicle entry and a strategic alert. Arc state, chapter history and scheduled triggers are part of the save format (version 5).
+
+### 11. Self-Dealing & Governance Risk
+
+`RelatedPartyRisk` is a conserved exposure score. Covert cash diversions add risk proportional to the amount relative to the company's revenue; disclosed transfers add less. Risk decays by one point every four weeks. Once exposure is high, `TickCorporateGovernance` draws a deterministic audit from the seeded PRNG and surfaces `SitEmbezzlementAudit`. Choices can repay from family cash, scapegoat the CFO, bribe with slush cash, or force the protagonist to resign. Ignoring the deadline produces a fine and forced resignation.
+
+### 12. Intercompany Contracts
+
+`IntercompanyContract` transfers a fixed weekly amount from buyer to seller for a service. The seller must be able to deliver (chips require a semiconductor division, marketing a media division, IP a technology base). The engine applies the real operational benefit (quality, inventory, brand, security, tech) and, for related parties, feeds governance risk. Fair value scales with buyer revenue; overpricing is the corruption surface. Contracts are serialized and settle weekly.

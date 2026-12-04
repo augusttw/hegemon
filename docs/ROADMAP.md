@@ -77,3 +77,14 @@
 - [x] Expanded library: 40 events, 17 situation archetypes, 20 rumor templates, 10 nemesis schemes, 4 media outlets per market
 - [x] Dynamic actor names for executives, spouses, founders and marriage candidates
 - [x] Full-world determinism and save/load diff tests
+
+## Phase 10: Self-Dealing, Careers & Intercompany Commerce
+- [x] Covert corporate cash diversion into a dynasty slush fund
+- [x] Disclosed related-party transfers with board approval
+- [x] Governance-risk score, forensic audit situation and forced resignation
+- [x] Slush-fund laundering and board bribery
+- [x] CEO compensation packages with board votes and reputational risk
+- [x] Resign CEO, assume another company and found a new private company
+- [x] Intercompany contracts for consulting, chips, components, marketing, security and IP
+- [x] Related-party contract detection, fair-value pricing and audit exposure
+- [x] Weekly real cash settlement and operational service benefits

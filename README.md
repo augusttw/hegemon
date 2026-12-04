@@ -59,6 +59,10 @@ go test -v ./...
 - `U` na aba Corporação: Emitir novas ações (diluição)
 - `K` na aba Corporação: Articular moção de destituição do CEO / proxy fight (CTO, conselheiro ou ≥10%)
 - `Z` / `M` na aba Corporação: Programa de segurança / campanha de marca corporativa
+- `T` na aba Corporação: Contrato intercompany (consultoria, chips, componentes, marketing, segurança ou IP)
+- `Y` na aba Corporação: Renegociar o pacote salarial do CEO
+- `J` na aba Visão Geral: Sala de carreira (renunciar, assumir outra empresa ou fundar uma nova)
+- `G` / `L` / `V` na aba Dinastia: Desviar caixa / lavar caixa dois / subornar conselheiro
 - `X` / `x` na aba Visão Geral: Ciclar / executar contra-medida contra o arqui-rival
 - `R` na aba Inteligência: Ciclar o rumor selecionado antes de investigar
 - `?`: Abrir/fechar o manual de ajuda

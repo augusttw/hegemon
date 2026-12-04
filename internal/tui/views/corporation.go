@@ -260,6 +260,39 @@ func RenderCorporation(w *domain.World, selectedDebtIdx int, width int) string {
 	}
 	b.WriteString("\n" + strings.Join(Panel("CONSELHO DE ADMINISTRAÇÃO", width, boardBody...), "\n"))
 
+	contractBody := []string{}
+	for _, contract := range w.IntercompanyContracts {
+		if contract.BuyerCorpID != corp.ID && contract.SellerCorpID != corp.ID {
+			continue
+		}
+		counterpartID := contract.SellerCorpID
+		role := "contratada"
+		if contract.SellerCorpID == corp.ID {
+			counterpartID = contract.BuyerCorpID
+			role = "contratante"
+		}
+		counterpart := counterpartID
+		if c := w.Corporations[counterpartID]; c != nil {
+			counterpart = c.Name
+		}
+		mode := RenderBadge("sigiloso", "red")
+		if contract.Disclosed {
+			mode = RenderBadge("divulgado", "gold")
+		}
+		related := ""
+		if contract.RelatedParty {
+			related = "  " + RenderBadge("parte relacionada", "purple")
+		}
+		contractBody = append(contractBody,
+			fmt.Sprintf("%s %s  %s", StyleText.Render(string(contract.Service)), StyleMuted.Render(role+": "+Truncate(counterpart, 22)), mode+related),
+			fmt.Sprintf("   %s/semana · %d semanas restantes", FormatMoney(contract.WeeklyAmount), contract.RemainingWeeks),
+		)
+	}
+	if len(contractBody) == 0 {
+		contractBody = append(contractBody, StyleMuted.Render("Nenhum contrato intercompany ativo. Pressione T para contratar outra empresa."))
+	}
+	b.WriteString("\n" + strings.Join(Panel("CONTRATOS INTERCOMPANY", width, contractBody...), "\n"))
+
 	return b.String()
 }
 

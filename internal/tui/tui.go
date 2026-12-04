@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"hegemon/internal/app"
 	"hegemon/internal/data/save"
+	"hegemon/internal/domain"
 	"hegemon/internal/domain/ai"
 	"hegemon/internal/domain/corporation"
 	"hegemon/internal/domain/family"
@@ -38,6 +39,9 @@ const (
 	StateModalCovertHeist
 	StateModalDynastyAction
 	StateModalVictory
+	StateModalDiversion
+	StateModalCareer
+	StateModalContract
 	StateSaveMenu
 	StateLoadMenu
 	StateHelpOverlay
@@ -111,6 +115,17 @@ type Model struct {
 	HeistTechIdx       int
 	NemesisCounterSel  int
 	IntelAllocIdx      int
+	DiversionAmountIdx int
+	DiversionDisclosed bool
+	CareerCursor       int
+	CareerSectorIdx    int
+	ContractBuyerIdx   int
+	ContractSellerIdx  int
+	ContractServiceIdx int
+	ContractAmountIdx  int
+	ContractWeeksIdx   int
+	ContractDisclosed  bool
+	ContractStep       int
 	DynastyActionMode  int // 0: Marriage, 1: Mentorship, 2: Scandal
 	DynastyActionIdx   int
 }
@@ -118,27 +133,31 @@ type Model struct {
 // NewModel creates an initialized TUI model.
 func NewModel(application *app.App) Model {
 	return Model{
-		App:               application,
-		State:             StateNewGame,
-		CurrentTab:        views.TabDashboard,
-		Styles:            DefaultStyles(),
-		Width:             100,
-		Height:            30,
-		FeedbackMessage:   "Bem-vindo ao HEGEMON. Selecione um cenário para iniciar seu império.",
-		SelectedChoice:    0,
-		SelectedScenario:  0,
-		SelectedCharacter: 0,
-		NewGameStep:       0,
-		SelectedDivision:  0,
-		SelectedDebtIdx:   0,
-		SelectedTechIdx:   0,
-		LoanBankIdx:       0,
-		LoanAmountIdx:     1,
-		IntlCountryIdx:    0,
-		IntlSectorIdx:     0,
-		IntelTargetIdx:    0,
-		IntelOpTypeIdx:    0,
-		NemesisCounterSel: -1,
+		App:                application,
+		State:              StateNewGame,
+		CurrentTab:         views.TabDashboard,
+		Styles:             DefaultStyles(),
+		Width:              100,
+		Height:             30,
+		FeedbackMessage:    "Bem-vindo ao HEGEMON. Selecione um cenário para iniciar seu império.",
+		SelectedChoice:     0,
+		SelectedScenario:   0,
+		SelectedCharacter:  0,
+		NewGameStep:        0,
+		SelectedDivision:   0,
+		SelectedDebtIdx:    0,
+		SelectedTechIdx:    0,
+		LoanBankIdx:        0,
+		LoanAmountIdx:      1,
+		IntlCountryIdx:     0,
+		IntlSectorIdx:      0,
+		IntelTargetIdx:     0,
+		IntelOpTypeIdx:     0,
+		NemesisCounterSel:  -1,
+		DiversionAmountIdx: 2,
+		CareerCursor:       0,
+		CareerSectorIdx:    0,
+		ContractWeeksIdx:   1,
 	}
 }
 
@@ -212,6 +231,12 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			return m.updateModalCovertHeist(key)
 		case StateModalDynastyAction:
 			return m.updateModalDynastyAction(key)
+		case StateModalDiversion:
+			return m.updateModalDiversion(key)
+		case StateModalCareer:
+			return m.updateModalCareer(key)
+		case StateModalContract:
+			return m.updateModalContract(key)
 		case StateModalVictory:
 			return m.updateModalVictory(key)
 		case StateSaveMenu:
@@ -1282,6 +1307,295 @@ func (m Model) updateModalDynastyAction(key string) (tea.Model, tea.Cmd) {
 	return m, nil
 }
 
+func (m Model) updateModalDiversion(key string) (tea.Model, tea.Cmd) {
+	amounts := []int64{1_000_000, 5_000_000, 10_000_000, 25_000_000, 50_000_000}
+	switch key {
+	case "up", "k":
+		if m.DiversionAmountIdx > 0 {
+			m.DiversionAmountIdx--
+		}
+	case "down", "j":
+		if m.DiversionAmountIdx < len(amounts)-1 {
+			m.DiversionAmountIdx++
+		}
+	case "tab":
+		m.DiversionDisclosed = !m.DiversionDisclosed
+	case "enter":
+		if err := m.App.ExecuteCommand(app.DivertCorporateFundsCommand{
+			Amount:    amounts[m.DiversionAmountIdx],
+			Disclosed: m.DiversionDisclosed,
+		}); err != nil {
+			m.FeedbackMessage = fmt.Sprintf("Transferência não autorizada: %v", err)
+			return m, nil
+		}
+		if m.DiversionDisclosed {
+			m.FeedbackMessage = "Transação com parte relacionada aprovada e divulgada ao conselho."
+		} else {
+			m.FeedbackMessage = "Transferência sigilosa concluída. O caixa dois cresceu e o risco de auditoria subiu."
+		}
+		m.State = StateInGame
+	case "esc":
+		m.State = StateInGame
+	}
+	return m, nil
+}
+
+func corpPrimarySector(c *corporation.Corporation) string {
+	if c != nil && len(c.Divisions) > 0 {
+		return c.Divisions[0].SectorID
+	}
+	return "—"
+}
+
+func (m Model) careerItems() []views.CareerItem {
+	items := []views.CareerItem{}
+	player := m.App.World.GetPlayer()
+	corp := m.App.World.GetPlayerCorp()
+	if player == nil {
+		return items
+	}
+	if corp != nil && corp.CEO_ID == player.ID {
+		items = append(items, views.CareerItem{
+			Kind: "resign", Title: "Renunciar ao cargo de CEO",
+			Detail: "Mantém suas ações e o assento no conselho; encerra salário e autoridade executiva.",
+		})
+	}
+	sellers := make([]*corporation.Corporation, 0)
+	for _, c := range m.App.World.Corporations {
+		if c == nil || c.IsBankrupt {
+			continue
+		}
+		if corp != nil && c.ID == corp.ID && corp.CEO_ID == player.ID {
+			continue // already running it
+		}
+		sellers = append(sellers, c)
+	}
+	sort.Slice(sellers, func(i, j int) bool {
+		if sellers[i].Valuation == sellers[j].Valuation {
+			return sellers[i].ID < sellers[j].ID
+		}
+		return sellers[i].Valuation > sellers[j].Valuation
+	})
+	limit := len(sellers)
+	if limit > 8 {
+		limit = 8
+	}
+	currentCEO := corp != nil && corp.CEO_ID == player.ID
+	for i := 0; i < limit; i++ {
+		target := sellers[i]
+		ownership := m.App.PlayerOwnership(target)
+		eligibility := "sem acesso acionário"
+		switch {
+		case currentCEO:
+			eligibility = "renuncie ao cargo atual primeiro"
+		case ownership >= 50:
+			eligibility = "controle majoritário"
+		case ownership >= 10 || player.Attributes.Network >= 70:
+			eligibility = "voto do conselho ($3M de campanha)"
+		}
+		items = append(items, views.CareerItem{
+			Kind: "corp", CorpID: target.ID,
+			Title:       target.Name,
+			Detail:      fmt.Sprintf("%s · %s · você detém %.0f%% · %s", views.FormatMoney(target.Valuation), views.FormatMoney(target.Cash), ownership, views.SectorLabel(corpPrimarySector(target))),
+			Eligibility: eligibility,
+		})
+	}
+	sector := m.currentCareerSector()
+	foundEligibility := "patrimônio suficiente"
+	if currentCEO {
+		foundEligibility = "renuncie ao cargo atual primeiro"
+	} else if player.Wealth < 27_000_000 {
+		foundEligibility = "exige $27M de patrimônio pessoal"
+	}
+	items = append(items, views.CareerItem{
+		Kind: "found", Title: "Fundar nova empresa",
+		Detail:      fmt.Sprintf("Capital de $25M + $2M de estrutura · setor %s", views.SectorLabel(sector)),
+		Eligibility: foundEligibility,
+	})
+	return items
+}
+
+func (m Model) currentCareerSector() string {
+	if m.App.Content == nil || len(m.App.Content.Sectors) == 0 {
+		return "ai"
+	}
+	idx := m.CareerSectorIdx % len(m.App.Content.Sectors)
+	return m.App.Content.Sectors[idx].ID
+}
+
+func (m Model) updateModalCareer(key string) (tea.Model, tea.Cmd) {
+	items := m.careerItems()
+	if len(items) == 0 {
+		m.State = StateInGame
+		return m, nil
+	}
+	if m.CareerCursor < 0 || m.CareerCursor >= len(items) {
+		m.CareerCursor = 0
+	}
+	switch key {
+	case "up", "k":
+		if m.CareerCursor > 0 {
+			m.CareerCursor--
+		}
+	case "down", "j":
+		if m.CareerCursor < len(items)-1 {
+			m.CareerCursor++
+		}
+	case "tab":
+		if m.App.Content != nil && len(m.App.Content.Sectors) > 0 {
+			m.CareerSectorIdx = (m.CareerSectorIdx + 1) % len(m.App.Content.Sectors)
+		}
+	case "enter":
+		item := items[m.CareerCursor]
+		var err error
+		switch item.Kind {
+		case "resign":
+			err = m.App.ExecuteCommand(app.ResignAsCEOCommand{})
+		case "corp":
+			err = m.App.ExecuteCommand(app.AssumeCEOCommand{TargetCorpID: item.CorpID})
+		case "found":
+			err = m.App.ExecuteCommand(app.FoundNewCompanyCommand{
+				SectorID: m.currentCareerSector(),
+				Capital:  25_000_000,
+			})
+		}
+		if err != nil {
+			m.FeedbackMessage = fmt.Sprintf("Movimento de carreira bloqueado: %v", err)
+			return m, nil
+		}
+		m.FeedbackMessage = "Movimento de carreira concluído."
+		m.State = StateInGame
+	case "esc":
+		m.State = StateInGame
+	}
+	return m, nil
+}
+
+func contractSellerList(w *domain.World) []*corporation.Corporation {
+	return views.ContractSellers(w)
+}
+
+func contractServiceList(seller *corporation.Corporation) []corporation.ServiceType {
+	services := []corporation.ServiceType{
+		corporation.ServiceConsulting, corporation.ServiceComponents, corporation.ServiceChips,
+		corporation.ServiceMarketing, corporation.ServiceSecurity, corporation.ServiceIP,
+	}
+	valid := make([]corporation.ServiceType, 0, len(services))
+	for _, service := range services {
+		if corporation.SellerCanDeliver(seller, service) {
+			valid = append(valid, service)
+		}
+	}
+	if len(valid) == 0 {
+		return services
+	}
+	return valid
+}
+
+func (m Model) updateModalContract(key string) (tea.Model, tea.Cmd) {
+	buyers := views.ContractBuyers(m.App.World)
+	if len(buyers) == 0 {
+		m.State = StateInGame
+		return m, nil
+	}
+	if m.ContractBuyerIdx < 0 || m.ContractBuyerIdx >= len(buyers) {
+		m.ContractBuyerIdx = 0
+	}
+	allSellers := contractSellerList(m.App.World)
+	sellers := make([]*corporation.Corporation, 0, len(allSellers))
+	for _, candidate := range allSellers {
+		if candidate.ID != buyers[m.ContractBuyerIdx].ID {
+			sellers = append(sellers, candidate)
+		}
+	}
+	if len(sellers) == 0 {
+		m.State = StateInGame
+		return m, nil
+	}
+	sellerLimit := len(sellers)
+	if sellerLimit > 8 {
+		sellerLimit = 8
+	}
+	if m.ContractSellerIdx >= sellerLimit {
+		m.ContractSellerIdx = 0
+	}
+	buyer := buyers[m.ContractBuyerIdx]
+	seller := sellers[m.ContractSellerIdx]
+	services := contractServiceList(seller)
+	if m.ContractServiceIdx < 0 || m.ContractServiceIdx >= len(services) {
+		m.ContractServiceIdx = 0
+	}
+	amounts := []int64{1_000_000, 5_000_000, 10_000_000, 25_000_000, 50_000_000}
+	weeks := []int{4, 13, 26, 52}
+
+	switch key {
+	case "up", "k":
+		if m.ContractStep == 0 && m.ContractBuyerIdx > 0 {
+			m.ContractBuyerIdx--
+		} else if m.ContractStep == 1 && m.ContractSellerIdx > 0 {
+			m.ContractSellerIdx--
+		} else if m.ContractStep == 2 && m.ContractServiceIdx > 0 {
+			m.ContractServiceIdx--
+		} else if m.ContractStep == 3 && m.ContractAmountIdx > 0 {
+			m.ContractAmountIdx--
+		}
+	case "down", "j":
+		if m.ContractStep == 0 && m.ContractBuyerIdx < len(buyers)-1 {
+			m.ContractBuyerIdx++
+		} else if m.ContractStep == 1 && m.ContractSellerIdx < sellerLimit-1 {
+			m.ContractSellerIdx++
+		} else if m.ContractStep == 2 && m.ContractServiceIdx < len(services)-1 {
+			m.ContractServiceIdx++
+		} else if m.ContractStep == 3 && m.ContractAmountIdx < len(amounts)-1 {
+			m.ContractAmountIdx++
+		}
+	case "left", "h":
+		if m.ContractStep == 3 && m.ContractWeeksIdx > 0 {
+			m.ContractWeeksIdx--
+		}
+	case "right", "l":
+		if m.ContractStep == 3 && m.ContractWeeksIdx < len(weeks)-1 {
+			m.ContractWeeksIdx++
+		}
+	case "tab":
+		if m.ContractStep == 3 {
+			m.ContractDisclosed = !m.ContractDisclosed
+		}
+	case "enter":
+		switch m.ContractStep {
+		case 0:
+			m.ContractStep = 1
+			m.ContractSellerIdx = 0
+		case 1:
+			m.ContractStep = 2
+			m.ContractServiceIdx = 0
+		case 2:
+			m.ContractStep = 3
+		default:
+			if err := m.App.ExecuteCommand(app.SignIntercompanyContractCommand{
+				BuyerCorpID:  buyer.ID,
+				SellerCorpID: seller.ID,
+				Service:      services[m.ContractServiceIdx],
+				WeeklyAmount: amounts[m.ContractAmountIdx],
+				Weeks:        weeks[m.ContractWeeksIdx],
+				Disclosed:    m.ContractDisclosed,
+			}); err != nil {
+				m.FeedbackMessage = fmt.Sprintf("Contrato não assinado: %v", err)
+				return m, nil
+			}
+			m.FeedbackMessage = fmt.Sprintf("Contrato intercompany assinado: %s paga %s.", buyer.Name, seller.Name)
+			m.State = StateInGame
+		}
+	case "esc":
+		if m.ContractStep > 0 {
+			m.ContractStep--
+		} else {
+			m.State = StateInGame
+		}
+	}
+	return m, nil
+}
+
 func (m Model) updateModalVictory(key string) (tea.Model, tea.Cmd) {
 	switch key {
 	case "enter", "esc", "space":
@@ -1457,6 +1771,9 @@ func (m *Model) handleTabAction(key string) {
 			} else {
 				m.FeedbackMessage = "Próxima orientação estratégica carregada no painel."
 			}
+		} else if key == "j" || key == "J" {
+			m.CareerCursor = 0
+			m.State = StateModalCareer
 		} else if key == "x" || key == "X" {
 			if len(m.App.World.ActiveScandals) > 0 {
 				m.DynastyActionMode = 2
@@ -1586,6 +1903,24 @@ func (m *Model) handleTabAction(key string) {
 				m.FeedbackMessage = fmt.Sprintf("Campanha de marca não aprovada: %v", err)
 			} else {
 				m.FeedbackMessage = fmt.Sprintf("Campanha global de marca concluída. Brand rating agora em %d/100.", corp.BrandRating)
+			}
+		case "t", "T":
+			m.ContractStep = 0
+			m.ContractBuyerIdx = 0
+			m.ContractSellerIdx = 0
+			m.ContractServiceIdx = 0
+			m.ContractAmountIdx = 1
+			m.ContractWeeksIdx = 1
+			m.ContractDisclosed = false
+			m.State = StateModalContract
+		case "y", "Y":
+			targetSalary := int64(5_000_000)
+			if corp.CEO_ID != m.App.World.PlayerPersonID {
+				m.FeedbackMessage = "Apenas o CEO em exercício pode renegociar o próprio pacote."
+			} else if err := m.App.ExecuteCommand(app.SetOwnCompensationCommand{AnnualSalary: targetSalary}); err != nil {
+				m.FeedbackMessage = fmt.Sprintf("Pacote executivo rejeitado: %v", err)
+			} else {
+				m.FeedbackMessage = fmt.Sprintf("Novo pacote executivo aprovado: %s por ano.", views.FormatMoney(targetSalary))
 			}
 		case "h", "H":
 			bestID, bestScore := "", -1
@@ -1860,6 +2195,41 @@ func (m *Model) handleTabAction(key string) {
 			m.DynastyActionMode = 0
 			m.DynastyActionIdx = 0
 			m.State = StateModalDynastyAction
+		case "g", "G":
+			m.DiversionAmountIdx = 2
+			m.DiversionDisclosed = false
+			m.State = StateModalDiversion
+		case "l", "L":
+			if fam == nil || fam.SlushFundCash < 10_000_000 {
+				m.FeedbackMessage = "Caixa dois insuficiente para lavar $10M."
+			} else if err := m.App.ExecuteCommand(app.LaunderSlushFundCommand{Amount: 10_000_000}); err != nil {
+				m.FeedbackMessage = fmt.Sprintf("Lavagem não concluída: %v", err)
+			} else {
+				m.FeedbackMessage = "Lavagem concluída: $8M líquidos entraram no patrimônio pessoal."
+			}
+		case "v", "V":
+			if fam == nil || fam.SlushFundCash < 5_000_000 {
+				m.FeedbackMessage = "Caixa dois insuficiente para subornar um conselheiro."
+			} else if corp == nil || len(corp.Board) == 0 {
+				m.FeedbackMessage = "Nenhum conselho ativo para influenciar."
+			} else {
+				idx, lowest := -1, 101
+				for i, member := range corp.Board {
+					if member.IsPlayer {
+						continue
+					}
+					if member.Loyalty < lowest {
+						idx, lowest = i, member.Loyalty
+					}
+				}
+				if idx < 0 {
+					m.FeedbackMessage = "Não há conselheiro independente para subornar."
+				} else if err := m.App.ExecuteCommand(app.BribeBoardMemberCommand{DirectorIndex: idx, Amount: 5_000_000}); err != nil {
+					m.FeedbackMessage = fmt.Sprintf("Suborno não concluído: %v", err)
+				} else {
+					m.FeedbackMessage = fmt.Sprintf("Conselheiro %s recebeu $5M do caixa dois e agora vota com você.", corp.Board[idx].SeatTitle)
+				}
+			}
 		case "t", "T":
 			m.DynastyActionMode = 1
 			m.DynastyActionIdx = 0
@@ -2308,6 +2678,15 @@ func (m Model) View() tea.View {
 	case StateModalDynastyAction:
 		v = tea.NewView(views.RenderModalDynastyAction(m.App.World, m.DynastyActionMode, m.DynastyActionIdx, m.Width))
 
+	case StateModalDiversion:
+		v = tea.NewView(views.RenderModalDiversion(m.App.World, m.DiversionAmountIdx, m.DiversionDisclosed, m.Width))
+
+	case StateModalCareer:
+		v = tea.NewView(views.RenderModalCareer(m.App.World, m.careerItems(), m.CareerCursor, m.currentCareerSector(), m.Width))
+
+	case StateModalContract:
+		v = tea.NewView(views.RenderModalContract(m.App.World, m.ContractStep, m.ContractBuyerIdx, m.ContractSellerIdx, m.ContractServiceIdx, m.ContractAmountIdx, m.ContractWeeksIdx, m.ContractDisclosed, m.Width))
+
 	case StateModalVictory:
 		v = tea.NewView(views.RenderModalVictory(m.App.World, m.App.Calendar, m.Width))
 
@@ -2545,9 +2924,9 @@ func (m Model) renderFooter() []string {
 		context := ""
 		switch m.CurrentTab {
 		case views.TabDashboard:
-			context = key("e", "situações") + "  " + key("Y", "guia") + "  " + key("x/X", "contra-rival")
+			context = key("e", "situações") + "  " + key("J", "carreira") + "  " + key("x/X", "contra-rival")
 		case views.TabCorporation:
-			context = key("V", "conselho") + "  " + key("K", "golpe") + "  " + key("I", "IPO") + "  " + key("D", "bancos") + "  " + key("Z", "segurança") + "  " + key("M", "marca")
+			context = key("V", "conselho") + "  " + key("K", "golpe") + "  " + key("T", "contrato") + "  " + key("Y", "salário") + "  " + key("Z", "segurança") + "  " + key("M", "marca")
 		case views.TabDivisions:
 			context = key("C", "capex") + "  " + key("P", "preço") + "  " + key("I", "expansão")
 		case views.TabRD:
@@ -2555,7 +2934,7 @@ func (m Model) renderFooter() []string {
 		case views.TabMarkets:
 			context = key("←/→", "país") + "  " + key("G", "guerra de preço") + "  " + key("B/S", "ações")
 		case views.TabDynasty:
-			context = key("M", "casamento") + "  " + key("T", "mentoria") + "  " + key("H", "holding")
+			context = key("G", "desvio") + "  " + key("L", "lavar") + "  " + key("V", "suborno") + "  " + key("H", "holding")
 		case views.TabIntel:
 			context = key("I", "investigar") + "  " + key("R", "rumor") + "  " + key("T", "alvo") + "  " + key("P", "pilar") + "  " + key("O", "operações")
 		case views.TabPolitics:

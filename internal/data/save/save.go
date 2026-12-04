@@ -11,10 +11,10 @@ import (
 	"time"
 )
 
-// CurrentSaveVersion 5 adds narrative state: situation/event history,
-// scheduled consequence chains and active arcs. Older saves load with zero
-// values for these additive fields.
-const CurrentSaveVersion = 5
+// CurrentSaveVersion 6 adds self-dealing, slush funds, governance risk,
+// intercompany contracts and career state. Older saves load with zero values
+// for the additive fields.
+const CurrentSaveVersion = 6
 
 // SaveMetadata provides basic header information for save slot lists.
 type SaveMetadata struct {

@@ -41,6 +41,7 @@ func MarketKey(countryID, sectorID string) string {
 // CompetitorProfile contains normalized operational metrics for calculating systemic market power.
 type CompetitorProfile struct {
 	CorpID            string
+	Scale             int64   // annualized revenue / capacity base
 	PriceLevel        float64 // 1.0 is standard market price
 	QualityRating     float64 // 0 - 100
 	TechAdvantage     float64 // 0 - 100
@@ -48,7 +49,10 @@ type CompetitorProfile struct {
 	DistributionReach float64 // 0 - 100
 }
 
-// RecalculateMarketShares computes exact competitive market shares using multi-factor power functions.
+// RecalculateMarketShares computes market shares by blending the competitor's
+// real scale with its competitive quality. Scale is linear so a tiny startup
+// cannot capture the same share as a global conglomerate just by having good
+// ratings.
 func (m *Market) RecalculateMarketShares(competitors []CompetitorProfile) {
 	if len(competitors) == 0 {
 		m.MarketShares = make(map[string]float64)
@@ -79,10 +83,20 @@ func (m *Market) RecalculateMarketShares(competitors []CompetitorProfile) {
 		if dist < 1.0 {
 			dist = 1.0
 		}
+		scale := c.Scale
+		if scale < 1 {
+			scale = 1
+		}
 
-		// Nonlinear systemic power equation
-		qpRatio := quality / price
-		power := math.Pow(qpRatio, 1.2) * math.Pow(tech/10.0, 1.4) * math.Pow(brand/10.0, 0.8) * math.Pow(dist/10.0, 0.7)
+		// Competitive multipliers hover around 1.0; scale is the dominant term.
+		competitive := math.Pow(quality/price/70.0, 0.35) *
+			math.Pow(tech/70.0, 0.25) *
+			math.Pow(brand/70.0, 0.20) *
+			math.Pow(dist/70.0, 0.20)
+		if competitive < 0.05 {
+			competitive = 0.05
+		}
+		power := float64(scale) * competitive
 		if power < 0.001 {
 			power = 0.001
 		}

@@ -762,6 +762,17 @@ func (c InvestDivisionCommand) Execute(app *App) error {
 		}
 	}
 
+	// Every capital program also expands the division's physical ability to
+	// serve demand. Distribution-focused capex adds more capacity per dollar.
+	capacityMultiplier := 1.5
+	if c.Focus == "Distribution" || c.Focus == "Reach" {
+		capacityMultiplier = 2.5
+	}
+	div.AnnualCapacity += int64(float64(c.Amount) * capacityMultiplier)
+	if div.AnnualCapacity < 1_000_000 {
+		div.AnnualCapacity = 1_000_000
+	}
+	sim.RefreshMarketShares(app.World)
 	return nil
 }
 
@@ -1081,6 +1092,7 @@ func (c ExpandInternationalDivisionCommand) Execute(app *App) error {
 
 	corp.AddDivision(newDiv)
 	corp.RecalculateValuation()
+	sim.RefreshMarketShares(app.World)
 
 	app.World.Archive.AddChronicle(app.Calendar.Year, app.Calendar.Week, app.Calendar.String(),
 		"Mundialização Corporativa", fmt.Sprintf("Fundada nova filial internacional em %s no setor de %s.", country.Name, c.SectorID), "Corporativo")

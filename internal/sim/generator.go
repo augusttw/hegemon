@@ -94,7 +94,7 @@ func GenerateWorld(content *data.ContentBundle, prng *rng.PRNG, scenarioID, cust
 	for _, country := range content.Countries {
 		for _, sector := range content.Sectors {
 			mKey := market.MarketKey(country.ID, sector.ID)
-			baseMarketSize := int64(float64(country.GDP) * sector.BaseMargin * 0.12)
+			baseMarketSize := int64(float64(country.GDP) * sector.BaseMargin * 0.032)
 			if baseMarketSize < 10000000 {
 				baseMarketSize = 10000000
 			}
@@ -274,28 +274,30 @@ func GenerateWorld(content *data.ContentBundle, prng *rng.PRNG, scenarioID, cust
 		sharePrice := float64(cDef.Valuation) / float64(totalShares)
 
 		corp := &corporation.Corporation{
-			ID:                 corpID,
-			Name:               cDef.Name,
-			Ticker:             cDef.Ticker,
-			CountryID:          cDef.CountryID,
-			CEO_ID:             ceoID,
-			Valuation:          cDef.Valuation,
-			Cash:               cDef.Cash,
-			TotalDebt:          cDef.Debt,
-			WeeklyRevenue:      cDef.Revenue / 52,
-			WeeklyOpEx:         int64(float64(cDef.Revenue/52) * (1.0 - cDef.ProfitMargin)),
-			WeeklyNetIncome:    int64(float64(cDef.Revenue/52) * cDef.ProfitMargin),
-			AnnualRevenue:      cDef.Revenue,
-			AnnualNetIncome:    int64(float64(cDef.Revenue) * cDef.ProfitMargin),
-			PublicTrust:        cDef.PublicTrust,
-			GovAccess:          cDef.GovAccess,
-			BrandRating:        prng.IntRange(70, 90),
-			TechRating:         cDef.TechRating,
-			SecurityRating:     75,
-			CounterIntelRating: 70,
-			IsPubliclyTraded:   true,
-			TotalShares:        totalShares,
-			SharePrice:         sharePrice,
+			ID:                    corpID,
+			Name:                  cDef.Name,
+			Ticker:                cDef.Ticker,
+			CountryID:             cDef.CountryID,
+			CEO_ID:                ceoID,
+			Valuation:             cDef.Valuation,
+			Cash:                  cDef.Cash,
+			TotalDebt:             cDef.Debt,
+			WeeklyRevenue:         cDef.Revenue / 52,
+			WeeklyOpEx:            int64(float64(cDef.Revenue/52) * (1.0 - cDef.ProfitMargin)),
+			WeeklyNetIncome:       int64(float64(cDef.Revenue/52) * cDef.ProfitMargin),
+			AnnualRevenue:         cDef.Revenue,
+			AnnualNetIncome:       int64(float64(cDef.Revenue) * cDef.ProfitMargin),
+			TrailingAnnualRevenue: cDef.Revenue,
+			TrailingAnnualNet:     int64(float64(cDef.Revenue) * cDef.ProfitMargin),
+			PublicTrust:           cDef.PublicTrust,
+			GovAccess:             cDef.GovAccess,
+			BrandRating:           prng.IntRange(70, 90),
+			TechRating:            cDef.TechRating,
+			SecurityRating:        75,
+			CounterIntelRating:    70,
+			IsPubliclyTraded:      true,
+			TotalShares:           totalShares,
+			SharePrice:            sharePrice,
 			CapTable: map[string]int64{
 				ceoID:           int64(float64(totalShares) * 0.15),
 				"Institutional": int64(float64(totalShares) * 0.55),
@@ -328,14 +330,17 @@ func GenerateWorld(content *data.ContentBundle, prng *rng.PRNG, scenarioID, cust
 		}
 
 		for _, secID := range cDef.PrimarySectors {
+			annualSectorRevenue := cDef.Revenue / int64(len(cDef.PrimarySectors))
 			secDiv := corporation.Division{
 				ID:                fmt.Sprintf("div_%s_%s", cDef.Ticker, secID),
 				CorpID:            corpID,
 				Name:              fmt.Sprintf("%s %s Division", cDef.Name, secID),
 				SectorID:          secID,
 				CountryID:         cDef.CountryID,
-				Revenue:           cDef.Revenue / int64(len(cDef.PrimarySectors)),
-				OperatingExpense:  int64(float64(cDef.Revenue/int64(len(cDef.PrimarySectors))) * (1.0 - cDef.ProfitMargin)),
+				Revenue:           0,
+				OperatingExpense:  0,
+				AnnualCapacity:    annualSectorRevenue,
+				TrailingRevenue:   annualSectorRevenue,
 				ProfitMargin:      cDef.ProfitMargin,
 				QualityRating:     float64(prng.IntRange(70, 92)),
 				TechAdvantage:     float64(cDef.TechRating),
@@ -376,14 +381,17 @@ func GenerateWorld(content *data.ContentBundle, prng *rng.PRNG, scenarioID, cust
 				foreignCountryID = "country_kalyx"
 			}
 			secID := cDef.PrimarySectors[0]
+			foreignAnnualRevenue := cDef.Revenue / 3
 			foreignDiv := corporation.Division{
 				ID:                fmt.Sprintf("div_%s_%s_foreign", cDef.Ticker, secID),
 				CorpID:            corpID,
 				Name:              fmt.Sprintf("%s %s Foreign Sub", cDef.Name, secID),
 				SectorID:          secID,
 				CountryID:         foreignCountryID,
-				Revenue:           cDef.Revenue / 3,
-				OperatingExpense:  int64(float64(cDef.Revenue/3) * (1.0 - cDef.ProfitMargin)),
+				Revenue:           0,
+				OperatingExpense:  0,
+				AnnualCapacity:    foreignAnnualRevenue,
+				TrailingRevenue:   foreignAnnualRevenue,
 				ProfitMargin:      cDef.ProfitMargin,
 				QualityRating:     float64(prng.IntRange(72, 90)),
 				TechAdvantage:     float64(cDef.TechRating),
@@ -411,6 +419,7 @@ func GenerateWorld(content *data.ContentBundle, prng *rng.PRNG, scenarioID, cust
 	cNames := content.CultureNames[pCulture]
 	pFirst := "Julian"
 	pLast := "Vance"
+	pGender := "Male"
 	if customPlayerName != "" {
 		parts := strings.SplitN(customPlayerName, " ", 2)
 		pFirst = parts[0]
@@ -419,8 +428,14 @@ func GenerateWorld(content *data.ContentBundle, prng *rng.PRNG, scenarioID, cust
 		} else {
 			pLast = ""
 		}
-	} else if len(cNames.FirstNamesMale) > 0 && len(cNames.Surnames) > 0 {
-		pFirst = cNames.FirstNamesMale[prng.Intn(len(cNames.FirstNamesMale))]
+		pGender = inferGender(pFirst)
+	} else if len(cNames.Surnames) > 0 {
+		if prng.Chance(0.5) && len(cNames.FirstNamesFemale) > 0 {
+			pFirst = cNames.FirstNamesFemale[prng.Intn(len(cNames.FirstNamesFemale))]
+			pGender = "Female"
+		} else if len(cNames.FirstNamesMale) > 0 {
+			pFirst = cNames.FirstNamesMale[prng.Intn(len(cNames.FirstNamesMale))]
+		}
 		pLast = cNames.Surnames[prng.Intn(len(cNames.Surnames))]
 	}
 
@@ -436,15 +451,15 @@ func GenerateWorld(content *data.ContentBundle, prng *rng.PRNG, scenarioID, cust
 		playerCash = scenario.StartingCash
 	}
 	playerRole := person.RoleFounder
-	playerPosition := "Founder & Chief Executive Officer"
+	playerPosition := "Fundador(a) & Diretor(a) Executivo(a)"
 	if scenario != nil {
 		switch scenario.PlayerRole {
 		case "cto":
 			playerRole = person.RoleCTO
-			playerPosition = "Chief Technology Officer & Minority Director"
+			playerPosition = "Diretor(a) de Tecnologia & Conselheiro(a) Minoritário(a)"
 		case "ceo":
 			playerRole = person.RoleCEO
-			playerPosition = "Chief Executive Officer & Chair"
+			playerPosition = "Diretor(a) Executivo(a) & Presidente do Conselho"
 		}
 	}
 
@@ -452,7 +467,7 @@ func GenerateWorld(content *data.ContentBundle, prng *rng.PRNG, scenarioID, cust
 		ID:             playerID,
 		FirstName:      pFirst,
 		LastName:       pLast,
-		Gender:         "Male",
+		Gender:         pGender,
 		BirthYear:      startYear - playerAge,
 		Age:            playerAge,
 		CountryID:      selectedCountryID,
@@ -630,34 +645,36 @@ func GenerateWorld(content *data.ContentBundle, prng *rng.PRNG, scenarioID, cust
 		}
 	}
 	pCorp := &corporation.Corporation{
-		ID:                 "player_corp",
-		Name:               pCorpName,
-		Ticker:             "APEX",
-		CountryID:          selectedCountryID,
-		CEO_ID:             ceoID,
-		CTO_ID:             ctoID,
-		Valuation:          pValuation,
-		Cash:               playerCash,
-		TotalDebt:          pDebt,
-		WeeklyRevenue:      weeklyRevenue,
-		WeeklyOpEx:         weeklyOpEx,
-		WeeklyNetIncome:    weeklyNetIncome,
-		AnnualRevenue:      weeklyRevenue * 52,
-		AnnualNetIncome:    weeklyNetIncome * 52,
-		PublicTrust:        62,
-		GovAccess:          govAccess,
-		BrandRating:        brandRating,
-		TechRating:         techRating,
-		SecurityRating:     securityRating,
-		CounterIntelRating: securityRating,
-		IsPubliclyTraded:   false,
-		TotalShares:        pTotalShares,
-		SharePrice:         float64(pValuation) / float64(pTotalShares),
-		CapTable:           capTable,
-		Board:              board,
-		UnlockedTechIDs:    unlockedTechIDs,
-		Personality:        "PlayerControlled",
-		Description:        "Your flagship corporate enterprise.",
+		ID:                    "player_corp",
+		Name:                  pCorpName,
+		Ticker:                "APEX",
+		CountryID:             selectedCountryID,
+		CEO_ID:                ceoID,
+		CTO_ID:                ctoID,
+		Valuation:             pValuation,
+		Cash:                  playerCash,
+		TotalDebt:             pDebt,
+		WeeklyRevenue:         weeklyRevenue,
+		WeeklyOpEx:            weeklyOpEx,
+		WeeklyNetIncome:       weeklyNetIncome,
+		AnnualRevenue:         weeklyRevenue * 52,
+		AnnualNetIncome:       weeklyNetIncome * 52,
+		TrailingAnnualRevenue: weeklyRevenue * 52,
+		TrailingAnnualNet:     weeklyNetIncome * 52,
+		PublicTrust:           62,
+		GovAccess:             govAccess,
+		BrandRating:           brandRating,
+		TechRating:            techRating,
+		SecurityRating:        securityRating,
+		CounterIntelRating:    securityRating,
+		IsPubliclyTraded:      false,
+		TotalShares:           pTotalShares,
+		SharePrice:            float64(pValuation) / float64(pTotalShares),
+		CapTable:              capTable,
+		Board:                 board,
+		UnlockedTechIDs:       unlockedTechIDs,
+		Personality:           "PlayerControlled",
+		Description:           "Your flagship corporate enterprise.",
 	}
 
 	// Create Director Persons in World
@@ -805,8 +822,10 @@ func GenerateWorld(content *data.ContentBundle, prng *rng.PRNG, scenarioID, cust
 		Name:              fmt.Sprintf("%s — %s", pCorpName, divisionLabel),
 		SectorID:          initSector,
 		CountryID:         selectedCountryID,
-		Revenue:           weeklyRevenue * 52,
-		OperatingExpense:  weeklyOpEx * 52,
+		Revenue:           0,
+		OperatingExpense:  0,
+		AnnualCapacity:    weeklyRevenue * 52,
+		TrailingRevenue:   weeklyRevenue * 52,
 		ProfitMargin:      profitMargin,
 		QualityRating:     float64(techRating) * 0.95,
 		TechAdvantage:     float64(techRating),
@@ -861,6 +880,7 @@ func GenerateWorld(content *data.ContentBundle, prng *rng.PRNG, scenarioID, cust
 				}
 				competitors = append(competitors, market.CompetitorProfile{
 					CorpID:            corp.ID,
+					Scale:             divisionMarketScale(div),
 					PriceLevel:        priceLevel,
 					QualityRating:     div.QualityRating,
 					TechAdvantage:     div.TechAdvantage,
@@ -875,9 +895,13 @@ func GenerateWorld(content *data.ContentBundle, prng *rng.PRNG, scenarioID, cust
 	}
 
 	// Initialize Archive
+	countryName := selectedCountryID
+	if country, ok := w.Countries[selectedCountryID]; ok {
+		countryName = country.Name
+	}
 	w.Archive.AddChronicle(startYear, 1, cal.String(), "Fundação da Dinastia",
-		fmt.Sprintf("%s fundou a corporação %s em %s.", player.FullName(), pCorp.Name, selectedCountryID), "Corp")
-	w.Archive.AddNews(cal.String(), "Economia", fmt.Sprintf("Nova Empresa %s é Fundada em %s", pCorp.Name, selectedCountryID),
+		fmt.Sprintf("%s fundou a corporação %s em %s.", player.FullName(), pCorp.Name, countryName), "Corp")
+	w.Archive.AddNews(cal.String(), "Economia", fmt.Sprintf("Nova Empresa %s é Fundada em %s", pCorp.Name, countryName),
 		"Analistas de mercado antecipam acirrada disputa competitiva no setor de alta tecnologia.", "Gazeta Financeira Global")
 	SeedInitialGovernmentTenders(w, &cal, prng, content)
 
@@ -891,5 +915,26 @@ func GenerateWorld(content *data.ContentBundle, prng *rng.PRNG, scenarioID, cust
 	InitializeSupplyChains(w, content, prng)
 	InitializeExecutiveMarket(w, &cal, content, prng)
 	InitializePlayerGuidance(w)
+	ProcessHegemonProgression(w, &cal)
 	return w, cal, nil
+}
+
+// inferGender gives culturally plausible Portuguese/Latin name handling to
+// presets that do not carry an explicit gender field.
+func inferGender(firstName string) string {
+	name := strings.ToLower(strings.TrimSpace(firstName))
+	if name == "" {
+		return "Male"
+	}
+	// Common exceptions and endings that are conventionally feminine.
+	feminine := []string{"helena", "amara", "mira", "layla", "cassandra", "victoria", "alice", "sofia", "laura", "clara", "beatriz", "isabela", "valentina", "elena", "nadia", "olga", "irina", "anya"}
+	for _, f := range feminine {
+		if name == f {
+			return "Female"
+		}
+	}
+	if strings.HasSuffix(name, "a") || strings.HasSuffix(name, "ia") || strings.HasSuffix(name, "na") {
+		return "Female"
+	}
+	return "Male"
 }

@@ -2,104 +2,72 @@ package views
 
 import (
 	"fmt"
-	"hegemon/internal/domain"
-	"hegemon/internal/domain/corporation"
 	"strings"
 
-	"charm.land/lipgloss/v2"
+	"hegemon/internal/domain"
+	"hegemon/internal/domain/corporation"
 )
 
-// RenderModalLoan renders the interactive bank and family loan acquisition wizard.
+// RenderModalLoan renders the credit market wizard.
 func RenderModalLoan(w *domain.World, selectedBankIdx int, selectedAmountIdx int, width int) string {
-	var b strings.Builder
-
-	titleStyle := lipgloss.NewStyle().Bold(true).Foreground(lipgloss.Color("#00F2FE"))
-	goldStyle := lipgloss.NewStyle().Bold(true).Foreground(lipgloss.Color("#FCD34D"))
-	greenStyle := lipgloss.NewStyle().Bold(true).Foreground(lipgloss.Color("#34D399"))
-	purpleStyle := lipgloss.NewStyle().Bold(true).Foreground(lipgloss.Color("#C084FC"))
-	cyanStyle := lipgloss.NewStyle().Bold(true).Foreground(lipgloss.Color("#38BDF8"))
-	grayStyle := lipgloss.NewStyle().Foreground(lipgloss.Color("#94A3B8"))
-	redStyle := lipgloss.NewStyle().Bold(true).Foreground(lipgloss.Color("#F87171"))
-
+	if width <= 0 {
+		width = 100
+	}
 	fam := w.GetPlayerFamily()
 	trustCash := int64(0)
+	famName := "Família"
 	if fam != nil {
 		trustCash = fam.TrustFundCash
+		famName = fam.Surname
 	}
 	corp := w.GetPlayerCorp()
-	corpRating := "B"
-	var totalDebt, maxCapacity int64
+	rating := "B"
+	var debt, capacity int64
 	if corp != nil {
-		corpRating = corp.EvaluateCreditRating()
-		totalDebt = corp.TotalDebt
-		maxCapacity = corp.MaxBorrowingCapacity()
+		rating = corp.EvaluateCreditRating()
+		debt = corp.TotalDebt
+		capacity = corp.MaxBorrowingCapacity()
 	}
 
-	ratingColor := greenStyle
-	if corpRating == "BBB" {
-		ratingColor = goldStyle
-	} else if corpRating == "B" || corpRating == "CCC" {
-		ratingColor = redStyle
+	body := []string{
+		fmt.Sprintf("%s %s  %s %s  %s %s", StyleFaint.Render("rating"), StyleGold.Bold(true).Render(rating), StyleFaint.Render("dívida"), FormatMoney(debt), StyleFaint.Render("capacidade"), FormatMoney(capacity)),
+		"",
+		StyleGold.Bold(true).Render("ESCOLHA O CREDOR"),
 	}
-
-	b.WriteString("╔══════════════════════════════════════════════════════════════════════════════════════════════╗\n")
-	b.WriteString(fmt.Sprintf("║  %s // %-56s ║\n", titleStyle.Render("MERCADO DE CRÉDITO"), purpleStyle.Render("ANÁLISE DE RISCO & CONTRATAÇÃO DE DÍVIDA")))
-	b.WriteString("╠══════════════════════════════════════════════════════════════════════════════════════════════╣\n")
-	b.WriteString(fmt.Sprintf("║  RATING DA EMPRESA: %-12s  DÍVIDA ATUAL: %-15s  CAPACIDADE MÁXIMA: %-16s ║\n",
-		ratingColor.Render(corpRating), goldStyle.Render(FormatMoney(totalDebt)), cyanStyle.Render(FormatMoney(maxCapacity))))
-	b.WriteString("╠══════════════════════════════════════════════════════════════════════════════════════════════╣\n")
-	b.WriteString("║  " + goldStyle.Render("ESCOLHA A INSTITUIÇÃO FINANCEIRA CREDORA:") + "                                                 ║\n")
-
-	// Option 0: Family Trust Fund
-	prefixFam := "  "
+	cursor := "  "
 	if selectedBankIdx == 0 {
-		prefixFam = "► "
+		cursor = StyleGold.Render("▸ ")
 	}
-	b.WriteString(fmt.Sprintf("║ %s[0] %-34s  Taxa: %-4s  Disponível no Fundo: %-12s ║\n",
-		prefixFam, purpleStyle.Render(fmt.Sprintf("Fundo Familiar da Casa %s", fam.Surname)), greenStyle.Render("2.0%"), goldStyle.Render(FormatMoney(trustCash))))
-	b.WriteString("║      (Mútuo familiar com juros subsidiados sem análise de risco bancária)                    ║\n")
-	b.WriteString("║                                                                                              ║\n")
+	body = append(body, fmt.Sprintf("%s[0] %s  %s  %s", cursor, StyleText.Render("Fundo Familiar "+famName), StyleGreen.Render("2,0% a.a."), FormatMoney(trustCash)))
+	body = append(body, "    "+StyleMuted.Render("Mútuo familiar subsidiado, sem análise de risco bancária."))
 
-	// Options 1-4: Available Commercial Banks
-	banks := corporation.AvailableBanks()
-	for i, bank := range banks {
-		prefix := "  "
+	for i, bank := range corporation.AvailableBanks() {
+		cursor := "  "
 		if selectedBankIdx == i+1 {
-			prefix = "► "
+			cursor = StyleGold.Render("▸ ")
 		}
-		eligible := corporation.RatingScore(corpRating) >= corporation.RatingScore(bank.MinRating)
-		statusBadge := greenStyle.Render("✓ ELEGÍVEL")
+		eligible := corporation.RatingScore(rating) >= corporation.RatingScore(bank.MinRating)
+		status := StyleGreen.Render("elegível")
 		if !eligible {
-			statusBadge = redStyle.Render("✗ RATING BAIXO")
+			status = StyleRed.Render("rating insuficiente")
 		}
-
-		b.WriteString(fmt.Sprintf("║ %s[%d] %-30s Taxa: %-4.2f%% Teto: %-8s Rating: %-3s %-16s ║\n",
-			prefix, i+1, cyanStyle.Render(bank.Name), bank.BaseRate*100, FormatMoney(bank.MaxLoanCap), goldStyle.Render(bank.MinRating), statusBadge))
-		b.WriteString(fmt.Sprintf("║      %s\n", grayStyle.Render(bank.Description)))
+		body = append(body,
+			fmt.Sprintf("%s[%d] %s  %s  %s  %s", cursor, i+1, StyleText.Render(Truncate(bank.Name, 26)), StyleFaint.Render(fmt.Sprintf("%.2f%%", bank.BaseRate*100)), StyleFaint.Render("teto "+FormatMoney(bank.MaxLoanCap)), status),
+			"    "+StyleMuted.Render(Truncate(bank.Description, width-10)),
+		)
 	}
 
-	b.WriteString("╠══════════════════════════════════════════════════════════════════════════════════════════════╣\n")
-	b.WriteString("║  " + goldStyle.Render("VALOR DO CRÉDITO A CONTRATAR:") + "                                                              ║\n")
-	amounts := []int64{10000000, 25000000, 50000000, 100000000, 250000000}
-	var amtPills []string
-	for i, amt := range amounts {
-		render := FormatMoney(amt)
+	amounts := []int64{10_000_000, 25_000_000, 50_000_000, 100_000_000, 250_000_000}
+	pills := make([]string, 0, len(amounts))
+	for i, amount := range amounts {
+		label := FormatMoney(amount)
 		if i == selectedAmountIdx {
-			render = greenStyle.Render(fmt.Sprintf("[ %s ]", render))
+			pills = append(pills, StyleTabActive.Render(" "+label+" "))
 		} else {
-			render = grayStyle.Render(fmt.Sprintf("  %s  ", render))
+			pills = append(pills, StyleMuted.Render(" "+label+" "))
 		}
-		amtPills = append(amtPills, render)
 	}
-	b.WriteString(fmt.Sprintf("║  %s  ║\n", strings.Join(amtPills, "   ")))
-	b.WriteString("╠══════════════════════════════════════════════════════════════════════════════════════════════╣\n")
-	b.WriteString(fmt.Sprintf("║  %s %s │ %s %s │ %s %s ║\n",
-		goldStyle.Render("[▲/▼]"), grayStyle.Render("Escolher Banco"),
-		goldStyle.Render("[◄/►]"), grayStyle.Render("Ajustar Valor"),
-		greenStyle.Render("[ENTER]"), grayStyle.Render("Contratar Empréstimo")))
-	b.WriteString(fmt.Sprintf("║  %s                                                                  ║\n",
-		grayStyle.Render("[ESC] Cancelar e Retornar ao Terminal")))
-	b.WriteString("╚══════════════════════════════════════════════════════════════════════════════════════════════╝\n")
-
-	return b.String()
+	body = append(body, "", StyleGold.Bold(true).Render("VALOR DO CRÉDITO"), strings.Join(pills, " "))
+	body = append(body, "", StyleMuted.Render("↑/↓ credor   ←/→ valor   Enter contratar   Esc cancelar"))
+	return Modal("MERCADO DE CRÉDITO", width, body...)
 }

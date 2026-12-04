@@ -2,52 +2,41 @@ package views
 
 import (
 	"fmt"
+	"sort"
+
 	"hegemon/internal/domain"
 	"hegemon/internal/domain/intelligence"
-	"strings"
-
-	"charm.land/lipgloss/v2"
 )
 
-// RenderModalIntelOp renders the targeted covert intelligence operation launch dialog.
+// RenderModalIntelOp renders the covert operation launch dialog.
 func RenderModalIntelOp(w *domain.World, selectedTargetIdx int, selectedOpTypeIdx int, width int) string {
-	var b strings.Builder
-
-	titleStyle := lipgloss.NewStyle().Bold(true).Foreground(lipgloss.Color("#00F2FE"))
-	goldStyle := lipgloss.NewStyle().Bold(true).Foreground(lipgloss.Color("#FCD34D"))
-	greenStyle := lipgloss.NewStyle().Bold(true).Foreground(lipgloss.Color("#34D399"))
-	purpleStyle := lipgloss.NewStyle().Bold(true).Foreground(lipgloss.Color("#C084FC"))
-	cyanStyle := lipgloss.NewStyle().Bold(true).Foreground(lipgloss.Color("#38BDF8"))
-	grayStyle := lipgloss.NewStyle().Foreground(lipgloss.Color("#94A3B8"))
-
-	b.WriteString("╔══════════════════════════════════════════════════════════════════════════════════════════════╗\n")
-	b.WriteString(fmt.Sprintf("║  %s // DIRETRIZ DE MISSÃO CLANDESTINA & ESPIONAGEM             ║\n", titleStyle.Render("OPERAÇÃO DE INTELIGÊNCIA")))
-	b.WriteString("╠══════════════════════════════════════════════════════════════════════════════════════════════╣\n")
-	b.WriteString("║  " + goldStyle.Render("1. SELECIONE O ALVO DA MISSÃO (MEGACORPORAÇÃO OU ESTADO):") + "                                    ║\n")
-
-	// Target list: Rival Corporations
-	targetList := make([]string, 0)
-	targetNames := make([]string, 0)
-	for cID, corp := range w.Corporations {
-		if cID != w.PlayerCorpID {
-			targetList = append(targetList, cID)
-			targetNames = append(targetNames, corp.Name)
+	if width <= 0 {
+		width = 100
+	}
+	targets := make([]string, 0)
+	for id := range w.Corporations {
+		if id != w.PlayerCorpID {
+			targets = append(targets, id)
 		}
 	}
-
-	for i, name := range targetNames {
-		prefix := "  "
+	sort.Strings(targets)
+	if len(targets) == 0 {
+		return Modal("OPERAÇÃO DE INTELIGÊNCIA", width, StyleMuted.Render("Nenhum alvo disponível."))
+	}
+	if selectedTargetIdx < 0 || selectedTargetIdx >= len(targets) {
+		selectedTargetIdx = 0
+	}
+	body := []string{StyleGold.Bold(true).Render("1. ALVO DA MISSÃO")}
+	for i, id := range targets {
+		c := w.Corporations[id]
+		cursor := "  "
+		name := StyleText.Render(Truncate(c.Name, 28))
 		if i == selectedTargetIdx {
-			prefix = "► "
+			cursor = StyleGold.Render("▸ ")
+			name = StyleGold.Bold(true).Render(Truncate(c.Name, 28))
 		}
-		cID := targetList[i]
-		c := w.Corporations[cID]
-		b.WriteString(fmt.Sprintf("║ %s[%d] %-32s  Valuation: %-10s  Segurança: %-3d  Tech: %-3d/100   ║\n",
-			prefix, i+1, cyanStyle.Render(name), greenStyle.Render(FormatMoney(c.Valuation)), c.SecurityRating, c.TechRating))
+		body = append(body, fmt.Sprintf("%s%s  %s  %s", cursor, name, StyleFaint.Render(fmt.Sprintf("valuation %s", FormatMoney(c.Valuation))), StyleFaint.Render(fmt.Sprintf("segurança %d · tech %d", c.SecurityRating, c.TechRating))))
 	}
-
-	b.WriteString("╠══════════════════════════════════════════════════════════════════════════════════════════════╣\n")
-	b.WriteString("║  " + goldStyle.Render("2. SELECIONE O TIPO DE OPERAÇÃO COVERTA:") + "                                                 ║\n")
 
 	opTypes := []intelligence.OperationType{
 		intelligence.OpIndustrialEspionage,
@@ -57,19 +46,21 @@ func RenderModalIntelOp(w *domain.World, selectedTargetIdx int, selectedOpTypeId
 		intelligence.OpCounterIntelAudit,
 		intelligence.OpRegulatorySurveillance,
 	}
-
+	body = append(body, "", StyleGold.Bold(true).Render("2. TIPO DE OPERAÇÃO"))
 	for i, op := range opTypes {
-		prefix := "  "
+		cursor := "  "
+		name := StyleText.Render(string(op))
 		if i == selectedOpTypeIdx {
-			prefix = "► "
+			cursor = StyleGold.Render("▸ ")
+			name = StyleGold.Bold(true).Render(string(op))
 		}
-		b.WriteString(fmt.Sprintf("║ %s[%d] %-80s ║\n", prefix, i+1, purpleStyle.Render(string(op))))
+		body = append(body, cursor+name)
 	}
-
-	b.WriteString("╠══════════════════════════════════════════════════════════════════════════════════════════════╣\n")
-	b.WriteString("║  " + grayStyle.Render("Duração: 12 Semanas | Orçamento: $250.00K/sem | Probabilidade Estimada de Sucesso: 75%") + "        ║\n")
-	b.WriteString("║  " + cyanStyle.Render("[↑/↓] Selecionar  [Tab] Alternar Alvo/Missão  [Enter] Autorizar Operação  [Esc] Cancelar") + "     ║\n")
-	b.WriteString("╚══════════════════════════════════════════════════════════════════════════════════════════════╝\n")
-
-	return b.String()
+	body = append(body,
+		"",
+		StyleFaint.Render("Duração 12 semanas · orçamento $250K/semana · sucesso estimado 75%"),
+		"",
+		StyleMuted.Render("↑/↓ selecionar   Tab alternar alvo/missão   Enter autorizar   Esc cancelar"),
+	)
+	return Modal("OPERAÇÃO DE INTELIGÊNCIA", width, body...)
 }

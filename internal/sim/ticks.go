@@ -7,7 +7,6 @@ import (
 	"hegemon/internal/domain"
 	"hegemon/internal/domain/corporation"
 	"hegemon/internal/domain/intelligence"
-	"hegemon/internal/domain/market"
 	"hegemon/internal/domain/person"
 	"hegemon/internal/rng"
 	"math"
@@ -179,7 +178,24 @@ func TickWeekly(w *domain.World, cal *calendar.Date, prng *rng.PRNG, content *da
 			if utilization <= 0 && len(div.InputRequirements) == 0 {
 				utilization = 1
 			}
+			if div.AnnualCapacity <= 0 {
+				switch {
+				case div.TrailingRevenue > 0:
+					div.AnnualCapacity = div.TrailingRevenue
+				case corp.AnnualRevenue > 0 && len(corp.Divisions) > 0:
+					div.AnnualCapacity = corp.AnnualRevenue / int64(len(corp.Divisions))
+				default:
+					div.AnnualCapacity = div.Revenue
+				}
+			}
 			earnedWeeklyRevenue := int64(weeklyMarketPool * (sharePct / 100.0) * utilization)
+			weeklyCapacity := int64(float64(div.AnnualCapacity) / 52.0 * utilization)
+			if weeklyCapacity > 0 && earnedWeeklyRevenue > weeklyCapacity {
+				earnedWeeklyRevenue = weeklyCapacity
+			}
+			if earnedWeeklyRevenue < 0 {
+				earnedWeeklyRevenue = 0
+			}
 			div.Revenue += earnedWeeklyRevenue
 			corp.WeeklyRevenue += earnedWeeklyRevenue
 		}
@@ -273,10 +289,19 @@ func TickMonthly(w *domain.World, cal *calendar.Date, prng *rng.PRNG) {
 		var monthlyOpEx int64
 		for i := range corp.Divisions {
 			div := &corp.Divisions[i]
-			opCost := int64(float64(div.Revenue) * (1.0 - div.ProfitMargin))
 			payroll := int64(div.EmployeeCount) * 1000 * 4
+			// The division margin already covers its operating cost base,
+			// including payroll. Split it for display without double-counting.
+			opCost := int64(float64(div.Revenue)*(1.0-div.ProfitMargin)) - payroll
+			if opCost < 0 {
+				opCost = 0
+			}
 			div.OperatingExpense = opCost + payroll
 			monthlyOpEx += div.OperatingExpense
+			div.BlendTrailingRevenue(div.Revenue)
+			if div.AnnualCapacity <= 0 {
+				div.AnnualCapacity = div.TrailingRevenue
+			}
 			div.Revenue = 0
 		}
 
@@ -288,12 +313,6 @@ func TickMonthly(w *domain.World, cal *calendar.Date, prng *rng.PRNG) {
 
 		if agency, ok := w.IntelAgencies[corp.ID]; ok {
 			monthlyOpEx += agency.WeeklyBudget * 4
-		}
-		for _, executiveID := range sortedPeopleIDs(w) {
-			executive := w.People[executiveID]
-			if executive != nil && executive.IsAlive && executive.EmployerCorpID == corp.ID && executive.Salary > 0 {
-				monthlyOpEx += executive.Salary / 12
-			}
 		}
 
 		var monthlyInterest int64
@@ -308,6 +327,7 @@ func TickMonthly(w *domain.World, cal *calendar.Date, prng *rng.PRNG) {
 		corp.Cash += monthlyNetIncome
 		corp.WeeklyOpEx = monthlyOpEx / 4
 		corp.WeeklyNetIncome = monthlyNetIncome / 4
+		corp.BlendTrailingFinancials(totalInflow, monthlyNetIncome)
 		corp.AnnualRevenue += totalInflow
 		corp.AnnualNetIncome += monthlyNetIncome
 		corp.QuarterRevenue += totalInflow
@@ -419,45 +439,24 @@ func TickQuarterly(w *domain.World, cal *calendar.Date, prng *rng.PRNG) {
 		corp.QuarterNetIncome = 0
 	}
 
-	mKeys := sortedMarketKeys(w)
-	for _, mKey := range mKeys {
-		m := w.Markets[mKey]
-		var competitors []market.CompetitorProfile
-		for _, cID := range corpIDs {
-			corp := w.Corporations[cID]
-			if corp.IsBankrupt {
-				continue
-			}
-			div := corp.FindDivisionBySectorAndCountry(m.SectorID, m.CountryID)
-			if div != nil {
-				priceLevel := 1.0
-				switch div.PricingStrategy {
-				case corporation.PricingPredatory:
-					priceLevel = 0.75
-				case corporation.PricingPremium:
-					priceLevel = 1.30
-				default:
-					priceLevel = 1.00
-				}
-				competitors = append(competitors, market.CompetitorProfile{
-					CorpID:            corp.ID,
-					PriceLevel:        priceLevel,
-					QualityRating:     div.QualityRating,
-					TechAdvantage:     div.TechAdvantage,
-					BrandPower:        div.BrandPower,
-					DistributionReach: div.DistributionReach,
-				})
-			}
-		}
-		if len(competitors) > 0 {
-			m.RecalculateMarketShares(competitors)
-		}
-
-	}
+	RefreshMarketShares(w)
 }
 
 // TickAnnual processes 52-week aging, dynasty succession, births, marriages, elections, and GDP updates.
 func TickAnnual(w *domain.World, cal *calendar.Date, prng *rng.PRNG, content *data.ContentBundle) {
+	for _, m := range w.Markets {
+		growth := m.GrowthRate
+		if growth < -0.2 {
+			growth = -0.2
+		}
+		if growth > 0.4 {
+			growth = 0.4
+		}
+		m.AnnualMarketSize = int64(float64(m.AnnualMarketSize) * (1.0 + growth))
+		if m.AnnualMarketSize < 10_000_000 {
+			m.AnnualMarketSize = 10_000_000
+		}
+	}
 	for i := range w.GovContracts {
 		if w.GovContracts[i].RemainingYears > 0 {
 			w.GovContracts[i].RemainingYears--

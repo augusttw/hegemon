@@ -35,19 +35,17 @@ func InitializeSupplyChains(w *domain.World, content *data.ContentBundle, prng *
 			w.SupplyChains[sector.ID] = &international.SupplyChainNode{
 				SectorID: sector.ID, DominantCountryID: dominant,
 				GlobalSupplyIndex: 1.0, PriceVolatility: 0.04 + sector.CapitalIntensity*0.08,
-				SpotPricePerUnit:    int64(12_000 + sector.CapitalIntensity*38_000),
+				SpotPricePerUnit:    int64(12 + sector.CapitalIntensity*38),
 				WeeklyCapacityUnits: 8_000, AvailableUnits: 8_000,
 			}
 		}
 	}
 
-	if len(w.SupplyContracts) > 0 {
-		for _, corp := range w.Corporations {
-			initializeDivisionInputs(corp, sectorDefs)
-		}
-		return
+	existing := make(map[string]bool, len(w.SupplyContracts))
+	for _, contract := range w.SupplyContracts {
+		existing[contract.BuyerCorpID+"|"+contract.BuyerDivisionID+"|"+contract.InputSectorID] = true
 	}
-	contractIndex := 0
+	contractIndex := len(w.SupplyContracts)
 	for _, corpID := range sortedCorpIDs(w) {
 		corp := w.Corporations[corpID]
 		initializeDivisionInputs(corp, sectorDefs)
@@ -55,19 +53,25 @@ func InitializeSupplyChains(w *domain.World, content *data.ContentBundle, prng *
 			div := &corp.Divisions[divIdx]
 			inputs := sortedFloatKeys(div.InputRequirements)
 			for _, inputID := range inputs {
+				key := corp.ID + "|" + div.ID + "|" + inputID
+				if existing[key] {
+					continue
+				}
 				supplier := findSupplier(w, inputID, corp.ID, "")
 				if supplier == nil {
 					continue
 				}
 				contractIndex++
 				node := w.SupplyChains[inputID]
-				w.SupplyContracts = append(w.SupplyContracts, international.SupplyContract{
+				contract := international.SupplyContract{
 					ID: fmt.Sprintf("supply_%d", contractIndex), BuyerCorpID: corp.ID,
 					BuyerDivisionID: div.ID, SupplierCorpID: supplier.ID, InputSectorID: inputID,
 					WeeklyUnits: div.InputRequirements[inputID] * 1.05,
 					UnitPrice:   node.SpotPricePerUnit, Reliability: prng.Float64Range(0.88, 0.99),
 					RemainingWeeks: prng.IntRange(104, 260),
-				})
+				}
+				w.SupplyContracts = append(w.SupplyContracts, contract)
+				existing[key] = true
 			}
 		}
 	}
@@ -101,7 +105,7 @@ func TickSupplyChains(w *domain.World, cal *calendar.Date, prng *rng.PRNG, conte
 		}
 		node.AvailableUnits = node.WeeklyCapacityUnits * node.GlobalSupplyIndex
 		spotMove := prng.Float64Range(-node.PriceVolatility, node.PriceVolatility) + (1-node.GlobalSupplyIndex)*0.12
-		node.SpotPricePerUnit = int64(math.Max(1_000, float64(node.SpotPricePerUnit)*(1+spotMove)))
+		node.SpotPricePerUnit = int64(math.Max(1, math.Min(100, float64(node.SpotPricePerUnit)*(1+spotMove))))
 	}
 
 	contracts := make([]international.SupplyContract, 0, len(w.SupplyContracts))
@@ -110,7 +114,27 @@ func TickSupplyChains(w *domain.World, cal *calendar.Date, prng *rng.PRNG, conte
 		supplier := w.Corporations[contract.SupplierCorpID]
 		div := findDivisionByID(buyer, contract.BuyerDivisionID)
 		node := w.SupplyChains[contract.InputSectorID]
-		if buyer == nil || supplier == nil || div == nil || node == nil || contract.RemainingWeeks <= 0 {
+		if buyer == nil || div == nil || node == nil {
+			continue
+		}
+		if contract.RemainingWeeks <= 4 {
+			if supplier == nil || supplier.IsBankrupt {
+				supplier = findSupplier(w, contract.InputSectorID, buyer.ID, "")
+				if supplier == nil {
+					continue
+				}
+				contract.SupplierCorpID = supplier.ID
+			}
+			renewed := prng.IntRange(156, 312)
+			if renewed > contract.RemainingWeeks {
+				contract.RemainingWeeks = renewed
+			}
+			if need := div.InputRequirements[contract.InputSectorID]; need > 0 && contract.WeeklyUnits < need*1.05 {
+				contract.WeeklyUnits = need * 1.05
+			}
+			contract.UnitPrice = node.SpotPricePerUnit
+		}
+		if contract.RemainingWeeks <= 0 {
 			continue
 		}
 		units := math.Min(contract.WeeklyUnits, node.AvailableUnits)
@@ -143,6 +167,21 @@ func TickSupplyChains(w *domain.World, cal *calendar.Date, prng *rng.PRNG, conte
 			for _, inputID := range sortedFloatKeys(div.InputRequirements) {
 				need := div.InputRequirements[inputID]
 				available := div.InputInventory[inputID]
+				// If long-term contracts cannot cover the shortfall, buy on the
+				// global spot market. This prevents a missing supplier from
+				// freezing production forever, at the cost of higher prices.
+				if need > 0 && available < need {
+					if node := w.SupplyChains[inputID]; node != nil && node.SpotPricePerUnit > 0 {
+						shortfall := need - available
+						maxUnits := float64(maxInt64(corp.Cash, 0)) / float64(node.SpotPricePerUnit)
+						buy := math.Min(shortfall, maxUnits)
+						if buy > 0 {
+							corp.Cash -= int64(buy * float64(node.SpotPricePerUnit))
+							div.InputInventory[inputID] += buy
+							available += buy
+						}
+					}
+				}
 				ratio := 1.0
 				if need > 0 && available < need {
 					ratio = available / need

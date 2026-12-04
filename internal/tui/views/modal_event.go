@@ -2,91 +2,79 @@ package views
 
 import (
 	"fmt"
-	"hegemon/internal/domain/events"
 	"strings"
 
-	"charm.land/lipgloss/v2"
+	"hegemon/internal/domain/events"
 )
 
 // RenderModalEvent renders an interactive decision modal dialog.
 func RenderModalEvent(ev *events.GameEvent, selectedChoiceIdx int, width int) string {
-	var b strings.Builder
-
-	titleStyle := lipgloss.NewStyle().Bold(true).Foreground(lipgloss.Color("#00F2FE"))
-	goldStyle := lipgloss.NewStyle().Bold(true).Foreground(lipgloss.Color("#FCD34D"))
-	greenStyle := lipgloss.NewStyle().Bold(true).Foreground(lipgloss.Color("#34D399"))
-	redStyle := lipgloss.NewStyle().Bold(true).Foreground(lipgloss.Color("#F87171"))
-	purpleStyle := lipgloss.NewStyle().Bold(true).Foreground(lipgloss.Color("#C084FC"))
-	cyanStyle := lipgloss.NewStyle().Bold(true).Foreground(lipgloss.Color("#38BDF8"))
-	grayStyle := lipgloss.NewStyle().Foreground(lipgloss.Color("#94A3B8"))
-
-	b.WriteString("╔══════════════════════════════════════════════════════════════════════════════════════════════╗\n")
-	b.WriteString(fmt.Sprintf("║  %s // %-68s ║\n", titleStyle.Render("EVENTO CRÍTICO"), goldStyle.Render(strings.ToUpper(ev.Title))))
-	b.WriteString(fmt.Sprintf("║  Categoria: %-80s ║\n", purpleStyle.Render(ev.Category)))
-	b.WriteString("╠══════════════════════════════════════════════════════════════════════════════════════════════╣\n")
-	b.WriteString("║                                                                                              ║\n")
-
-	// Wrap description text
-	descLines := strings.Split(ev.Description, "\n")
-	for _, line := range descLines {
-		b.WriteString(fmt.Sprintf("║  %-90s  ║\n", line))
+	if width <= 0 {
+		width = 100
 	}
-	b.WriteString("║                                                                                              ║\n")
-	b.WriteString("╠══════════════════════════════════════════════════════════════════════════════════════════════╣\n")
-	b.WriteString("║  " + goldStyle.Render("DIRETRIZES & OPÇÕES ESTRATÉGICAS DISPONÍVEIS:") + "                                             ║\n")
+	body := []string{
+		StyleMuted.Render(strings.ToUpper(ev.Category)),
+		StyleText.Bold(true).Render(ev.Title),
+		"",
+	}
+	body = append(body, ModalPara(ev.Description, width)...)
+	body = append(body, "", StyleBorder.Render(strings.Repeat("─", minInt(width-6, 88))), StyleGold.Bold(true).Render("ESCOLHA SUA RESPOSTA"))
 
 	for i, choice := range ev.Choices {
-		prefix := "  "
-		labelRender := choice.Label
+		cursor := "  "
+		label := StyleText.Render(choice.Label)
 		if i == selectedChoiceIdx {
-			prefix = "► "
-			labelRender = goldStyle.Render(choice.Label)
+			cursor = StyleGold.Render("▸ ")
+			label = StyleGold.Bold(true).Render(choice.Label)
 		}
-
-		b.WriteString(fmt.Sprintf("║ %s[%d] %-83s ║\n", prefix, i+1, labelRender))
-
-		// Show consequences summary
-		var effects []string
-		if choice.Cost > 0 {
-			effects = append(effects, redStyle.Render(fmt.Sprintf("Custo: %s", FormatMoney(choice.Cost))))
-		}
-		if choice.CashGain > 0 {
-			effects = append(effects, greenStyle.Render(fmt.Sprintf("Caixa: +%s", FormatMoney(choice.CashGain))))
-		}
-		if choice.HealthGain != 0 {
-			effects = append(effects, greenStyle.Render(fmt.Sprintf("Saúde: %+d", choice.HealthGain)))
-		}
-		if choice.PrestigeGain != 0 {
-			effects = append(effects, purpleStyle.Render(fmt.Sprintf("Prestígio: %+d", choice.PrestigeGain)))
-		}
-		if choice.PublicTrustGain != 0 {
-			effects = append(effects, greenStyle.Render(fmt.Sprintf("Confiança: %+d", choice.PublicTrustGain)))
-		}
-		if choice.GovAccessGain != 0 {
-			effects = append(effects, goldStyle.Render(fmt.Sprintf("Acesso Político: %+d", choice.GovAccessGain)))
-		}
-		if choice.TechBonus != 0 {
-			effects = append(effects, greenStyle.Render(fmt.Sprintf("Tecnologia: %+d", choice.TechBonus)))
-		}
-		if choice.MarginDelta != 0 {
-			effects = append(effects, greenStyle.Render(fmt.Sprintf("Margem: %+.1f%%", choice.MarginDelta*100)))
-		}
-		if choice.BoardTension != 0 {
-			effects = append(effects, redStyle.Render(fmt.Sprintf("Tensão no Conselho: %+d", choice.BoardTension)))
-		}
-		if choice.Marry {
-			effects = append(effects, purpleStyle.Render("Matrimônio Dinástico"))
-		}
-
+		body = append(body, fmt.Sprintf("%s[%d] %s", cursor, i+1, label))
+		effects := choiceEffects(choice)
 		if len(effects) > 0 {
-			b.WriteString(fmt.Sprintf("║      %s: %-71s ║\n", grayStyle.Render("Consequências"), strings.Join(effects, ", ")))
+			body = append(body, "    "+StyleMuted.Render(strings.Join(effects, " · ")))
 		}
-		b.WriteString("║                                                                                              ║\n")
 	}
+	body = append(body, "", StyleMuted.Render("↑/↓ selecionar   Enter confirmar   Esc adiar"))
+	return Modal("EVENTO CRÍTICO", width, body...)
+}
 
-	b.WriteString("╠══════════════════════════════════════════════════════════════════════════════════════════════╣\n")
-	b.WriteString("║  " + cyanStyle.Render("[↑/↓] Selecionar Decisão  [Enter] Confirmar & Executar Ação Estratégica") + "                     ║\n")
-	b.WriteString("╚══════════════════════════════════════════════════════════════════════════════════════════════╝\n")
+func choiceEffects(choice events.EventChoice) []string {
+	var effects []string
+	if choice.Cost > 0 {
+		effects = append(effects, StyleRed.Render("custo "+FormatMoney(choice.Cost)))
+	}
+	if choice.CashGain > 0 {
+		effects = append(effects, StyleGreen.Render("caixa +"+FormatMoney(choice.CashGain)))
+	}
+	if choice.HealthGain != 0 {
+		effects = append(effects, StyleGreen.Render(fmt.Sprintf("saúde %+d", choice.HealthGain)))
+	}
+	if choice.PrestigeGain != 0 {
+		effects = append(effects, StyleGold.Render(fmt.Sprintf("prestígio %+d", choice.PrestigeGain)))
+	}
+	if choice.PublicTrustGain != 0 {
+		effects = append(effects, StyleGreen.Render(fmt.Sprintf("confiança %+d", choice.PublicTrustGain)))
+	}
+	if choice.GovAccessGain != 0 {
+		effects = append(effects, StyleGold.Render(fmt.Sprintf("acesso político %+d", choice.GovAccessGain)))
+	}
+	if choice.TechBonus != 0 {
+		effects = append(effects, StyleGreen.Render(fmt.Sprintf("tecnologia %+d", choice.TechBonus)))
+	}
+	if choice.MarginDelta != 0 {
+		effects = append(effects, StyleGreen.Render(fmt.Sprintf("margem %+.1f%%", choice.MarginDelta*100)))
+	}
+	if choice.BoardTension != 0 {
+		effects = append(effects, StyleRed.Render(fmt.Sprintf("tensão no conselho %+d", choice.BoardTension)))
+	}
+	if choice.Marry {
+		effects = append(effects, StyleGold.Render("matrimônio dinástico"))
+	}
+	return effects
+}
 
-	return b.String()
+func minInt(a, b int) int {
+	if a < b {
+		return a
+	}
+	return b
 }

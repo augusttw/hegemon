@@ -2,255 +2,204 @@ package views
 
 import (
 	"fmt"
-	"hegemon/internal/domain"
 	"sort"
 	"strings"
+
+	"hegemon/internal/domain"
 )
 
-// RenderMarkets renders sector market share competition, competitor benchmarks, and macro cycles.
+// RenderMarkets renders macro conditions, sector competition and listed
+// equities for the selected country.
 func RenderMarkets(w *domain.World, selectedCountryIdx, selectedSectorIdx int, width int) string {
-	var b strings.Builder
-
-	// Sorted list of country IDs
+	if width <= 0 {
+		width = 100
+	}
 	countryIDs := make([]string, 0, len(w.Countries))
 	for id := range w.Countries {
 		countryIDs = append(countryIDs, id)
 	}
 	sort.Strings(countryIDs)
-
 	if len(countryIDs) == 0 {
-		return "Nenhum mercado nacional registrado no simulador."
+		return "Nenhum mercado nacional registrado."
 	}
-
-	if selectedCountryIdx < 0 {
+	if selectedCountryIdx < 0 || selectedCountryIdx >= len(countryIDs) {
 		selectedCountryIdx = 0
 	}
-	if selectedCountryIdx >= len(countryIDs) {
-		selectedCountryIdx = len(countryIDs) - 1
-	}
-
 	activeCountryID := countryIDs[selectedCountryIdx]
 	country := w.Countries[activeCountryID]
 	econ := w.Economies[activeCountryID]
 
-	b.WriteString("╭─ " + StyleTitle.Render("🌐 MERCADOS INDUSTRIAIS, CONTESTABILIDADE & ANÁLISE CONCORRENCIAL") + " ───────────╮\n")
+	var b strings.Builder
 
-	// Country Selection Bar
-	var cPills []string
-	for i, cID := range countryIDs {
-		cObj := w.Countries[cID]
-		label := cObj.Name
-		if len(label) > 18 {
-			label = cObj.Tag + ": " + label[:14] + ".."
+	selector := []string{}
+	if width < 96 {
+		selector = append(selector, StyleGold.Bold(true).Render(countryName(w, activeCountryID))+"  "+StyleMuted.Render("←/→ para trocar de país"))
+	} else {
+		pills := make([]string, 0, len(countryIDs))
+		for i, cID := range countryIDs {
+			label := w.Countries[cID].Tag
+			if i == selectedCountryIdx {
+				pills = append(pills, StyleTabActive.Render(" "+label+" "))
+			} else {
+				pills = append(pills, StyleMuted.Render(" "+label+" "))
+			}
 		}
-		if i == selectedCountryIdx {
-			cPills = append(cPills, StylePillActive.Render(fmt.Sprintf("[%d] %s", i+1, label)))
-		} else {
-			cPills = append(cPills, StylePillDark.Render(fmt.Sprintf("[%d] %s", i+1, label)))
-		}
+		selector = append(selector, strings.Join(pills, ""), "")
 	}
-	b.WriteString("│  PAÍS SELECIONADO: " + strings.Join(cPills, " ") + " │\n")
+	b.WriteString(strings.Join(Panel("PRAÇA COMERCIAL  ·  "+countryName(w, activeCountryID), width, selector...), "\n"))
 
-	// Macroeconomic Environment
-	if econ != nil && country != nil {
-		b.WriteString(fmt.Sprintf("│  ECONOMIA: %-18s  PIB: %-10s  CRESCIMENTO: %-5.1f%%  CICLO: %-14s │\n",
-			StyleText.Render(country.Name), StyleText.Render(FormatMoney(econ.GDP)), econ.GDPGrowthRate*100, StyleSlate.Render(string(econ.MacroCycle))))
-		b.WriteString(fmt.Sprintf("│  INFLAÇÃO: %-5.1f%%  JUROS DO BACEN: %-5.2f%%  DESEMPREGO: %-5.1f%%  CONFIANÇA: %-3.0f/100  IMPOSTO: %-3.0f%% │\n",
-			econ.InflationRate*100, econ.CentralBankRate*100, econ.UnemploymentRate*100, econ.ConsumerConfidence, country.BaseTaxRate*100))
+	if econ != nil {
+		macro := StatGrid(width-4, statCols(width), [][2]string{
+			{"PIB", FormatMoney(econ.GDP)},
+			{"Crescimento", fmt.Sprintf("%+.1f%%", econ.GDPGrowthRate*100)},
+			{"Inflação", fmt.Sprintf("%.1f%%", econ.InflationRate*100)},
+			{"Juros", fmt.Sprintf("%.2f%%", econ.CentralBankRate*100)},
+			{"Desemprego", fmt.Sprintf("%.1f%%", econ.UnemploymentRate*100)},
+			{"Confiança", fmt.Sprintf("%.0f/100", econ.ConsumerConfidence)},
+			{"Ciclo", string(econ.MacroCycle)},
+			{"Imposto", fmt.Sprintf("%.0f%%", country.BaseTaxRate*100)},
+		})
+		b.WriteString("\n" + strings.Join(Panel("MACROECONOMIA", width, macro...), "\n"))
 	}
-	b.WriteString("├────────────────────────────────────────────────────────────────────────────────────────────┤\n")
 
-	// Markets Breakdown in country
-	b.WriteString("│  " + StyleTitle.Render("📊 DISPUTA DE PARTICIPAÇÃO DE MERCADO (MARKET SHARE) & CONCORRENTES ATIVOS") + "               │\n")
-
-	// Collect and sort markets in active country
-	var countryMarkets []string
-	for k, m := range w.Markets {
+	marketKeys := make([]string, 0)
+	for key, m := range w.Markets {
 		if m.CountryID == activeCountryID {
-			countryMarkets = append(countryMarkets, k)
+			marketKeys = append(marketKeys, key)
 		}
 	}
-	sort.Strings(countryMarkets)
+	sort.Strings(marketKeys)
 
-	if len(countryMarkets) == 0 {
-		b.WriteString("│      Nenhum setor registrado nesta praça comercial.                                        │\n")
-	}
-
-	for sIdx, key := range countryMarkets {
+	sectorBody := []string{}
+	for sIdx, key := range marketKeys {
 		m := w.Markets[key]
 		if m == nil {
 			continue
 		}
-
-		prefix := "  "
+		cursor := "  "
 		if sIdx == selectedSectorIdx {
-			prefix = "► "
+			cursor = StyleGold.Render("▸ ")
 		}
+		sectorBody = append(sectorBody,
+			fmt.Sprintf("%s%s  %s  %s  %s", cursor, StyleText.Bold(true).Render(sectorLabel(m.SectorID)),
+				StyleFaint.Render(FormatMoney(m.AnnualMarketSize)+"/ano"),
+				StyleFaint.Render(fmt.Sprintf("cresc. %+.1f%%", m.GrowthRate*100)),
+				StyleFaint.Render(fmt.Sprintf("barreira %.0f", m.RegulatoryBarrier*100))),
+		)
 
-		b.WriteString(fmt.Sprintf("│ %sSETOR: %-23s  TAMANHO ANUAL: %-10s  CRESCIMENTO: %-5.1f%%  BARREIRA: %-3.0f%% │\n",
-			prefix, StyleText.Render(strings.ToUpper(m.SectorID)), StyleText.Render(FormatMoney(m.AnnualMarketSize)), m.GrowthRate*100, m.RegulatoryBarrier*100))
-
-		// Sort competitors by market share descending
-		type compEntry struct {
-			corpID string
-			share  float64
+		type entry struct {
+			id    string
+			share float64
 		}
-		var compList []compEntry
-		for cID, share := range m.MarketShares {
-			compList = append(compList, compEntry{corpID: cID, share: share})
+		entries := make([]entry, 0, len(m.MarketShares))
+		for id, share := range m.MarketShares {
+			entries = append(entries, entry{id, share})
 		}
-		sort.Slice(compList, func(i, j int) bool {
-			return compList[i].share > compList[j].share
-		})
-
-		if len(compList) == 0 {
-			b.WriteString("│      " + StyleSlate.Render("Mercado deserto sem nenhum concorrente operando. Oportunidade pioneira!") + "              │\n")
+		sort.Slice(entries, func(i, j int) bool { return entries[i].share > entries[j].share })
+		if len(entries) == 0 {
+			sectorBody = append(sectorBody, "    "+StyleMuted.Render("Nenhum concorrente ativo. Oportunidade pioneira."))
 		}
-
-		for rank, entry := range compList {
-			corpName := entry.corpID
-			corpTicker := "RIVL"
-			divQuality := 70.0
-			divTech := 70.0
-			divBrand := 70.0
-			divDist := 70.0
-			pricingStr := "Competitivo"
-
-			if corp, ok := w.Corporations[entry.corpID]; ok {
-				corpName = corp.Name
-				corpTicker = corp.Ticker
-				if div := corp.FindDivisionBySectorAndCountry(m.SectorID, m.CountryID); div != nil {
-					divQuality = div.QualityRating
-					divTech = div.TechAdvantage
-					divBrand = div.BrandPower
-					divDist = div.DistributionReach
-					pricingStr = string(div.PricingStrategy)
-					if pricingStr == "" {
-						pricingStr = "Competitivo"
-					}
-				}
+		for rank, e := range entries {
+			if rank >= 5 {
+				break
 			}
-
-			isPlayer := ""
-			nameRender := StyleSlate.Render(fmt.Sprintf("%s (%s)", corpName, corpTicker))
-			barColor := "#38BDF8"
-			if entry.corpID == w.PlayerCorpID {
-				isPlayer = " " + RenderBadge("SUA FILIAL", "green")
-				nameRender = StyleText.Render(fmt.Sprintf("%s (%s)", corpName, corpTicker))
-				barColor = "#34D399"
-			}
-
-			sGauge := RenderSmoothGauge(entry.share, 100, 7, barColor)
-			priceBadge := RenderBadge("Competitivo", "dark")
-			if strings.Contains(pricingStr, "Agressivo") || strings.Contains(pricingStr, "Predatório") {
-				priceBadge = RenderBadge("Predatório (-25%)", "red")
-			} else if strings.Contains(pricingStr, "Premium") {
-				priceBadge = RenderBadge("Premium (+30%)", "gold")
-			}
-
-			b.WriteString(fmt.Sprintf("│    #%d %-28s  Share: %s %s │\n",
-				rank+1, nameRender, sGauge, isPlayer))
-			b.WriteString(fmt.Sprintf("│        Qualidade: %-4.1f  Tech: %-4.1f  Marca: %-4.1f  Logística: %-4.1f  Preço: %-14s │\n",
-				divQuality, divTech, divBrand, divDist, priceBadge))
-		}
-		b.WriteString("│                                                                                            │\n")
-	}
-
-	// Public Equities & Stock Quotations in Country
-	b.WriteString("│  " + StyleTitle.Render("📈 BOLSA DE VALORES & COTAÇÃO DE AÇÕES CORPORATIVAS") + "                                    │\n")
-	player := w.GetPlayer()
-	playerCorp := w.GetPlayerCorp()
-	var localPublicCorps []string
-	for id, c := range w.Corporations {
-		if c.CountryID == activeCountryID && !c.IsBankrupt {
-			localPublicCorps = append(localPublicCorps, id)
-		}
-	}
-	sort.Strings(localPublicCorps)
-
-	if len(localPublicCorps) == 0 {
-		b.WriteString("│      Nenhuma empresa listada nesta jurisdição financeira.                                  │\n")
-	}
-
-	for _, cID := range localPublicCorps {
-		cObj := w.Corporations[cID]
-		statusStr := RenderBadge("Fechada", "dark")
-		if cObj.IsPubliclyTraded {
-			statusStr = RenderBadge("Bolsa", "green")
-		}
-
-		pStake := 0.0
-		cStake := 0.0
-		if player != nil {
-			pStake = cObj.GetOwnershipPercentage(player.ID)
-		}
-		if playerCorp != nil {
-			cStake = cObj.GetOwnershipPercentage(playerCorp.ID)
-		}
-		totalStake := pStake + cStake
-
-		stakeRender := StyleSlate.Render("0.0%")
-		if totalStake > 0 {
-			stakeRender = StyleGreen.Render(fmt.Sprintf("%.1f%%", totalStake))
-		}
-
-		b.WriteString(fmt.Sprintf("│  • %-22s  Ticker: %-6s  Preço: %-7s  Mkt Cap: %-8s  Sua Fatia: %-15s %s │\n",
-			StyleGold.Render(cObj.Name), StyleCyan.Render(cObj.Ticker), fmt.Sprintf("$%.2f", cObj.SharePrice), FormatMoney(cObj.Valuation), stakeRender, statusStr))
-		if cObj.IsPubliclyTraded {
-			prices := make([]float64, 0, len(cObj.PriceHistory))
-			for _, quote := range cObj.PriceHistory {
-				prices = append(prices, quote.Close)
-			}
-			change := 0.0
-			if cObj.PreviousClose > 0 {
-				change = (cObj.SharePrice/cObj.PreviousClose - 1) * 100
-			}
-			changeRender := StyleGreen.Render(fmt.Sprintf("%+.1f%%", change))
-			if change < 0 {
-				changeRender = StyleRed.Render(fmt.Sprintf("%+.1f%%", change))
-			}
-			b.WriteString(fmt.Sprintf("│      13S %s  Semana: %-8s  Fundamental: %-10s  Vol: %4.1f%%  Short: %-8s │\n",
-				StyleCyan.Render(RenderSparkline(prices, 13)), changeRender, FormatMoney(cObj.FundamentalValue), cObj.Volatility*100, FormatMoney(cObj.ShortInterestShares)))
-		}
-	}
-
-	b.WriteString("├────────────────────────────────────────────────────────────────────────────────────────────┤\n")
-	b.WriteString("│  " + StylePurple.Render("🤝 PIPELINE DE FUSÕES, AQUISIÇÕES & INTEGRAÇÃO") + "                                              │\n")
-	if len(w.MergerDeals) == 0 {
-		b.WriteString("│      Nenhuma transação ativa. [A] procura o alvo financiável de menor valuation.           │\n")
-	} else {
-		dealIDs := make([]string, 0, len(w.MergerDeals))
-		for id := range w.MergerDeals {
-			dealIDs = append(dealIDs, id)
-		}
-		sort.Strings(dealIDs)
-		for _, id := range dealIDs {
-			deal := w.MergerDeals[id]
-			if deal.AcquirerCorpID != w.PlayerCorpID {
+			corp := w.Corporations[e.id]
+			if corp == nil {
 				continue
 			}
-			targetName := deal.TargetCorpID
-			if target := w.Corporations[deal.TargetCorpID]; target != nil {
-				targetName = target.Name
+			tag := ""
+			if e.id == w.PlayerCorpID {
+				tag = " " + RenderBadge("você", "green")
 			}
-			b.WriteString(fmt.Sprintf("│  • %-23s  %-22s  Oferta %-10s  Integração %5.1f%% │\n", StyleGold.Render(targetName), RenderBadge(string(deal.Stage), "purple"), FormatMoney(deal.OfferValue), deal.IntegrationProgress))
-			if deal.FailureReason != "" {
-				b.WriteString(fmt.Sprintf("│      Motivo: %-80s │\n", StyleRed.Render(truncateText(deal.FailureReason, 78))))
+			sectorBody = append(sectorBody,
+				fmt.Sprintf("    %s %s  %s  %s%s", StyleMuted.Render(fmt.Sprintf("#%d", rank+1)), StyleText.Render(Fit(Truncate(corp.Name, 28), 28)), MiniGauge(e.share, 8), StyleText.Render(fmt.Sprintf("%5.2f%%", e.share)), tag),
+			)
+			if div := corp.FindDivisionBySectorAndCountry(m.SectorID, m.CountryID); div != nil {
+				sectorBody = append(sectorBody,
+					fmt.Sprintf("       %s %s  %s %s  %s %s", StyleFaint.Render("Q"), MiniGauge(div.QualityRating, 5), StyleFaint.Render("T"), MiniGauge(div.TechAdvantage, 5), StyleFaint.Render("M"), MiniGauge(div.BrandPower, 5)),
+				)
 			}
 		}
+		sectorBody = append(sectorBody, "")
 	}
-	b.WriteString("├────────────────────────────────────────────────────────────────────────────────────────────┤\n")
-	b.WriteString(fmt.Sprintf("│  MERCADO DE AÇÕES: %s  %s  %s │\n",
-		StylePillDark.Render("[B] Comprar Ações"),
-		StylePillDark.Render("[S] Vender Ações"),
-		StylePillDark.Render("[O] Investimento Privado / OPA")))
-	b.WriteString(fmt.Sprintf("│  OPERAÇÕES INDUSTRIAIS: %s  %s  %s  %s │\n",
-		StylePillDark.Render("[←/→] Alternar País"),
-		StylePillActive.Render("[C / Enter] Estúdio Capex"),
-		StylePillDark.Render("[G] Guerra de Preços"),
-		StylePillDark.Render("[P] Denúncia Antitruste")))
-	b.WriteString("│  M&A: " + StylePillGold.Render("[A] Iniciar Aquisição (diligência → integração)") + "                              │\n")
-	b.WriteString("╰────────────────────────────────────────────────────────────────────────────────────────────╯\n")
+	b.WriteString("\n" + strings.Join(Panel("PARTICIPAÇÃO DE MERCADO", width, sectorBody...), "\n"))
 
+	// Listed equities
+	player := w.GetPlayer()
+	playerCorp := w.GetPlayerCorp()
+	local := make([]string, 0)
+	for id, c := range w.Corporations {
+		if c.CountryID == activeCountryID && !c.IsBankrupt {
+			local = append(local, id)
+		}
+	}
+	sort.Strings(local)
+	equityBody := []string{}
+	if len(local) == 0 {
+		equityBody = append(equityBody, StyleMuted.Render("Nenhuma empresa listada nesta jurisdição."))
+	}
+	for _, id := range local {
+		c := w.Corporations[id]
+		status := RenderBadge("fechada", "dark")
+		if c.IsPubliclyTraded {
+			status = RenderBadge("bolsa", "green")
+		}
+		stake := 0.0
+		if player != nil {
+			stake += c.GetOwnershipPercentage(player.ID)
+		}
+		if playerCorp != nil {
+			stake += c.GetOwnershipPercentage(playerCorp.ID)
+		}
+		change := 0.0
+		if c.PreviousClose > 0 {
+			change = (c.SharePrice/c.PreviousClose - 1) * 100
+		}
+		changeStyle := StyleGreen
+		if change < 0 {
+			changeStyle = StyleRed
+		}
+		prices := make([]float64, 0, len(c.PriceHistory))
+		for _, q := range c.PriceHistory {
+			prices = append(prices, q.Close)
+		}
+		equityBody = append(equityBody,
+			fmt.Sprintf("%s  %s  %s  %s  %s  %s", status, StyleText.Render(Fit(Truncate(c.Name, 26), 26)), StyleFaint.Render(Fit(c.Ticker, 6)), StyleText.Render(fmt.Sprintf("$%.2f", c.SharePrice)), changeStyle.Render(fmt.Sprintf("%+.1f%%", change)), StyleFaint.Render(RenderSparkline(prices, 10))),
+			fmt.Sprintf("    %s %s  %s %.1f%%", StyleFaint.Render("valuation"), FormatMoney(c.Valuation), StyleFaint.Render("sua fatia"), stake),
+		)
+	}
+	b.WriteString("\n" + strings.Join(Panel("BOLSA & PARTICIPAÇÕES", width, equityBody...), "\n"))
+
+	// M&A pipeline
+	maBody := []string{}
+	for _, deal := range w.MergerDeals {
+		if deal == nil || deal.AcquirerCorpID != w.PlayerCorpID {
+			continue
+		}
+		target := deal.TargetCorpID
+		if c := w.Corporations[deal.TargetCorpID]; c != nil {
+			target = c.Name
+		}
+		maBody = append(maBody,
+			fmt.Sprintf("%s  %s  %s", StyleText.Render(Truncate(target, 30)), RenderBadge(string(deal.Stage), "purple"), FormatMoney(deal.OfferValue)),
+			fmt.Sprintf("   %s %s", Bar(deal.IntegrationProgress, 20, fmt.Sprintf("%.0f%%", deal.IntegrationProgress)), StyleMuted.Render("de integração")),
+		)
+		if deal.FailureReason != "" {
+			maBody = append(maBody, "   "+StyleRed.Render(Truncate(deal.FailureReason, width-8)))
+		}
+	}
+	if len(maBody) == 0 {
+		maBody = append(maBody, StyleMuted.Render("Nenhuma transação ativa. Use A para iniciar uma aquisição."))
+	}
+	b.WriteString("\n" + strings.Join(Panel("FUSÕES & AQUISIÇÕES", width, maBody...), "\n"))
+
+	actions := []string{
+		StyleKey.Render("←/→") + StyleMuted.Render("  país"),
+		StyleKey.Render("C/Enter") + StyleMuted.Render("  capex"),
+		StyleKey.Render("G") + StyleMuted.Render("  guerra de preço"),
+		StyleKey.Render("B/S") + StyleMuted.Render("  comprar/vender ações"),
+		StyleKey.Render("A") + StyleMuted.Render("  aquisição"),
+	}
+	b.WriteString("\n" + strings.Join(Panel("AÇÕES DE MERCADO", width, actions...), "\n"))
 	return b.String()
 }

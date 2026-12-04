@@ -76,6 +76,7 @@ func ProcessAIMegacorps(w *domain.World, cal *calendar.Date, prng *rng.PRNG, con
 					if div.TechAdvantage > 100 {
 						div.TechAdvantage = 100
 					}
+					div.AnnualCapacity += int64(float64(capex) * 1.5)
 				}
 			}
 		}

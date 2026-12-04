@@ -2,75 +2,50 @@ package views
 
 import (
 	"fmt"
-	"hegemon/internal/domain/corporation"
-	"strings"
 
-	"charm.land/lipgloss/v2"
+	"hegemon/internal/domain"
+	"hegemon/internal/domain/corporation"
 )
 
-// RenderModalBoardVote renders the formal Board of Directors voting assembly result.
-func RenderModalBoardVote(prop *corporation.BoardProposal, corp *corporation.Corporation, width int) string {
-	var b strings.Builder
-
-	titleStyle := lipgloss.NewStyle().Bold(true).Foreground(lipgloss.Color("#00F2FE"))
-	goldStyle := lipgloss.NewStyle().Bold(true).Foreground(lipgloss.Color("#FCD34D"))
-	greenStyle := lipgloss.NewStyle().Bold(true).Foreground(lipgloss.Color("#34D399"))
-	redStyle := lipgloss.NewStyle().Bold(true).Foreground(lipgloss.Color("#F87171"))
-	purpleStyle := lipgloss.NewStyle().Bold(true).Foreground(lipgloss.Color("#C084FC"))
-	cyanStyle := lipgloss.NewStyle().Bold(true).Foreground(lipgloss.Color("#38BDF8"))
-	grayStyle := lipgloss.NewStyle().Foreground(lipgloss.Color("#94A3B8"))
-
-	statusBadge := greenStyle.Render("★ APROVADA PELO CONSELHO")
-	if !prop.Passed {
-		statusBadge = redStyle.Render("✕ REJEITADA PELO CONSELHO")
+// RenderModalBoardVote renders the board resolution result.
+func RenderModalBoardVote(w *domain.World, prop *corporation.BoardProposal, corp *corporation.Corporation, width int) string {
+	if width <= 0 {
+		width = 100
 	}
-
-	b.WriteString("╔══════════════════════════════════════════════════════════════════════════════════════════════╗\n")
-	b.WriteString(fmt.Sprintf("║  %s // %-68s ║\n", titleStyle.Render("CONSELHO DE ADMINISTRAÇÃO"), goldStyle.Render("VOTAÇÃO DE RESOLUÇÃO ESTRATÉGICA")))
-	b.WriteString(fmt.Sprintf("║  Proposta: %-42s  Resultado: %-30s ║\n",
-		cyanStyle.Render(string(prop.Type)), statusBadge))
-	b.WriteString(fmt.Sprintf("║  Custo Previsto: %-22s  Votação Ponderada: %s A FAVOR   ║\n",
-		FormatMoney(prop.Cost), greenStyle.Render(fmt.Sprintf("%.1f%%", prop.TotalWeightFor))))
-	b.WriteString("╠══════════════════════════════════════════════════════════════════════════════════════════════╣\n")
-
-	// Quorum / Shareholder Weight Progress Bar
-	voteBar := RenderProgressBar(prop.TotalWeightFor, 100, 15, "#10B981", "#EF4444")
-	b.WriteString(fmt.Sprintf("║  PLACAR SOCIETÁRIO: %s   (Exigido: >50.0%%)                         ║\n", voteBar))
-	b.WriteString("╠══════════════════════════════════════════════════════════════════════════════════════════════╣\n")
-
-	// Breakdown per director
-	b.WriteString("║  " + cyanStyle.Render("VOTOS INDIVIDUAIS DOS MEMBROS DO CONSELHO:") + "                                                 ║\n")
-	b.WriteString("║                                                                                              ║\n")
-
+	result := StyleGreen.Bold(true).Render("APROVADA")
+	if !prop.Passed {
+		result = StyleRed.Bold(true).Render("REJEITADA")
+	}
+	body := []string{
+		fmt.Sprintf("%s  %s", StyleText.Bold(true).Render(string(prop.Type)), result),
+		fmt.Sprintf("%s %s  %s %s", StyleFaint.Render("custo"), FormatMoney(prop.Cost), StyleFaint.Render("votação a favor"), StyleGold.Render(fmt.Sprintf("%.1f%%", prop.TotalWeightFor))),
+		Bar(prop.TotalWeightFor, 24, ""),
+		"",
+		StyleGold.Bold(true).Render("VOTOS INDIVIDUAIS"),
+	}
 	if corp != nil {
-		for i, m := range corp.Board {
-			dec := prop.DirectorDecisions[m.PersonID]
-			decRender := greenStyle.Render("[A FAVOR]")
-			if dec == "CONTRA" {
-				decRender = redStyle.Render("[CONTRA]")
+		for i, member := range corp.Board {
+			decision := prop.DirectorDecisions[member.PersonID]
+			vote := StyleGreen.Render("a favor")
+			if decision == "CONTRA" {
+				vote = StyleRed.Render("contra")
 			}
-
-			reason := prop.DirectorReasons[m.PersonID]
+			name := member.PersonID
+			if member.IsPlayer {
+				name = "Protagonista"
+			} else if p, ok := w.People[member.PersonID]; ok && p != nil {
+				name = p.FullName()
+			}
+			reason := prop.DirectorReasons[member.PersonID]
 			if reason == "" {
-				reason = m.LastVoteRationale
+				reason = member.LastVoteRationale
 			}
-
-			pName := m.PersonID
-			if m.IsPlayer {
-				pName = "Protagonista (Você)"
-			}
-
-			b.WriteString(fmt.Sprintf("║  [%d] %-28s  Assento: %-22s  Voto: %-16s ║\n",
-				i+1, goldStyle.Render(pName), grayStyle.Render(m.SeatTitle), decRender))
-			b.WriteString(fmt.Sprintf("║      Diretriz: %-28s  Justificativa: %-40s ║\n",
-				purpleStyle.Render(string(m.Preference)), grayStyle.Render(reason)))
-			b.WriteString("║                                                                                              ║\n")
+			body = append(body,
+				fmt.Sprintf("[%d] %s  %s  %s", i+1, StyleText.Render(Truncate(name, 22)), StyleMuted.Render(Truncate(member.SeatTitle, 20)), vote),
+				"    "+StyleMuted.Render(Truncate(reason, width-10)),
+			)
 		}
 	}
-
-	b.WriteString("╠══════════════════════════════════════════════════════════════════════════════════════════════╣\n")
-	b.WriteString("║  " + cyanStyle.Render("[Enter] / [Esc] Homologar Resolução e Retornar ao Terminal Executivo") + "                     ║\n")
-	b.WriteString("╚══════════════════════════════════════════════════════════════════════════════════════════════╝\n")
-
-	return b.String()
+	body = append(body, "", StyleMuted.Render("Enter/Esc homologar e voltar ao terminal"))
+	return Modal("CONSELHO DE ADMINISTRAÇÃO  ·  VOTAÇÃO", width, body...)
 }

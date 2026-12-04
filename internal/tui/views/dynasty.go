@@ -2,168 +2,167 @@ package views
 
 import (
 	"fmt"
-	"hegemon/internal/domain"
 	"strings"
+
+	"hegemon/internal/domain"
 )
 
-// RenderDynasty renders the family tree, character traits, trust funds, and succession wills.
+// RenderDynasty renders the protagonist, family, trust, holdings and will.
 func RenderDynasty(w *domain.World, selectedMemberIdx int, width int) string {
-	var b strings.Builder
+	if width <= 0 {
+		width = 100
+	}
 	player := w.GetPlayer()
 	fam := w.GetPlayerFamily()
 	if player == nil || fam == nil {
 		return "Nenhum protagonista ou dinastia ativa."
 	}
 
-	b.WriteString("╭─ " + StyleTitle.Render("👑 PROTAGONISTA, LINHAGEM DINÁSTICA & FUNDO FAMILIAR") + " ─────────────────────────╮\n")
-	b.WriteString(fmt.Sprintf("│  NOME: %-25s  IDADE: %-3d  GÊNERO: %-6s  CARGO: %-24s │\n",
-		StyleText.Render(player.FullName()), player.Age, player.Gender, StyleSlate.Render(player.PositionTitle)))
+	holdings := w.GetHoldingsForEntity(player.ID)
+	portfolioValue := int64(0)
+	annualDividends := int64(0)
+	for _, h := range holdings {
+		portfolioValue += h.MarketValue
+		annualDividends += h.AnnualDividendTotal
+	}
+	netWorth := player.Wealth + portfolioValue
 
-	hGauge := RenderSmoothGauge(float64(player.Health), 100, 7, "#34D399")
-	tGauge := RenderSmoothGauge(float64(player.PublicTrust), 100, 7, "#38BDF8")
-	b.WriteString(fmt.Sprintf("│  SAÚDE: %s  CONFIANÇA: %s  FORTUNA PESSOAL: %-18s │\n",
-		hGauge, tGauge, StyleText.Render(FormatMoney(player.Wealth))))
-	b.WriteString("├────────────────────────────────────────────────────────────────────────────────────────────┤\n")
+	var b strings.Builder
+	head := []string{
+		fmt.Sprintf("%s  %s  %s", StyleText.Bold(true).Render(player.FullName()), StyleFaint.Render(fmt.Sprintf("%d anos", player.Age)), RenderBadge(genderLabel(player.Gender), "dark")),
+		StyleMuted.Render(player.PositionTitle),
+		"",
+	}
+	head = append(head, StatGrid(width-4, statCols(width), [][2]string{
+		{"Patrimônio líquido", FormatMoney(netWorth)},
+		{"Caixa pessoal", FormatMoney(player.Wealth)},
+		{"Ações", FormatMoney(portfolioValue)},
+		{"Dividendos/ano", FormatMoney(annualDividends)},
+	})...)
+	head = append(head,
+		"",
+		fmt.Sprintf("%s %s  %s %s", StyleFaint.Render("Saúde"), Bar(float64(player.Health), 16, fmt.Sprintf("%d", player.Health)), StyleFaint.Render("Confiança"), Bar(float64(player.PublicTrust), 16, fmt.Sprintf("%d", player.PublicTrust))),
+	)
+	b.WriteString(strings.Join(Panel("PROTAGONISTA", width, head...), "\n"))
 
-	// Attributes
 	attr := player.Attributes
-	b.WriteString("│  " + StyleTitle.Render("🎓 MATRIZ DE COMPETÊNCIAS EXECUTIVAS DO PATRIARCA/MATRIARCA") + "                                │\n")
-	b.WriteString(fmt.Sprintf("│  Inteligência: %-2d  Ambição:   %-2d  Disciplina: %-2d  Finanças:    %-2d  Liderança:  %-2d        │\n",
-		attr.Intelligence, attr.Ambition, attr.Discipline, attr.Finance, attr.Leadership))
-	b.WriteString(fmt.Sprintf("│  Tecnologia:   %-2d  Política:  %-2d  Network:    %-2d  Negociação:  %-2d  Criatividade: %-2d      │\n",
-		attr.Technology, attr.Politics, attr.Network, attr.Negotiation, attr.Creativity))
-
-	// Traits
-	traitStrs := make([]string, len(player.Traits))
-	for i, t := range player.Traits {
-		traitStrs[i] = StyleText.Render(string(t))
+	attributes := [][2]string{
+		{"Inteligência", fmt.Sprintf("%d", attr.Intelligence)},
+		{"Ambição", fmt.Sprintf("%d", attr.Ambition)},
+		{"Disciplina", fmt.Sprintf("%d", attr.Discipline)},
+		{"Finanças", fmt.Sprintf("%d", attr.Finance)},
+		{"Liderança", fmt.Sprintf("%d", attr.Leadership)},
+		{"Tecnologia", fmt.Sprintf("%d", attr.Technology)},
+		{"Política", fmt.Sprintf("%d", attr.Politics)},
+		{"Network", fmt.Sprintf("%d", attr.Network)},
+		{"Negociação", fmt.Sprintf("%d", attr.Negotiation)},
+		{"Criatividade", fmt.Sprintf("%d", attr.Creativity)},
 	}
-	b.WriteString(fmt.Sprintf("│  Traços Psicológicos: %-66s │\n", strings.Join(traitStrs, ", ")))
-	b.WriteString("├────────────────────────────────────────────────────────────────────────────────────────────┤\n")
+	attrBody := []string{}
+	for i := 0; i < len(attributes); i += 2 {
+		line := fmt.Sprintf("%s %s", StyleFaint.Render(Fit(attributes[i][0], 13)), MiniGauge(parseSmallInt(attributes[i][1]), 8)+" "+StyleText.Render(attributes[i][1]))
+		if i+1 < len(attributes) {
+			line += fmt.Sprintf("   %s %s", StyleFaint.Render(Fit(attributes[i+1][0], 13)), MiniGauge(parseSmallInt(attributes[i+1][1]), 8)+" "+StyleText.Render(attributes[i+1][1]))
+		}
+		attrBody = append(attrBody, line)
+	}
+	traits := make([]string, 0, len(player.Traits))
+	for _, t := range player.Traits {
+		traits = append(traits, string(t))
+	}
+	attrBody = append(attrBody, "", StyleFaint.Render("Traços: ")+StyleText.Render(strings.Join(traits, " · ")))
+	b.WriteString("\n" + strings.Join(Panel("COMPETÊNCIAS", width, attrBody...), "\n"))
 
-	// Family Dynasty & Trust Fund
-	b.WriteString(fmt.Sprintf("│  %s  Prestígio: %-3d/100  Fundo Fiduciário: %-14s  Geração: %-2d │\n",
-		StyleTitle.Render(fmt.Sprintf("CASA %s", strings.ToUpper(fam.Surname))),
-		fam.Prestige, StyleText.Render(FormatMoney(fam.TrustFundCash)), fam.GenerationsCount))
-
-	spouseStr := StyleSlate.Render("Solteiro (Cortejo aberto para pactos matrimoniais)")
+	spouse := "Solteiro(a) — cortejo aberto para pactos matrimoniais"
 	if player.SpouseID != "" {
-		if sp, ok := w.People[player.SpouseID]; ok {
-			spouseStr = fmt.Sprintf("%s (%d anos, Fortuna: %s)", StyleText.Render(sp.FullName()), sp.Age, FormatMoney(sp.Wealth))
+		if sp := w.People[player.SpouseID]; sp != nil {
+			spouse = fmt.Sprintf("%s (%d anos) · fortuna %s", sp.FullName(), sp.Age, FormatMoney(sp.Wealth))
 		}
 	}
-	b.WriteString(fmt.Sprintf("│  Cônjuge: %-78s │\n", spouseStr))
-
-	b.WriteString("│  Membros da Linhagem & Herdeiros:                                                          │\n")
-	for i, mID := range fam.MemberIDs {
-		if member, ok := w.People[mID]; ok {
-			prefix := "    • "
-			if i == selectedMemberIdx {
-				prefix = "  ► • "
-			}
-
-			isPrimary := ""
-			if fam.Will.PrimaryHeirID == member.ID {
-				isPrimary = " " + RenderBadge("HERDEIRO PRINCIPAL", "green")
-			}
-
-			goalDesc := member.Goal.Type
-			if goalDesc == "" {
-				goalDesc = "Desenvolvimento Pessoal"
-			}
-
-			b.WriteString(fmt.Sprintf("│ %s[%d] %-23s Idade: %-3d  Papel: %-14s  Patrimônio: %-8s%s │\n",
-				prefix, i+1, StyleText.Render(member.FullName()), member.Age, StyleSlate.Render(string(member.Role)), FormatMoney(member.Wealth), isPrimary))
-			b.WriteString(fmt.Sprintf("│      Ambição Pessoal: %-32s  Progresso: %-25s │\n",
-				StyleSlate.Render(string(goalDesc)), RenderSmoothGauge(member.Goal.ProgressPct, 100, 5, "#38BDF8")))
-
-			if len(member.Memories) > 0 {
-				lastMem := member.Memories[0]
-				b.WriteString(fmt.Sprintf("│      Memória Recente: [%s] %-56s │\n",
-					StyleSlate.Render(string(lastMem.Type)), StyleSlate.Render(lastMem.Description)))
-			}
-		}
+	famBody := []string{
+		fmt.Sprintf("%s  %s  %s", StyleGold.Bold(true).Render("CASA "+strings.ToUpper(fam.Surname)), StyleFaint.Render(fmt.Sprintf("prestígio %d/100", fam.Prestige)), StyleFaint.Render(fmt.Sprintf("geração %d", fam.GenerationsCount))),
+		fmt.Sprintf("%s %s  %s %s", StyleFaint.Render("Fundo fiduciário"), FormatMoney(fam.TrustFundCash), StyleFaint.Render("Cônjuge"), StyleText.Render(Truncate(spouse, width-30))),
+		"",
+		StyleFaint.Render("MEMBROS & HERDEIROS"),
 	}
-	b.WriteString("├────────────────────────────────────────────────────────────────────────────────────────────┤\n")
-	b.WriteString("│  " + StyleTitle.Render("🏦 HOLDING, RAMOS FAMILIARES & PROTEÇÃO DE CONTROLE") + "                                          │\n")
+	for i, memberID := range fam.MemberIDs {
+		member := w.People[memberID]
+		if member == nil {
+			continue
+		}
+		cursor := "  "
+		if i == selectedMemberIdx {
+			cursor = StyleGold.Render("▸ ")
+		}
+		heir := ""
+		if fam.Will.PrimaryHeirID == member.ID {
+			heir = " " + RenderBadge("herdeiro", "green")
+		}
+		famBody = append(famBody,
+			fmt.Sprintf("%s%s  %s  %s%s", cursor, StyleText.Render(Fit(Truncate(member.FullName(), 24), 24)), StyleFaint.Render(fmt.Sprintf("%d anos", member.Age)), StyleMuted.Render(string(member.Role)), heir),
+			fmt.Sprintf("   %s %s  %s %s", StyleFaint.Render("patrimônio"), FormatMoney(member.Wealth), StyleFaint.Render("objetivo"), StyleMuted.Render(Truncate(string(member.Goal.Type), 26))),
+		)
+	}
+	b.WriteString("\n" + strings.Join(Panel("DINASTIA", width, famBody...), "\n"))
+
+	holdingBody := []string{}
 	if fam.Holding == nil {
-		b.WriteString("│      Nenhuma holding constituída: ações pessoais estão expostas a inventário e impostos.   │\n")
-		b.WriteString("│      " + StyleCyan.Render("[H] Constituir holding e integralizar 35% das participações pessoais") + "                    │\n")
+		holdingBody = append(holdingBody,
+			StyleMuted.Render("Nenhuma holding constituída: as ações pessoais ficam expostas a inventário e imposto sucessório."),
+			StyleKey.Render("H")+StyleMuted.Render("  constituir holding e integralizar 35% das participações pessoais"),
+		)
 	} else {
-		holdingPortfolio := w.GetHoldingsForEntity(fam.ID)
-		holdingValue := int64(0)
-		for _, holding := range holdingPortfolio {
-			holdingValue += holding.MarketValue
+		value := int64(0)
+		for _, h := range w.GetHoldingsForEntity(fam.ID) {
+			value += h.MarketValue
 		}
-		b.WriteString(fmt.Sprintf("│  %-28s  Coesão: %3d/100  Ativos: %-12s  Política: %-22s │\n", StyleGold.Render(fam.Holding.Name), fam.Holding.GovernanceCohesion, StyleGreen.Render(FormatMoney(holdingValue)), StyleSlate.Render(fam.Holding.VotingPolicy)))
+		holdingBody = append(holdingBody,
+			fmt.Sprintf("%s  %s  %s", StyleText.Bold(true).Render(fam.Holding.Name), StyleFaint.Render(fmt.Sprintf("coesão %d/100", fam.Holding.GovernanceCohesion)), FormatMoney(value)),
+		)
 		for _, branch := range fam.Branches {
 			founder := branch.FounderPersonID
-			if person := w.People[branch.FounderPersonID]; person != nil {
-				founder = person.FullName()
+			if p := w.People[branch.FounderPersonID]; p != nil {
+				founder = p.FullName()
 			}
-			b.WriteString(fmt.Sprintf("│  • %-20s  Líder %-20s  Lealdade %3d  Ambição %3d  %-20s │\n", StyleCyan.Render(branch.Name), founder, branch.Loyalty, branch.Ambition, StyleSlate.Render(branch.VotingStance)))
+			holdingBody = append(holdingBody, fmt.Sprintf("  %s  %s  %s", StyleText.Render(Truncate(branch.Name, 22)), StyleFaint.Render("líder "+founder), StyleMuted.Render(fmt.Sprintf("lealdade %d · ambição %d", branch.Loyalty, branch.Ambition))))
 		}
-		b.WriteString(fmt.Sprintf("│  Tributos sucessórios pagos: %-12s  %s │\n", StyleRed.Render(FormatMoney(fam.EstateTaxesPaid)), StyleCyan.Render("[B] convocar conselho familiar ($2M do trust)")))
 	}
-	b.WriteString("├────────────────────────────────────────────────────────────────────────────────────────────┤\n")
+	b.WriteString("\n" + strings.Join(Panel("HOLDING & GOVERNANÇA", width, holdingBody...), "\n"))
 
-	// Personal Equity Portfolio & Net Worth
-	b.WriteString("│  " + StyleCyan.Render("💼 PORTFÓLIO DE AÇÕES & PARTICIPAÇÕES SOCIETÁRIAS DO PATRIARCA") + "                         │\n")
-	holdings := w.GetHoldingsForEntity(player.ID)
-	totalPortfolioVal := int64(0)
-	totalAnnualDivs := int64(0)
+	portBody := []string{}
+	if len(holdings) == 0 {
+		portBody = append(portBody, StyleMuted.Render("Nenhuma participação acionária na carteira pessoal."))
+	}
 	for _, h := range holdings {
-		totalPortfolioVal += h.MarketValue
-		totalAnnualDivs += h.AnnualDividendTotal
-	}
-	netWorth := player.Wealth + totalPortfolioVal
-
-	b.WriteString(fmt.Sprintf("│  PATRIMÔNIO LÍQUIDO TOTAL (NET WORTH): %-20s  (Caixa: %-8s + Ações: %-8s) │\n",
-		StyleGold.Render(FormatMoney(netWorth)), StyleGreen.Render(FormatMoney(player.Wealth)), StyleCyan.Render(FormatMoney(totalPortfolioVal))))
-	b.WriteString(fmt.Sprintf("│  FLUXO ANUAL DE DIVIDENDOS PESSOAIS:   %-20s  POSIÇÕES ATIVAS: %-2d              │\n",
-		StyleGreen.Render(FormatMoney(totalAnnualDivs)), len(holdings)))
-
-	if len(holdings) > 0 {
-		for _, h := range holdings {
-			ctrlTag := ""
-			if h.IsControlling {
-				ctrlTag = " " + RenderBadge("Controlador", "green")
-			} else if h.Percentage >= 10.0 {
-				ctrlTag = " " + RenderBadge("Conselheiro", "gold")
-			}
-			b.WriteString(fmt.Sprintf("│  • %-22s %-6s Fatia: %-5.1f%%  Ações: %-9s  Valor: %-9s%s │\n",
-				StyleCyan.Render(h.CorpName), StyleGold.Render(h.Ticker), h.Percentage, FormatMoney(h.Shares), StyleGold.Render(FormatMoney(h.MarketValue)), ctrlTag))
+		tag := ""
+		if h.IsControlling {
+			tag = " " + RenderBadge("controle", "green")
+		} else if h.Percentage >= 10 {
+			tag = " " + RenderBadge("relevante", "gold")
 		}
-	} else {
-		b.WriteString("│      Nenhuma participação acionária registrada na carteira pessoal.                       │\n")
+		portBody = append(portBody,
+			fmt.Sprintf("%s  %s  %s  %s%s", StyleText.Render(Fit(Truncate(h.CorpName, 24), 24)), StyleFaint.Render(h.Ticker), FormatShares(h.Shares), FormatMoney(h.MarketValue), tag),
+			fmt.Sprintf("   %s %s  %s %s", StyleFaint.Render("fatia"), MiniGauge(h.Percentage, 8)+" "+StyleText.Render(fmt.Sprintf("%.1f%%", h.Percentage)), StyleFaint.Render("dividendos/ano"), FormatMoney(h.AnnualDividendTotal)),
+		)
 	}
-	b.WriteString("├────────────────────────────────────────────────────────────────────────────────────────────┤\n")
+	b.WriteString("\n" + strings.Join(Panel("PORTFÓLIO PESSOAL", width, portBody...), "\n"))
 
-	// Succession Will & Trust Directive
-	b.WriteString("│  " + StyleGold.Render("📜 DIRETRIZES DO TESTAMENTO DINÁSTICO & SUCESSÃO DE PATRIMÔNIO") + "                              │\n")
-	heirName := "Não Designado"
-	if fam.Will.PrimaryHeirID != "" {
-		if h, ok := w.People[fam.Will.PrimaryHeirID]; ok {
-			heirName = h.FullName()
-		}
+	heirName := "não designado"
+	if h := w.People[fam.Will.PrimaryHeirID]; h != nil {
+		heirName = h.FullName()
 	}
-	b.WriteString(fmt.Sprintf("│  Sucessor Indicado: %-24s  Cota do Herdeiro: %-4s  Trust Fund: %-4s        │\n",
-		StyleGreen.Render(heirName),
-		StyleGold.Render(fmt.Sprintf("%.0f%%", fam.Will.HeirSharePct*100)),
-		StylePurple.Render(fmt.Sprintf("%.0f%%", fam.Will.TrustPct*100))))
-	b.WriteString(fmt.Sprintf("│  Divisão entre Demais Herdeiros: %-53s │\n",
-		StyleSlate.Render(fmt.Sprintf("%.0f%% das ações e caixa partilhados igualmente", (1.0-fam.Will.HeirSharePct-fam.Will.TrustPct)*100))))
-	b.WriteString(fmt.Sprintf("│  AÇÕES FAMILIARES: %s  %s  %s  %s │\n",
-		StylePillDark.Render("[M] Casamento de Poder"),
-		StylePillDark.Render("[T] Mentoria Herdeiro"),
-		StylePillDark.Render("[X] Resolver Escândalo"),
-		StylePillDark.Render("[P] Sucessor Primário")))
-	b.WriteString(fmt.Sprintf("│  GOVERNANÇA: %s  %s  %s  %s │\n",
-		StylePillGold.Render("[H] Holding Familiar"),
-		StylePillDark.Render("[B] Conselho"),
-		StylePillDark.Render("[F] Mútuo 2%"),
-		StylePillDark.Render("[D] Aportar Trust")))
-	b.WriteString("╰────────────────────────────────────────────────────────────────────────────────────────────╯\n")
-
+	willBody := []string{
+		fmt.Sprintf("%s %s  %s %.0f%%  %s %.0f%%", StyleFaint.Render("Sucessor:"), StyleText.Render(heirName), StyleFaint.Render("herdeiro:"), fam.Will.HeirSharePct*100, StyleFaint.Render("trust:"), fam.Will.TrustPct*100),
+		fmt.Sprintf("%s %.0f%%", StyleFaint.Render("Demais herdeiros:"), (1-fam.Will.HeirSharePct-fam.Will.TrustPct)*100),
+		"",
+		StyleKey.Render("M") + StyleMuted.Render(" casamento   ") + StyleKey.Render("T") + StyleMuted.Render(" mentoria   ") + StyleKey.Render("P") + StyleMuted.Render(" sucessor   ") + StyleKey.Render("X") + StyleMuted.Render(" escândalo"),
+	}
+	b.WriteString("\n" + strings.Join(Panel("TESTAMENTO & SUCESSÃO", width, willBody...), "\n"))
 	return b.String()
+}
+
+func parseSmallInt(value string) float64 {
+	var n int
+	fmt.Sscanf(value, "%d", &n)
+	return float64(n)
 }

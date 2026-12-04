@@ -95,13 +95,20 @@ type Product struct {
 
 // Division represents an operational business segment within a specific country & sector.
 type Division struct {
-	ID                  string             `json:"id"`
-	CorpID              string             `json:"corp_id"`
-	Name                string             `json:"name"`
-	SectorID            string             `json:"sector_id"`
-	CountryID           string             `json:"country_id"` // Country where division operates
-	Revenue             int64              `json:"revenue"`
-	OperatingExpense    int64              `json:"operating_expense"`
+	ID               string `json:"id"`
+	CorpID           string `json:"corp_id"`
+	Name             string `json:"name"`
+	SectorID         string `json:"sector_id"`
+	CountryID        string `json:"country_id"` // Country where division operates
+	Revenue          int64  `json:"revenue"`
+	OperatingExpense int64  `json:"operating_expense"`
+	// AnnualCapacity is the maximum annual revenue this division can physically
+	// serve. Revenue is always capped by capacity, so entering a large empty
+	// market never creates money out of thin air.
+	AnnualCapacity int64 `json:"annual_capacity"`
+	// TrailingRevenue is an annualized revenue estimate used for market-share
+	// weight. It is stable across the monthly accounting reset.
+	TrailingRevenue     int64              `json:"trailing_revenue"`
 	ProfitMargin        float64            `json:"profit_margin"`
 	QualityRating       float64            `json:"quality_rating"`
 	TechAdvantage       float64            `json:"tech_advantage"`
@@ -344,22 +351,26 @@ type RDProject struct {
 
 // Corporation represents a multi-division megacorporation.
 type Corporation struct {
-	ID                      string           `json:"id"`
-	Name                    string           `json:"name"`
-	Ticker                  string           `json:"ticker"`
-	CountryID               string           `json:"country_id"`
-	CEO_ID                  string           `json:"ceo_id"`
-	COO_ID                  string           `json:"coo_id"`
-	CFO_ID                  string           `json:"cfo_id"`
-	CTO_ID                  string           `json:"cto_id"`
-	Valuation               int64            `json:"valuation"`
-	Cash                    int64            `json:"cash"`
-	TotalDebt               int64            `json:"total_debt"`
-	WeeklyRevenue           int64            `json:"weekly_revenue"`
-	WeeklyOpEx              int64            `json:"weekly_opex"`
-	WeeklyNetIncome         int64            `json:"weekly_net_income"`
-	AnnualRevenue           int64            `json:"annual_revenue"`
-	AnnualNetIncome         int64            `json:"annual_net_income"`
+	ID              string `json:"id"`
+	Name            string `json:"name"`
+	Ticker          string `json:"ticker"`
+	CountryID       string `json:"country_id"`
+	CEO_ID          string `json:"ceo_id"`
+	COO_ID          string `json:"coo_id"`
+	CFO_ID          string `json:"cfo_id"`
+	CTO_ID          string `json:"cto_id"`
+	Valuation       int64  `json:"valuation"`
+	Cash            int64  `json:"cash"`
+	TotalDebt       int64  `json:"total_debt"`
+	WeeklyRevenue   int64  `json:"weekly_revenue"`
+	WeeklyOpEx      int64  `json:"weekly_opex"`
+	WeeklyNetIncome int64  `json:"weekly_net_income"`
+	AnnualRevenue   int64  `json:"annual_revenue"`
+	AnnualNetIncome int64  `json:"annual_net_income"`
+	// TrailingAnnualRevenue/TrailingAnnualNet are smoothed 12-month run-rates.
+	// They keep valuation and market power stable even early in the fiscal year.
+	TrailingAnnualRevenue   int64            `json:"trailing_annual_revenue"`
+	TrailingAnnualNet       int64            `json:"trailing_annual_net"`
 	QuarterRevenue          int64            `json:"quarter_revenue"`
 	QuarterNetIncome        int64            `json:"quarter_net_income"`
 	DividendsPaid           int64            `json:"dividends_paid"`
@@ -459,6 +470,32 @@ func (c *Corporation) RecalculateDebtTotal() {
 	c.TotalDebt = total
 }
 
+// BlendTrailingFinancials folds one month of results into the smoothed annual
+// run-rate used by valuation and market-share weighting.
+func (c *Corporation) BlendTrailingFinancials(monthRevenue, monthNet int64) {
+	const alpha = 0.20
+	if c.TrailingAnnualRevenue == 0 {
+		c.TrailingAnnualRevenue = monthRevenue * 12
+	} else {
+		c.TrailingAnnualRevenue = int64((1-alpha)*float64(c.TrailingAnnualRevenue) + alpha*float64(monthRevenue*12))
+	}
+	if c.TrailingAnnualNet == 0 {
+		c.TrailingAnnualNet = monthNet * 12
+	} else {
+		c.TrailingAnnualNet = int64((1-alpha)*float64(c.TrailingAnnualNet) + alpha*float64(monthNet*12))
+	}
+}
+
+// BlendTrailingRevenue updates the division's annualized revenue estimate.
+func (d *Division) BlendTrailingRevenue(monthRevenue int64) {
+	const alpha = 0.20
+	if d.TrailingRevenue == 0 {
+		d.TrailingRevenue = monthRevenue * 12
+	} else {
+		d.TrailingRevenue = int64((1-alpha)*float64(d.TrailingRevenue) + alpha*float64(monthRevenue*12))
+	}
+}
+
 // RecalculateValuation updates corporate market capitalization and share price.
 func (c *Corporation) RecalculateValuation() {
 	c.RecalculateDebtTotal()
@@ -469,18 +506,28 @@ func (c *Corporation) RecalculateValuation() {
 	multiple := baseMultiple + techBonus + brandBonus
 
 	var annualizedNet int64
-	if c.AnnualNetIncome != 0 {
+	switch {
+	case c.TrailingAnnualNet != 0:
+		annualizedNet = c.TrailingAnnualNet
+	case c.AnnualNetIncome != 0:
 		annualizedNet = c.AnnualNetIncome
-	} else if c.WeeklyNetIncome != 0 {
+	case c.WeeklyNetIncome != 0:
 		annualizedNet = c.WeeklyNetIncome * 52
-	} else {
+	default:
 		annualizedNet = int64(float64(c.WeeklyRevenue*52) * 0.20)
 	}
 
 	rawVal := int64(float64(annualizedNet) * multiple)
 	bookValue := c.Cash - c.TotalDebt
 	for _, d := range c.Divisions {
-		bookValue += int64(float64(d.Revenue) * 1.5)
+		scale := d.TrailingRevenue
+		if scale <= 0 {
+			scale = d.AnnualCapacity
+		}
+		if scale <= 0 {
+			scale = d.Revenue
+		}
+		bookValue += int64(float64(scale) * 1.5)
 	}
 
 	finalVal := rawVal

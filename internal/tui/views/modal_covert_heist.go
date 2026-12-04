@@ -2,145 +2,105 @@ package views
 
 import (
 	"fmt"
+	"sort"
+
 	"hegemon/internal/data"
 	"hegemon/internal/domain"
 	"hegemon/internal/domain/research"
-	"sort"
-	"strings"
-
-	"charm.land/lipgloss/v2"
 )
 
-// RenderModalCovertHeist renders the industrial espionage & tech theft planning room.
+// RenderModalCovertHeist renders the industrial espionage planning room.
 func RenderModalCovertHeist(w *domain.World, content *data.ContentBundle, selectedCorpIdx, selectedTechIdx int, width int) string {
-	var b strings.Builder
-
-	titleStyle := lipgloss.NewStyle().Bold(true).Foreground(lipgloss.Color("#A855F7"))
-	goldStyle := lipgloss.NewStyle().Bold(true).Foreground(lipgloss.Color("#FCD34D"))
-	greenStyle := lipgloss.NewStyle().Bold(true).Foreground(lipgloss.Color("#34D399"))
-	redStyle := lipgloss.NewStyle().Bold(true).Foreground(lipgloss.Color("#F87171"))
-	purpleStyle := lipgloss.NewStyle().Bold(true).Foreground(lipgloss.Color("#C084FC"))
-	cyanStyle := lipgloss.NewStyle().Bold(true).Foreground(lipgloss.Color("#38BDF8"))
-	grayStyle := lipgloss.NewStyle().Foreground(lipgloss.Color("#94A3B8"))
-
+	if width <= 0 {
+		width = 100
+	}
 	playerCorp := w.GetPlayerCorp()
 	agency := w.GetPlayerIntel()
 	if playerCorp == nil || agency == nil {
-		return "Nenhum aparelho de inteligência corporativa ativo."
+		return Modal("HEIST INDUSTRIAL", width, StyleMuted.Render("Nenhum aparelho de inteligência ativo."))
 	}
-
-	var targets []string
+	targets := make([]string, 0)
 	for id, c := range w.Corporations {
 		if c.ID != playerCorp.ID && !c.IsBankrupt {
 			targets = append(targets, id)
 		}
 	}
 	sort.Strings(targets)
-
 	if len(targets) == 0 {
-		return "Nenhum alvo corporativo disponível para operações clandestinas."
+		return Modal("HEIST INDUSTRIAL", width, StyleMuted.Render("Nenhum alvo disponível."))
 	}
-
-	if selectedCorpIdx < 0 {
+	if selectedCorpIdx < 0 || selectedCorpIdx >= len(targets) {
 		selectedCorpIdx = 0
-	} else if selectedCorpIdx >= len(targets) {
-		selectedCorpIdx = len(targets) - 1
 	}
+	target := w.Corporations[targets[selectedCorpIdx]]
 
-	targetCorp := w.Corporations[targets[selectedCorpIdx]]
-
-	// Find technologies available to steal
-	var candidateTechs []research.Technology
+	candidates := make([]research.Technology, 0)
 	if content != nil {
-		for _, t := range content.Technologies {
-			alreadyHas := false
-			for _, u := range playerCorp.UnlockedTechIDs {
-				if u == t.ID {
-					alreadyHas = true
+		for _, tech := range content.Technologies {
+			owned := false
+			for _, id := range playerCorp.UnlockedTechIDs {
+				if id == tech.ID {
+					owned = true
 					break
 				}
 			}
-			if !alreadyHas {
-				candidateTechs = append(candidateTechs, t)
+			if !owned {
+				candidates = append(candidates, tech)
 			}
 		}
 	}
-
-	if len(candidateTechs) == 0 {
-		return "Todas as tecnologias conhecidas já foram pesquisadas pelo seu império."
+	if len(candidates) == 0 {
+		return Modal("HEIST INDUSTRIAL", width, StyleMuted.Render("Todas as tecnologias conhecidas já foram pesquisadas."))
 	}
-
-	if selectedTechIdx < 0 {
+	if selectedTechIdx < 0 || selectedTechIdx >= len(candidates) {
 		selectedTechIdx = 0
-	} else if selectedTechIdx >= len(candidateTechs) {
-		selectedTechIdx = len(candidateTechs) - 1
+	}
+	_ = selectedTechIdx
+
+	success := 55 + agency.Allocation.TechDiscovery/2 + playerCorp.CounterIntelRating/3 - target.SecurityRating/2
+	if success < 15 {
+		success = 15
+	}
+	if success > 85 {
+		success = 85
 	}
 
-	chosenTech := candidateTechs[selectedTechIdx]
-	_ = chosenTech
-
-	successProb := 55 + (agency.Allocation.TechDiscovery / 2) + (playerCorp.CounterIntelRating / 3) - (targetCorp.SecurityRating / 2)
-	if successProb < 15 {
-		successProb = 15
-	} else if successProb > 85 {
-		successProb = 85
+	body := []string{
+		fmt.Sprintf("%s  %s %d/100  %s %s", StyleText.Bold(true).Render(playerCorp.Name), StyleFaint.Render("contrainteligência"), playerCorp.CounterIntelRating, StyleFaint.Render("caixa"), FormatMoney(playerCorp.Cash)),
+		"",
+		StyleGold.Bold(true).Render("1. ALVO DA INFILTRAÇÃO"),
 	}
-
-	probGauge := RenderSmoothGauge(float64(successProb), 100, 6, "#34D399")
-	cost := int64(15000000)
-
-	b.WriteString("╔══════════════════════════════════════════════════════════════════════════════════════════════╗\n")
-	b.WriteString(fmt.Sprintf("║  %s // %-56s ║\n", titleStyle.Render("SALA DE OPERAÇÕES BLACK-OPS"), purpleStyle.Render("ROUBO DE PATENTE & HEIST INDUSTRIAL")))
-	b.WriteString("╠══════════════════════════════════════════════════════════════════════════════════════════════╣\n")
-	b.WriteString(fmt.Sprintf("║  AGÊNCIA DE INTELIGÊNCIA: %-22s  CONTRAINTELIGÊNCIA: %3d/100  CAIXA: %-15s ║\n",
-		cyanStyle.Render(playerCorp.Name), playerCorp.CounterIntelRating, greenStyle.Render(FormatMoney(playerCorp.Cash))))
-	b.WriteString("╠══════════════════════════════════════════════════════════════════════════════════════════════╣\n")
-
-	b.WriteString("║  1. SELECIONE A CORPORAÇÃO ALVO DA INFILTRAÇÃO:                                              ║\n")
-	for i, tID := range targets {
-		c := w.Corporations[tID]
+	for i, id := range targets {
+		c := w.Corporations[id]
 		cursor := "  "
-		cStyle := cyanStyle
+		name := StyleText.Render(Truncate(c.Name, 28))
 		if i == selectedCorpIdx {
-			cursor = "► "
-			cStyle = goldStyle
+			cursor = StyleGold.Render("▸ ")
+			name = StyleGold.Bold(true).Render(Truncate(c.Name, 28))
 		}
-		b.WriteString(fmt.Sprintf("║ %s[%d] %-28s Tech: %2d  Segurança: %2d/100  Valuation: %-15s ║\n",
-			cursor, i+1, cStyle.Render(c.Name), c.TechRating, c.SecurityRating, FormatMoney(c.Valuation)))
+		body = append(body, fmt.Sprintf("%s%s  %s  %s", cursor, name, StyleFaint.Render(fmt.Sprintf("tech %d", c.TechRating)), StyleFaint.Render(fmt.Sprintf("segurança %d", c.SecurityRating))))
 	}
 
-	b.WriteString("╠══════════════════════════════════════════════════════════════════════════════════════════════╣\n")
-	b.WriteString("║  2. SELECIONE A PROPRIEDADE INTELECTUAL ALVO DO ROUBO:                                       ║\n")
-	limit := len(candidateTechs)
-	if limit > 4 {
-		limit = 4
-	}
-	for i := 0; i < limit; i++ {
-		t := candidateTechs[i]
+	body = append(body, "", StyleGold.Bold(true).Render("2. PROPRIEDADE INTELECTUAL"))
+	for i, t := range candidates {
+		if i >= 5 {
+			break
+		}
 		cursor := "  "
-		tStyle := cyanStyle
+		name := StyleText.Render(Truncate(t.Name, 30))
 		if i == selectedTechIdx {
-			cursor = "► "
-			tStyle = goldStyle
+			cursor = StyleGold.Render("▸ ")
+			name = StyleGold.Bold(true).Render(Truncate(t.Name, 30))
 		}
-		b.WriteString(fmt.Sprintf("║ %s[%d] %-32s Setor: %-16s Custo P&D: %-12s ║\n",
-			cursor, i+1, tStyle.Render(t.Name), t.SectorID, FormatMoney(t.Cost)))
+		body = append(body, fmt.Sprintf("%s%s  %s  %s", cursor, name, StyleFaint.Render(rdSector(t.SectorID)), StyleFaint.Render(FormatMoney(t.Cost))))
 	}
 
-	b.WriteString("╠══════════════════════════════════════════════════════════════════════════════════════════════╣\n")
-	b.WriteString(fmt.Sprintf("║  PROBABILIDADE DE SUCESSO: %s (%2d%%)     RISCO DE EXPOSIÇÃO: %-26s ║\n",
-		probGauge, successProb, redStyle.Render("30% (Escândalo & Perda de Confiança)")))
-	b.WriteString(fmt.Sprintf("║  ORÇAMENTO DA MISSÃO:      %-26s  BENEFÍCIO: %-32s ║\n",
-		goldStyle.Render(FormatMoney(cost)), greenStyle.Render("+8 Tech & Desbloqueio Imediato")))
-
-	b.WriteString("╠══════════════════════════════════════════════════════════════════════════════════════════════╣\n")
-	b.WriteString(fmt.Sprintf("║  %s %s │ %s %s │ %s %s ║\n",
-		goldStyle.Render("[▲/▼]"), grayStyle.Render("Escolher Alvo"),
-		goldStyle.Render("[TAB]"), grayStyle.Render("Alternar Tech"),
-		greenStyle.Render("[ENTER]"), grayStyle.Render("Deflagrar Heist")))
-	b.WriteString(fmt.Sprintf("║  %s                                                                  ║\n",
-		grayStyle.Render("[ESC] Abortar Missão")))
-	b.WriteString("╚══════════════════════════════════════════════════════════════════════════════════════════════╝\n")
-
-	return b.String()
+	body = append(body,
+		"",
+		fmt.Sprintf("%s %s  %s %s", StyleFaint.Render("probabilidade de sucesso"), Bar(float64(success), 16, fmt.Sprintf("%d%%", success)), StyleFaint.Render("risco de exposição"), StyleRed.Render("30%")),
+		fmt.Sprintf("%s %s  %s %s", StyleFaint.Render("orçamento da missão"), FormatMoney(15_000_000), StyleFaint.Render("benefício"), StyleGreen.Render("+8 tech e desbloqueio imediato")),
+		"",
+		StyleMuted.Render("↑/↓ alvo   Tab tecnologia   Enter deflagrar   Esc abortar"),
+	)
+	return Modal("SALA DE OPERAÇÕES BLACK-OPS  ·  HEIST INDUSTRIAL", width, body...)
 }

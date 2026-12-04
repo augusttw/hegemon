@@ -62,15 +62,21 @@ func RunHeadless(years int, seed uint64) error {
 			if player != nil && player.IsAlive {
 				pName = player.FullName()
 				pAge = player.Age
-				pWealth = player.Wealth
+				pWealth = w.GetNetWorth(player.ID)
 			}
 			var cVal, cCash int64
 			if corp != nil {
 				cVal = corp.Valuation
 				cCash = corp.Cash
 			}
-			fmt.Printf("[YEAR %03d | %s] Player: %s (Age %d, $%dM) | Corp Val: $%dB | Cash: $%dM | Living Corps: %d\n",
-				cal.Year-2030, cal.ShortString(), pName, pAge, pWealth/1000000, cVal/1000000000, cCash/1000000, len(w.Corporations))
+			livingCorps := 0
+			for _, c := range w.Corporations {
+				if c != nil && !c.IsBankrupt {
+					livingCorps++
+				}
+			}
+			fmt.Printf("[YEAR %03d | %s] Player: %s (Age %d, Net Worth %s) | Corp Val: %s | Cash: %s | Living Corps: %d\n",
+				cal.Year-2030, cal.ShortString(), pName, pAge, formatMoneyShort(pWealth), formatMoneyShort(cVal), formatMoneyShort(cCash), livingCorps)
 		}
 	}
 

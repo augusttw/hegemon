@@ -2,87 +2,66 @@ package views
 
 import (
 	"fmt"
-	"hegemon/internal/domain"
 	"strings"
 
-	"charm.land/lipgloss/v2"
+	"hegemon/internal/domain"
 )
 
-// RenderModalEquityIssue renders the equity dilution & capital raise configuration modal.
+// RenderModalEquityIssue renders the equity dilution and capital raise screen.
 func RenderModalEquityIssue(w *domain.World, selectedQtyIdx int, width int) string {
-	var b strings.Builder
-
-	titleStyle := lipgloss.NewStyle().Bold(true).Foreground(lipgloss.Color("#00F2FE"))
-	goldStyle := lipgloss.NewStyle().Bold(true).Foreground(lipgloss.Color("#FCD34D"))
-	greenStyle := lipgloss.NewStyle().Bold(true).Foreground(lipgloss.Color("#34D399"))
-	redStyle := lipgloss.NewStyle().Bold(true).Foreground(lipgloss.Color("#F87171"))
-	purpleStyle := lipgloss.NewStyle().Bold(true).Foreground(lipgloss.Color("#C084FC"))
-	cyanStyle := lipgloss.NewStyle().Bold(true).Foreground(lipgloss.Color("#38BDF8"))
-	grayStyle := lipgloss.NewStyle().Foreground(lipgloss.Color("#94A3B8"))
-
+	if width <= 0 {
+		width = 100
+	}
 	corp := w.GetPlayerCorp()
 	if corp == nil {
-		return "Nenhuma corporação ativa."
+		return Modal("EMISSÃO DE AÇÕES", width, StyleMuted.Render("Nenhuma corporação ativa."))
 	}
 	player := w.GetPlayer()
-
-	quantities := []int64{500000, 1000000, 2000000, 5000000, 10000000, 25000000}
-	if selectedQtyIdx < 0 {
+	quantities := []int64{500_000, 1_000_000, 2_000_000, 5_000_000, 10_000_000, 25_000_000}
+	if selectedQtyIdx < 0 || selectedQtyIdx >= len(quantities) {
 		selectedQtyIdx = 0
 	}
-	if selectedQtyIdx >= len(quantities) {
-		selectedQtyIdx = len(quantities) - 1
-	}
 	sharesToIssue := quantities[selectedQtyIdx]
-
 	capitalRaised := int64(float64(sharesToIssue) * corp.SharePrice * 0.95)
-	currentTotalShares := corp.TotalShares
-	projectedTotalShares := currentTotalShares + sharesToIssue
-
+	projectedTotal := corp.TotalShares + sharesToIssue
 	playerShares := int64(0)
 	if player != nil {
 		playerShares = corp.CapTable[player.ID]
 	}
-	currentFounderPct := (float64(playerShares) / float64(currentTotalShares)) * 100.0
-	projectedFounderPct := (float64(playerShares) / float64(projectedTotalShares)) * 100.0
-
-	controlStatus := greenStyle.Render("★ CONTROLE ABSOLUTO PRESERVADO (>50%)")
-	if projectedFounderPct < 50.0 {
-		controlStatus = redStyle.Render("⚠ RISCO DE PERDA DE CONTROLE MAJORITÁRIO (<50%)")
-	} else if projectedFounderPct < 55.0 {
-		controlStatus = goldStyle.Render("● CONTROLE PRÓXIMO DO LIMIAR DE RISCO")
+	currentPct, projectedPct := 0.0, 0.0
+	if corp.TotalShares > 0 {
+		currentPct = float64(playerShares) / float64(corp.TotalShares) * 100
+	}
+	if projectedTotal > 0 {
+		projectedPct = float64(playerShares) / float64(projectedTotal) * 100
+	}
+	control := StyleGreen.Bold(true).Render("controle preservado")
+	if projectedPct < 50 {
+		control = StyleRed.Bold(true).Render("risco de perder o controle")
+	} else if projectedPct < 55 {
+		control = StyleGold.Bold(true).Render("controle próximo do limite")
 	}
 
-	b.WriteString("╔══════════════════════════════════════════════════════════════════════════════════════════════╗\n")
-	b.WriteString(fmt.Sprintf("║  %s // %-56s ║\n", titleStyle.Render("MERCADO DE CAPITAIS"), purpleStyle.Render("EMISSÃO PRIMÁRIA DE AÇÕES & DILUIÇÃO")))
-	b.WriteString("╠══════════════════════════════════════════════════════════════════════════════════════════════╣\n")
-	b.WriteString(fmt.Sprintf("║  EMPRESA:     %-26s  VALUATION:    %-14s  PREÇO/AÇÃO: %-10s ║\n",
-		cyanStyle.Render(corp.Name), goldStyle.Render(FormatMoney(corp.Valuation)), fmt.Sprintf("$%.2f", corp.SharePrice)))
-	b.WriteString(fmt.Sprintf("║  CAIXA ATUAL: %-26s  DÍVIDA TOTAL: %-14s  TOTAL AÇÕES:%-10s ║\n",
-		greenStyle.Render(FormatMoney(corp.Cash)), redStyle.Render(FormatMoney(corp.TotalDebt)), FormatMoney(currentTotalShares)))
-	b.WriteString("╠══════════════════════════════════════════════════════════════════════════════════════════════╣\n")
-
-	b.WriteString("║  " + goldStyle.Render("SELECIONE O LOTE DE NOVAS AÇÕES A EMITIR:") + "                                              ║\n")
-	var qtyPills []string
+	pills := make([]string, 0, len(quantities))
 	for i, q := range quantities {
-		qStr := FormatMoney(q)
+		label := FormatShares(q)
 		if i == selectedQtyIdx {
-			qtyPills = append(qtyPills, greenStyle.Render(fmt.Sprintf("[ %s ]", qStr)))
+			pills = append(pills, StyleTabActive.Render(" "+label+" "))
 		} else {
-			qtyPills = append(qtyPills, grayStyle.Render(fmt.Sprintf("  %s  ", qStr)))
+			pills = append(pills, StyleMuted.Render(" "+label+" "))
 		}
 	}
-	b.WriteString(fmt.Sprintf("║  %s ║\n", strings.Join(qtyPills, " ")))
-	b.WriteString("╠══════════════════════════════════════════════════════════════════════════════════════════════╣\n")
-
-	b.WriteString(fmt.Sprintf("║  CAPITAL NOVO ESTIMADO (+CAIXA):   %-18s  TAXA DE SUBSCRIÇÃO: 5.0%%        ║\n",
-		greenStyle.Render(FormatMoney(capitalRaised))))
-	b.WriteString(fmt.Sprintf("║  PARTICIPAÇÃO DO FUNDADOR:         %-5.1f%% → %-16s (Diluição: %-5.1f%%)       ║\n",
-		currentFounderPct, greenStyle.Render(fmt.Sprintf("%.1f%%", projectedFounderPct)), currentFounderPct-projectedFounderPct))
-	b.WriteString(fmt.Sprintf("║  STATUS DE GOVERNANÇA PÓS-EMISSÃO: %-71s ║\n", controlStatus))
-	b.WriteString("╠══════════════════════════════════════════════════════════════════════════════════════════════╣\n")
-	b.WriteString("║  " + cyanStyle.Render("[←/→] Ajustar Lote de Emissão  [Enter] Autorizar Aumento de Capital  [Esc] Cancelar") + "         ║\n")
-	b.WriteString("╚══════════════════════════════════════════════════════════════════════════════════════════════╝\n")
-
-	return b.String()
+	body := []string{
+		fmt.Sprintf("%s  %s  %s", StyleText.Bold(true).Render(corp.Name), StyleFaint.Render(corp.Ticker), StyleFaint.Render("valuation "+FormatMoney(corp.Valuation))),
+		fmt.Sprintf("%s %s  %s %s  %s %s", StyleFaint.Render("caixa"), FormatMoney(corp.Cash), StyleFaint.Render("dívida"), FormatMoney(corp.TotalDebt), StyleFaint.Render("ações"), FormatShares(corp.TotalShares)),
+		"",
+		StyleGold.Bold(true).Render("LOTE DE NOVAS AÇÕES"),
+		strings.Join(pills, " "),
+		"",
+		fmt.Sprintf("%s %s  %s %.1f%% → %.1f%%", StyleFaint.Render("capital novo"), StyleGreen.Render(FormatMoney(capitalRaised)), StyleFaint.Render("participação"), currentPct, projectedPct),
+		fmt.Sprintf("%s %s", StyleFaint.Render("governança:"), control),
+		"",
+		StyleMuted.Render("←/→ ajustar lote   Enter autorizar aumento de capital   Esc cancelar"),
+	}
+	return Modal("MERCADO DE CAPITAIS  ·  EMISSÃO PRIMÁRIA", width, body...)
 }

@@ -2,15 +2,18 @@ package views
 
 import (
 	"fmt"
+
 	"hegemon/internal/domain"
 	"hegemon/internal/domain/politics"
-	"strings"
 )
 
-// RenderModalTender presents the economic trade-offs of a binding public bid.
+// RenderModalTender presents the trade-offs of a binding public bid.
 func RenderModalTender(w *domain.World, tenderIdx, strategyIdx, width int) string {
+	if width <= 0 {
+		width = 100
+	}
 	if w == nil || tenderIdx < 0 || tenderIdx >= len(w.GovTenders) {
-		return "Licitação indisponível."
+		return Modal("LICITAÇÃO PÚBLICA", width, StyleMuted.Render("Licitação indisponível."))
 	}
 	tender := w.GovTenders[tenderIdx]
 	corp := w.GetPlayerCorp()
@@ -28,71 +31,39 @@ func RenderModalTender(w *domain.World, tenderIdx, strategyIdx, width int) strin
 	if strategyIdx < 0 || strategyIdx >= len(strategies) {
 		strategyIdx = 0
 	}
-	if width > 0 && width < 96 {
-		var compact strings.Builder
-		compact.WriteString(StyleTitle.Render("⚖ PROPOSTA GOVERNAMENTAL") + "\n")
-		compact.WriteString(StyleCyan.Render(truncateText(tender.Title, 54)) + "\n")
-		compact.WriteString(fmt.Sprintf("%s/ano  %d anos  prazo S%d\n", StyleGreen.Render(FormatMoney(tender.AnnualBudget)), tender.ContractYears, tender.DeadlineWeek))
-		compact.WriteString(fmt.Sprintf("Corte: Tech %d  Governo %d\n", tender.RequiredTechRating, tender.RequiredGovAccess))
-		if corp != nil {
-			compact.WriteString(fmt.Sprintf("Sua capacidade: Tech %d  Governo %d  Segurança %d\n", corp.TechRating, corp.GovAccess, corp.SecurityRating))
+
+	body := []string{
+		StyleText.Bold(true).Render(tender.Title),
+		fmt.Sprintf("%s  %s  %s %d anos  %s S%d", StyleFaint.Render("orçamento"), StyleGreen.Render(FormatMoney(tender.AnnualBudget)+"/ano"), StyleFaint.Render("duração"), tender.ContractYears, StyleFaint.Render("prazo"), tender.DeadlineWeek),
+		fmt.Sprintf("%s %s  %s %s  %s %s", StyleFaint.Render("país"), countryName(w, tender.CountryID), StyleFaint.Render("setor"), sectorLabel(tender.SectorID), StyleFaint.Render("corte"), fmt.Sprintf("tech %d / governo %d", tender.RequiredTechRating, tender.RequiredGovAccess)),
+		"",
+	}
+	if corp != nil {
+		status := StyleGreen.Render("elegível")
+		if corp.TechRating < tender.RequiredTechRating || corp.GovAccess < tender.RequiredGovAccess {
+			status = StyleRed.Render("abaixo do corte — proposta permitida com penalidade")
 		}
-		compact.WriteString("\n" + StyleGold.Render("ESTRATÉGIA") + "\n")
-		for i, strategy := range strategies {
-			cursor := " "
-			if i == strategyIdx {
-				cursor = "►"
-			}
-			prep := int64(float64(tender.AnnualBudget) * strategy.prepFactor)
-			if prep < 250000 {
-				prep = 250000
-			}
-			price := int64(float64(tender.AnnualBudget) * strategy.priceFactor)
-			compact.WriteString(fmt.Sprintf("%s %s\n", cursor, StyleCyan.Render(string(strategy.name))))
-			compact.WriteString(fmt.Sprintf("  Preço %s  Preparo %s  Técnica +%d\n", FormatMoney(price), FormatMoney(prep), strategy.techBoost))
-			compact.WriteString("  " + StyleSlate.Render(truncateText(strategy.description, 54)) + "\n")
-		}
-		compact.WriteString("\n" + StyleSlate.Render("↑/↓ estratégia  Enter protocolar  Esc cancelar") + "\n")
-		return compact.String()
+		body = append(body, fmt.Sprintf("%s tech %d · governo %d · segurança %d  %s", StyleFaint.Render("sua capacidade:"), corp.TechRating, corp.GovAccess, corp.SecurityRating, status), "")
 	}
 
-	var b strings.Builder
-	b.WriteString("╔══════════════════════════════════════════════════════════════════════════════════════════════╗\n")
-	b.WriteString(fmt.Sprintf("║  %s                                                                    ║\n", StyleGold.Render("⚖ SALA DE PROPOSTAS // LICITAÇÃO PÚBLICA")))
-	b.WriteString("╠══════════════════════════════════════════════════════════════════════════════════════════════╣\n")
-	b.WriteString(fmt.Sprintf("║  %-88s ║\n", StyleCyan.Render(truncateText(tender.Title, 72))))
-	b.WriteString(fmt.Sprintf("║  País: %-20s  Setor: %-14s  Orçamento/ano: %-12s  Duração: %d anos ║\n",
-		tender.CountryID, tender.SectorID, StyleGreen.Render(FormatMoney(tender.AnnualBudget)), tender.ContractYears))
-	b.WriteString(fmt.Sprintf("║  Corte mínimo: Tecnologia %d | Acesso Governamental %d | Encerramento na semana %d      ║\n",
-		tender.RequiredTechRating, tender.RequiredGovAccess, tender.DeadlineWeek))
-	if corp != nil {
-		eligibility := RenderBadge("ELEGÍVEL", "green")
-		if corp.TechRating < tender.RequiredTechRating || corp.GovAccess < tender.RequiredGovAccess {
-			eligibility = RenderBadge("ABAIXO DO CORTE — PROPOSTA PERMITIDA COM PENALIDADE", "red")
-		}
-		b.WriteString(fmt.Sprintf("║  Sua capacidade: Tech %d | Governo %d | Segurança %d  %s ║\n",
-			corp.TechRating, corp.GovAccess, corp.SecurityRating, eligibility))
-	}
-	b.WriteString("╠══════════════════════════════════════════════════════════════════════════════════════════════╣\n")
+	body = append(body, StyleGold.Bold(true).Render("ESTRATÉGIA DE PROPOSTA"))
 	for i, strategy := range strategies {
 		cursor := "  "
-		name := StyleSlate.Render(string(strategy.name))
+		name := StyleText.Render(string(strategy.name))
 		if i == strategyIdx {
-			cursor = "► "
-			name = StyleGold.Render(string(strategy.name))
+			cursor = StyleGold.Render("▸ ")
+			name = StyleGold.Bold(true).Render(string(strategy.name))
 		}
 		prep := int64(float64(tender.AnnualBudget) * strategy.prepFactor)
-		if prep < 250000 {
-			prep = 250000
+		if prep < 250_000 {
+			prep = 250_000
 		}
 		price := int64(float64(tender.AnnualBudget) * strategy.priceFactor)
-		b.WriteString(fmt.Sprintf("║ %s%-22s  Preço/ano: %-11s  Preparação: %-9s  Oferta técnica: +%-2d ║\n",
-			cursor, name, StyleGreen.Render(FormatMoney(price)), StyleGold.Render(FormatMoney(prep)), strategy.techBoost))
-		b.WriteString(fmt.Sprintf("║    %-88s ║\n", StyleSlate.Render(strategy.description)))
+		body = append(body,
+			fmt.Sprintf("%s%s  %s  %s  %s", cursor, name, StyleFaint.Render("preço "+FormatMoney(price)+"/ano"), StyleFaint.Render("preparo "+FormatMoney(prep)), StyleFaint.Render(fmt.Sprintf("técnica +%d", strategy.techBoost))),
+			"    "+StyleMuted.Render(strategy.description),
+		)
 	}
-	b.WriteString("╠══════════════════════════════════════════════════════════════════════════════════════════════╣\n")
-	b.WriteString("║  O vencedor será decidido por tecnologia, acesso, segurança, preço, presença local e preparo. ║\n")
-	b.WriteString("║  [↑/↓ ou ←/→] Estratégia   [Enter] Protocolar proposta vinculante   [Esc] Cancelar          ║\n")
-	b.WriteString("╚══════════════════════════════════════════════════════════════════════════════════════════════╝\n")
-	return b.String()
+	body = append(body, "", StyleMuted.Render("↑/↓ estratégia   Enter protocolar   Esc cancelar"))
+	return Modal("SALA DE PROPOSTAS  ·  LICITAÇÃO PÚBLICA", width, body...)
 }

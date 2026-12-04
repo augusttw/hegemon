@@ -2,92 +2,64 @@ package views
 
 import (
 	"fmt"
-	"hegemon/internal/domain/meeting"
-	"strings"
 
-	"charm.land/lipgloss/v2"
+	"hegemon/internal/domain/meeting"
 )
 
-// RenderModalMeeting renders the interactive bilateral meeting dialog.
+// RenderModalMeeting renders a private bilateral meeting.
 func RenderModalMeeting(m *meeting.Meeting, selectedTopicIdx int, selectedTopicIDs []string, width int) string {
-	var b strings.Builder
-
-	titleStyle := lipgloss.NewStyle().Bold(true).Foreground(lipgloss.Color("#00F2FE"))
-	goldStyle := lipgloss.NewStyle().Bold(true).Foreground(lipgloss.Color("#FCD34D"))
-	greenStyle := lipgloss.NewStyle().Bold(true).Foreground(lipgloss.Color("#34D399"))
-	redStyle := lipgloss.NewStyle().Bold(true).Foreground(lipgloss.Color("#F87171"))
-	purpleStyle := lipgloss.NewStyle().Bold(true).Foreground(lipgloss.Color("#C084FC"))
-	cyanStyle := lipgloss.NewStyle().Bold(true).Foreground(lipgloss.Color("#38BDF8"))
-	grayStyle := lipgloss.NewStyle().Foreground(lipgloss.Color("#94A3B8"))
-
-	b.WriteString("╔══════════════════════════════════════════════════════════════════════════════════════════════╗\n")
-	b.WriteString(fmt.Sprintf("║  %s // %-68s ║\n", titleStyle.Render("AUDIÊNCIA PRIVADA"), goldStyle.Render(strings.ToUpper(string(m.Category)))))
-	b.WriteString(fmt.Sprintf("║  Interlocutor: %-32s  Cargo: %-35s ║\n",
-		cyanStyle.Render(m.TargetPersonName), grayStyle.Render(m.TargetRole)))
-	b.WriteString(fmt.Sprintf("║  Organização:  %-32s  Local: %-35s ║\n",
-		purpleStyle.Render(m.TargetCorpName), grayStyle.Render(m.Location)))
-
-	// Relationship Stats Bar
-	tBar := RenderProgressBar(float64(m.Trust+100)/2.0, 100, 6, "#34D399", "#334155")
-	rBar := RenderProgressBar(float64(m.Respect), 100, 6, "#38BDF8", "#334155")
-	lBar := RenderProgressBar(float64(m.Loyalty), 100, 6, "#F59E0B", "#334155")
-	b.WriteString(fmt.Sprintf("║  Confiança: %s  Respeito: %s  Lealdade: %s ║\n", tBar, rBar, lBar))
-	b.WriteString("╠══════════════════════════════════════════════════════════════════════════════════════════════╣\n")
-
-	// If already concluded, show outcome results
-	if m.IsConcluded && len(m.OutcomeNarrative) > 0 {
-		b.WriteString("║  " + goldStyle.Render("RESULTADO & RESOLUÇÃO DOS ACORDOS TRATADOS NA AUDIÊNCIA:") + "                              ║\n")
-		b.WriteString("║                                                                                              ║\n")
-		for _, out := range m.OutcomeNarrative {
-			b.WriteString(fmt.Sprintf("║  ► %-88s ║\n", greenStyle.Render(out)))
-		}
-		b.WriteString("║                                                                                              ║\n")
-		b.WriteString("╠══════════════════════════════════════════════════════════════════════════════════════════════╣\n")
-		b.WriteString("║  " + cyanStyle.Render("[Enter] / [Esc] Encerrar Audiência e Retornar ao Gabinete") + "                                   ║\n")
-		b.WriteString("╚══════════════════════════════════════════════════════════════════════════════════════════════╝\n")
-		return b.String()
+	if width <= 0 {
+		width = 100
+	}
+	body := []string{
+		StyleMuted.Render(string(m.Category)),
+		fmt.Sprintf("%s  %s", StyleText.Bold(true).Render(m.TargetPersonName), StyleFaint.Render(m.TargetRole)),
+		fmt.Sprintf("%s  %s", StyleMuted.Render(Truncate(m.TargetCorpName, 34)), StyleMuted.Render(m.Location)),
+		"",
+		fmt.Sprintf("%s %s  %s %s  %s %s", StyleFaint.Render("confiança"), Bar(float64(m.Trust+100)/2, 10, ""), StyleFaint.Render("respeito"), Bar(float64(m.Respect), 10, ""), StyleFaint.Render("lealdade"), Bar(float64(m.Loyalty), 10, "")),
 	}
 
-	b.WriteString("║  " + goldStyle.Render("PAUTA DA REUNIÃO — SELECIONE ATÉ 2 TEMAS ESTRATÉGICOS:") + "                                        ║\n")
-	b.WriteString("║                                                                                              ║\n")
+	if m.IsConcluded {
+		body = append(body, "", StyleGold.Bold(true).Render("RESULTADO DA AUDIÊNCIA"))
+		for _, out := range m.OutcomeNarrative {
+			body = append(body, "  ▸ "+StyleGreen.Render(out))
+		}
+		body = append(body, "", StyleMuted.Render("Enter/Esc encerrar e voltar ao gabinete"))
+		return Modal("AUDIÊNCIA PRIVADA", width, body...)
+	}
 
-	isTopicSelected := func(id string) bool {
-		for _, selID := range selectedTopicIDs {
-			if selID == id {
+	body = append(body, "", StyleGold.Bold(true).Render(fmt.Sprintf("PAUTA — SELECIONE ATÉ %d TEMAS", m.MaxSelectable)))
+	selected := func(id string) bool {
+		for _, selectedID := range selectedTopicIDs {
+			if selectedID == id {
 				return true
 			}
 		}
 		return false
 	}
-
-	for i, t := range m.Topics {
-		prefix := "  "
-		if i == selectedTopicIdx {
-			prefix = "► "
-		}
-
+	for i, topic := range m.Topics {
+		cursor := "  "
 		check := "[ ]"
-		if isTopicSelected(t.ID) {
-			check = greenStyle.Render("[X]")
+		if selected(topic.ID) {
+			check = StyleGreen.Render("[X]")
 		}
-
-		rateColor := greenStyle
-		if t.SuccessRate < 50 {
-			rateColor = redStyle
-		} else if t.SuccessRate < 70 {
-			rateColor = goldStyle
+		title := StyleText.Render(topic.Title)
+		if i == selectedTopicIdx {
+			cursor = StyleGold.Render("▸ ")
+			title = StyleGold.Bold(true).Render(topic.Title)
 		}
-
-		b.WriteString(fmt.Sprintf("║ %s%s %-48s  Custo: %-10s  Chance: %-12s ║\n",
-			prefix, check, cyanStyle.Render(t.Title), FormatMoney(t.Cost), rateColor.Render(fmt.Sprintf("%d%%", t.SuccessRate))))
-		b.WriteString(fmt.Sprintf("║      %s\n", grayStyle.Render(t.Description)))
-		b.WriteString(fmt.Sprintf("║      %s: %-73s ║\n", purpleStyle.Render("Efeito Previsto"), t.EffectsSummary))
-		b.WriteString("║                                                                                              ║\n")
+		rate := StyleGreen
+		if topic.SuccessRate < 50 {
+			rate = StyleRed
+		} else if topic.SuccessRate < 70 {
+			rate = StyleGold
+		}
+		body = append(body,
+			fmt.Sprintf("%s%s %s  %s  %s", cursor, check, title, StyleFaint.Render(FormatMoney(topic.Cost)), rate.Render(fmt.Sprintf("%d%%", topic.SuccessRate))),
+			"    "+StyleMuted.Render(Truncate(topic.Description, width-10)),
+			"    "+StyleFaint.Render("efeito: ")+StyleMuted.Render(Truncate(topic.EffectsSummary, width-18)),
+		)
 	}
-
-	b.WriteString("╠══════════════════════════════════════════════════════════════════════════════════════════════╣\n")
-	b.WriteString("║  " + cyanStyle.Render("[↑/↓] Navegar Pauta  [Space] Marcar/Desmarcar (Máx 2)  [Enter] Conduzir Reunião  [Esc] Sair") + " ║\n")
-	b.WriteString("╚══════════════════════════════════════════════════════════════════════════════════════════════╝\n")
-
-	return b.String()
+	body = append(body, "", StyleMuted.Render("↑/↓ navegar   Espaço marcar/desmarcar   Enter conduzir   Esc sair"))
+	return Modal("AUDIÊNCIA PRIVADA", width, body...)
 }

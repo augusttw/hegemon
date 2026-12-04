@@ -37,6 +37,20 @@ var TabNames = []string{
 	"0:Notícias",
 }
 
+// TabShortNames is used on medium terminals where the full labels would wrap.
+var TabShortNames = []string{
+	"1 Geral",
+	"2 Corp",
+	"3 Div",
+	"4 P&D",
+	"5 Merc",
+	"6 Casa",
+	"7 Intel",
+	"8 Pol",
+	"9 Geo",
+	"0 News",
+}
+
 // Global visual color palette - Refined Executive Monochrome with Semantic Accents
 var (
 	ColorTextPrimary   = lipgloss.Color("#F8FAFC") // Crisp Platinum / White
@@ -75,23 +89,38 @@ var (
 	StylePillGreen  = lipgloss.NewStyle().Bold(true).Background(lipgloss.Color("#0D3325")).Foreground(lipgloss.Color("#6EE7B7")).Padding(0, 1)
 	StylePillGold   = lipgloss.NewStyle().Bold(true).Background(lipgloss.Color("#3B2910")).Foreground(lipgloss.Color("#FDE68A")).Padding(0, 1)
 	StylePillPurple = lipgloss.NewStyle().Bold(true).Background(ColorPillBg).Foreground(ColorTextPrimary).Padding(0, 1)
+
+	StyleTabActive   = lipgloss.NewStyle().Bold(true).Background(ColorAccent).Foreground(ColorDarkNavy)
+	StyleTabInactive = lipgloss.NewStyle().Foreground(ColorTextSecondary)
 )
 
 // FormatMoney formats an int64 dollar amount into readable M/B units in Portuguese.
 func FormatMoney(amount int64) string {
-	if amount >= 1000000000000 || amount <= -1000000000000 {
-		return fmt.Sprintf("$%.2fT", float64(amount)/1000000000000.0)
+	sign := ""
+	if amount < 0 {
+		sign = "-"
+		amount = -amount
 	}
-	if amount >= 1000000000 || amount <= -1000000000 {
-		return fmt.Sprintf("$%.2fB", float64(amount)/1000000000.0)
+	switch {
+	case amount >= 1_000_000_000_000:
+		return fmt.Sprintf("%s$%.2fT", sign, float64(amount)/1_000_000_000_000)
+	case amount >= 1_000_000_000:
+		return fmt.Sprintf("%s$%.2fB", sign, float64(amount)/1_000_000_000)
+	case amount >= 1_000_000:
+		return fmt.Sprintf("%s$%.2fM", sign, float64(amount)/1_000_000)
+	case amount >= 1_000:
+		return fmt.Sprintf("%s$%.1fK", sign, float64(amount)/1_000)
+	default:
+		return fmt.Sprintf("%s$%d", sign, amount)
 	}
-	if amount >= 1000000 || amount <= -1000000 {
-		return fmt.Sprintf("$%.2fM", float64(amount)/1000000.0)
+}
+
+// FormatDelta renders a signed cash-flow delta.
+func FormatDelta(amount int64) string {
+	if amount > 0 {
+		return "+" + FormatMoney(amount)
 	}
-	if amount >= 1000 || amount <= -1000 {
-		return fmt.Sprintf("$%.1fK", float64(amount)/1000.0)
-	}
-	return fmt.Sprintf("$%d", amount)
+	return FormatMoney(amount)
 }
 
 // FormatPct formats float64 percentage.

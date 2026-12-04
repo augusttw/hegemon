@@ -2,56 +2,46 @@ package views
 
 import (
 	"fmt"
-	"hegemon/internal/domain"
-	"hegemon/internal/domain/family"
 	"strings"
 
-	"charm.land/lipgloss/v2"
+	"hegemon/internal/domain"
+	"hegemon/internal/domain/family"
 )
 
-// RenderModalDynastyAction renders matrimonial alliances, heir mentorship, and scandal resolutions.
+// RenderModalDynastyAction renders matrimonial alliances, heir mentorship and
+// scandal resolution.
 func RenderModalDynastyAction(w *domain.World, mode int, selectedIdx int, width int) string {
-	var b strings.Builder
-
-	titleStyle := lipgloss.NewStyle().Bold(true).Foreground(lipgloss.Color("#C084FC"))
-	goldStyle := lipgloss.NewStyle().Bold(true).Foreground(lipgloss.Color("#FCD34D"))
-	greenStyle := lipgloss.NewStyle().Bold(true).Foreground(lipgloss.Color("#34D399"))
-	redStyle := lipgloss.NewStyle().Bold(true).Foreground(lipgloss.Color("#F87171"))
-	purpleStyle := lipgloss.NewStyle().Bold(true).Foreground(lipgloss.Color("#C084FC"))
-	cyanStyle := lipgloss.NewStyle().Bold(true).Foreground(lipgloss.Color("#38BDF8"))
-	grayStyle := lipgloss.NewStyle().Foreground(lipgloss.Color("#94A3B8"))
-
+	if width <= 0 {
+		width = 100
+	}
 	fam := w.GetPlayerFamily()
 	if fam == nil {
-		return "Nenhuma dinastia ativa."
+		return Modal("DINASTIA", width, StyleMuted.Render("Nenhuma dinastia ativa."))
 	}
 
-	b.WriteString("╔══════════════════════════════════════════════════════════════════════════════════════════════╗\n")
-
 	switch mode {
-	case 0: // Matrimonial Matchmaking
-		b.WriteString(fmt.Sprintf("║  %s // %-56s ║\n", titleStyle.Render(fmt.Sprintf("CASA %s", strings.ToUpper(fam.Surname))), purpleStyle.Render("PACTO MATRIMONIAL & ALIANÇA DINÁSTICA")))
-		b.WriteString("╠══════════════════════════════════════════════════════════════════════════════════════════════╣\n")
+	case 0:
+		body := []string{StyleGold.Bold(true).Render("PACTO MATRIMONIAL & ALIANÇA DINÁSTICA"), ""}
 		if len(w.MarriageOffers) == 0 {
-			b.WriteString("║  Nenhuma proposta matrimonial de prestígio pendente nesta semana.                            ║\n")
+			body = append(body, StyleMuted.Render("Nenhuma proposta matrimonial pendente nesta semana."))
 		} else {
-			if selectedIdx < 0 {
+			if selectedIdx < 0 || selectedIdx >= len(w.MarriageOffers) {
 				selectedIdx = 0
-			} else if selectedIdx >= len(w.MarriageOffers) {
-				selectedIdx = len(w.MarriageOffers) - 1
 			}
 			offer := w.MarriageOffers[selectedIdx]
-			b.WriteString(fmt.Sprintf("║  CANDIDATO(A):    %-30s  CASA DE ORIGEM:   %-25s ║\n",
-				cyanStyle.Render(offer.CandidateName), goldStyle.Render(offer.CandidateDynastyName)))
-			b.WriteString(fmt.Sprintf("║  POSIÇÃO SOCIAL:  %-30s  DOTE FIDUCIÁRIO:  %-25s ║\n",
-				offer.CandidatePosition, greenStyle.Render(FormatMoney(offer.DowryCash))))
-			b.WriteString(fmt.Sprintf("║  AFINIDADE GOV:   %-30s  VALIDADE:         %-25s ║\n",
-				goldStyle.Render(fmt.Sprintf("+%d Acesso Político", offer.PoliticalAffinityBonus)), fmt.Sprintf("%d semanas", offer.ExpiryWeeks)))
-			b.WriteString("╠══════════════════════════════════════════════════════════════════════════════════════════════╣\n")
-			b.WriteString(fmt.Sprintf("║  Síntese da Proposta: %-71s ║\n", grayStyle.Render(truncateText(offer.Description, 71))))
+			body = append(body,
+				fmt.Sprintf("%s  %s", StyleText.Bold(true).Render(offer.CandidateName), StyleGold.Render(offer.CandidateDynastyName)),
+				fmt.Sprintf("%s %s  %s %s", StyleFaint.Render("posição"), StyleMuted.Render(offer.CandidatePosition), StyleFaint.Render("dote"), StyleGreen.Render(FormatMoney(offer.DowryCash))),
+				fmt.Sprintf("%s %+d  %s %d semanas", StyleFaint.Render("afinidade política"), offer.PoliticalAffinityBonus, StyleFaint.Render("validade"), offer.ExpiryWeeks),
+				"",
+				StyleMuted.Render(Truncate(offer.Description, width-10)),
+				"",
+				StyleMuted.Render("↑/↓ propostas   Enter aceitar   Esc voltar"),
+			)
 		}
+		return Modal("CASA "+strings.ToUpper(fam.Surname)+"  ·  CASAMENTO", width, body...)
 
-	case 1: // Heir Mentorship Track
+	case 1:
 		tracks := []family.HeirMentorshipTrack{
 			family.TrackFinanceWallStreet,
 			family.TrackNeuralTech,
@@ -59,53 +49,41 @@ func RenderModalDynastyAction(w *domain.World, mode int, selectedIdx int, width 
 			family.TrackBlackOps,
 			family.TrackCorporateLaw,
 		}
-		if selectedIdx < 0 {
+		if selectedIdx < 0 || selectedIdx >= len(tracks) {
 			selectedIdx = 0
-		} else if selectedIdx >= len(tracks) {
-			selectedIdx = len(tracks) - 1
 		}
-		b.WriteString(fmt.Sprintf("║  %s // %-56s ║\n", titleStyle.Render(fmt.Sprintf("CASA %s", strings.ToUpper(fam.Surname))), purpleStyle.Render("FORMAÇÃO AVANÇADA & MENTORIA DE HERDEIROS")))
-		b.WriteString("╠══════════════════════════════════════════════════════════════════════════════════════════════╣\n")
-		b.WriteString("║  SELECIONE A ÁREA DE ESPECIALIZAÇÃO VOCACIONAL DO SUCESSOR:                                  ║\n")
-		for i, t := range tracks {
+		body := []string{
+			StyleGold.Bold(true).Render("FORMAÇÃO AVANÇADA & MENTORIA DE HERDEIROS"),
+			"",
+		}
+		for i, track := range tracks {
 			cursor := "  "
-			tStyle := cyanStyle
+			name := StyleText.Render(string(track))
 			if i == selectedIdx {
-				cursor = "► "
-				tStyle = goldStyle
+				cursor = StyleGold.Render("▸ ")
+				name = StyleGold.Bold(true).Render(string(track))
 			}
-			b.WriteString(fmt.Sprintf("║ %s[%d] %-40s Duração: 24 sem  Investimento: $3M   ║\n",
-				cursor, i+1, tStyle.Render(string(t))))
+			body = append(body, fmt.Sprintf("%s%s  %s", cursor, name, StyleFaint.Render("24 semanas · $3M")))
 		}
-		b.WriteString("╠══════════════════════════════════════════════════════════════════════════════════════════════╣\n")
-		b.WriteString("║  A conclusão concede +20 em competências-chave, traços de prodígio e prestígio dinástico.   ║\n")
+		body = append(body, "", StyleMuted.Render("A conclusão concede +20 em competências-chave, traços de prodígio e prestígio dinástico."), StyleMuted.Render("↑/↓ área   Enter iniciar mentoria   Esc voltar"))
+		return Modal("CASA "+strings.ToUpper(fam.Surname)+"  ·  MENTORIA", width, body...)
 
-	case 2: // Dynasty Scandal Resolution
-		b.WriteString(fmt.Sprintf("║  %s // %-56s ║\n", titleStyle.Render(fmt.Sprintf("CASA %s", strings.ToUpper(fam.Surname))), redStyle.Render("CRISE FAMILIAR & INCIDENTE DA OVELHA NEGRA")))
-		b.WriteString("╠══════════════════════════════════════════════════════════════════════════════════════════════╣\n")
+	default:
+		body := []string{StyleGold.Bold(true).Render("CRISE FAMILIAR & INCIDENTE DA OVELHA NEGRA"), ""}
 		if len(w.ActiveScandals) == 0 {
-			b.WriteString("║  Nenhum escândalo ou incidente dinástico pendente de resolução no momento.                  ║\n")
+			body = append(body, StyleMuted.Render("Nenhum escândalo pendente de resolução."))
 		} else {
 			sc := w.ActiveScandals[0]
-			b.WriteString(fmt.Sprintf("║  MEMBRO ENVOLVIDO: %-28s  TIPO: %-37s ║\n",
-				redStyle.Render(sc.HeirName), goldStyle.Render(sc.ScandalType)))
-			b.WriteString(fmt.Sprintf("║  ACORDO SIGILOSO:  %-28s  DANO AO PRESTÍGIO: -%-31d ║\n",
-				greenStyle.Render(FormatMoney(sc.BribeCoverCost)), sc.PrestigePenalty))
-			b.WriteString("╠══════════════════════════════════════════════════════════════════════════════════════════════╣\n")
-			b.WriteString(fmt.Sprintf("║  Detalhes: %-81s ║\n", grayStyle.Render(truncateText(sc.Details, 81))))
-			b.WriteString("╠══════════════════════════════════════════════════════════════════════════════════════════════╣\n")
-			b.WriteString(fmt.Sprintf("║  %s %s │ %s %s ║\n",
-				greenStyle.Render("[ENTER]"), grayStyle.Render("Pagar Acordo Sigiloso e Abafar Caso"),
-				redStyle.Render("[D]"), grayStyle.Render("Disciplinar Publicamente & Deserdar")))
+			body = append(body,
+				fmt.Sprintf("%s  %s", StyleRed.Bold(true).Render(sc.HeirName), StyleGold.Render(sc.ScandalType)),
+				fmt.Sprintf("%s %s  %s -%d", StyleFaint.Render("acordo sigiloso"), StyleGreen.Render(FormatMoney(sc.BribeCoverCost)), StyleFaint.Render("prestígio"), sc.PrestigePenalty),
+				"",
+				StyleMuted.Render(Truncate(sc.Details, width-10)),
+				"",
+				StyleKey.Render("Enter")+StyleMuted.Render("  pagar acordo e abafar o caso"),
+				StyleKey.Render("D")+StyleMuted.Render("  disciplinar publicamente e deserdar"),
+			)
 		}
+		return Modal("CASA "+strings.ToUpper(fam.Surname)+"  ·  ESCÂNDALO", width, body...)
 	}
-
-	b.WriteString("╠══════════════════════════════════════════════════════════════════════════════════════════════╣\n")
-	b.WriteString(fmt.Sprintf("║  %s %s │ %s %s │ %s %s ║\n",
-		goldStyle.Render("[▲/▼]"), grayStyle.Render("Navegar Opções"),
-		greenStyle.Render("[ENTER]"), grayStyle.Render("Confirmar Ação"),
-		grayStyle.Render("[ESC]"), grayStyle.Render("Retornar ao Painel")))
-	b.WriteString("╚══════════════════════════════════════════════════════════════════════════════════════════════╝\n")
-
-	return b.String()
 }

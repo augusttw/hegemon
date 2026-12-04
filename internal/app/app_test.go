@@ -32,8 +32,9 @@ func TestApp_LifecycleAndCommands(t *testing.T) {
 
 	// Issue debt command
 	initialCash := application.World.GetPlayerCorp().Cash
+	debtAmount := int64(20000000)
 	if err := application.ExecuteCommand(app.IssueDebtCommand{
-		Amount:       50000000,
+		Amount:       debtAmount,
 		InterestRate: 0.05,
 		MaturityWks:  156,
 		CreditorName: "Vanguard Sovereign Bancorp",
@@ -41,7 +42,7 @@ func TestApp_LifecycleAndCommands(t *testing.T) {
 		t.Fatalf("issue debt failed: %v", err)
 	}
 
-	if application.World.GetPlayerCorp().Cash != initialCash+50000000 {
+	if application.World.GetPlayerCorp().Cash != initialCash+debtAmount {
 		t.Errorf("cash did not increase by debt amount: before=%d after=%d",
 			initialCash, application.World.GetPlayerCorp().Cash)
 	}
@@ -81,6 +82,9 @@ func TestApp_LifecycleAndCommands(t *testing.T) {
 	}
 
 	// Expand International Division
+	// The leverage cap intentionally limits debt for a $15M company; top up
+	// the test treasury so the expansion command itself is exercised.
+	application.World.GetPlayerCorp().Cash += 20000000
 	if err := application.ExecuteCommand(app.ExpandInternationalDivisionCommand{
 		CountryID: "country_seraphis",
 		SectorID:  "biotech",
@@ -190,25 +194,25 @@ func TestApp_LifecycleAndCommands(t *testing.T) {
 		if err := application.ExecuteCommand(app.BuyStockCommand{
 			BuyerType:    "corporate",
 			TargetCorpID: publicRivalID,
-			Shares:       50000,
+			Shares:       5000,
 		}); err != nil {
 			t.Fatalf("buy stock command failed: %v", err)
 		}
 		holdingShares := application.World.Corporations[publicRivalID].CapTable[application.World.PlayerCorpID]
-		if holdingShares < 50000 {
-			t.Errorf("expected at least 50000 holding shares, got %d", holdingShares)
+		if holdingShares < 5000 {
+			t.Errorf("expected at least 5000 holding shares, got %d", holdingShares)
 		}
 
 		// Test Sell Stock Command
 		if err := application.ExecuteCommand(app.SellStockCommand{
 			SellerType:   "corporate",
 			TargetCorpID: publicRivalID,
-			Shares:       25000,
+			Shares:       2500,
 		}); err != nil {
 			t.Fatalf("sell stock command failed: %v", err)
 		}
 		remShares := application.World.Corporations[publicRivalID].CapTable[application.World.PlayerCorpID]
-		if remShares != holdingShares-25000 {
+		if remShares != holdingShares-2500 {
 			t.Errorf("expected %d remaining shares, got %d", holdingShares-25000, remShares)
 		}
 	}

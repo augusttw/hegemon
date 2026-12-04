@@ -50,8 +50,9 @@ go test -v ./...
 - `N`: Advance 4 weeks (Fast Forward Month)
 - `s`: Save game menu
 - `B` / `Enter` na aba Política: Preparar proposta para a licitação selecionada
-- `?`: Toggle help & shortcuts overlay
-- `q` / `Ctrl+C`: Quit game
+- `U` na aba Corporação: Emitir novas ações (diluição)
+- `?`: Abrir/fechar o manual de ajuda
+- `q` / `Ctrl+C`: Sair do jogo
 
 ---
 
@@ -73,3 +74,7 @@ Data & Storage (Embedded JSON, Save Game Manager, Deterministic RNG)
 ```
 
 See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) and [docs/SIMULATION.md](docs/SIMULATION.md) for in-depth technical documentation.
+
+> **Interface:** the terminal UI is responsive from 80×24 to very wide terminals. Every screen uses the same display-width-aware layout system, with compact panels at 80 columns and multi-column dashboards at 120+.
+
+> **Python engine:** the Python tree under `hegemon/` is kept as a legacy experiment and is not part of the supported build. The Go engine is the game.

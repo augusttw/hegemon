@@ -2,56 +2,41 @@ package views
 
 import (
 	"fmt"
-	"hegemon/internal/data/save"
 	"strings"
 
-	"charm.land/lipgloss/v2"
+	"hegemon/internal/data/save"
 )
 
-// RenderSaveLoad renders the save and load campaign interface.
+// RenderSaveLoad renders the save/load campaign screen.
 func RenderSaveLoad(saves []save.SaveMetadata, files []string, selectedIdx int, isSaveMode bool, width int) string {
-	var b strings.Builder
-
-	titleStyle := lipgloss.NewStyle().Bold(true).Foreground(lipgloss.Color("#00F2FE"))
-	goldStyle := lipgloss.NewStyle().Bold(true).Foreground(lipgloss.Color("#FCD34D"))
-	greenStyle := lipgloss.NewStyle().Bold(true).Foreground(lipgloss.Color("#34D399"))
-	cyanStyle := lipgloss.NewStyle().Bold(true).Foreground(lipgloss.Color("#38BDF8"))
-	grayStyle := lipgloss.NewStyle().Foreground(lipgloss.Color("#94A3B8"))
-
-	modeTitle := "SALVAR CAMPANHA ATUAL"
-	if !isSaveMode {
-		modeTitle = "CARREGAR CAMPANHA SALVA"
+	if width <= 0 {
+		width = 100
 	}
-
-	b.WriteString("╭─ " + titleStyle.Render(modeTitle) + " ────────────────────────────────────────────────────────╮\n")
-
+	mode := "SALVAR CAMPANHA"
+	if !isSaveMode {
+		mode = "CARREGAR CAMPANHA"
+	}
+	body := []string{}
 	if len(saves) == 0 {
-		b.WriteString("│    Nenhum arquivo de progresso salvo encontrado no diretório.                             │\n")
-	} else {
-		for i, meta := range saves {
-			prefix := "  "
-			fileRender := files[i]
-			if i == selectedIdx {
-				prefix = "► "
-				fileRender = goldStyle.Render(files[i]) + " " + greenStyle.Render("[SELECIONADO]")
-			}
-
-			b.WriteString(fmt.Sprintf("│ %s[%d] %-35s  Ano: %-4d  Semana: %-3d                    │\n",
-				prefix, i+1, fileRender, meta.Year, meta.TotalWeeks))
-			b.WriteString(fmt.Sprintf("│     Protagonista: %-22s  Corporação: %-24s  Valuation: %-10s │\n",
-				cyanStyle.Render(meta.PlayerName), cyanStyle.Render(meta.CorpName), greenStyle.Render(FormatMoney(meta.Valuation))))
-			b.WriteString(fmt.Sprintf("│     Data de Gravação: %-70s │\n", grayStyle.Render(meta.SavedAt.Format("02/01/2006 15:04:05"))))
-			b.WriteString("│                                                                                            │\n")
+		body = append(body, StyleMuted.Render("Nenhum save encontrado."))
+	}
+	for i, meta := range saves {
+		cursor := "  "
+		name := "save " + fmt.Sprintf("%d", i+1)
+		if i < len(files) {
+			name = files[i]
 		}
+		if i == selectedIdx {
+			cursor = StyleGold.Render("▸ ")
+			name = StyleGold.Bold(true).Render(name)
+		}
+		body = append(body,
+			fmt.Sprintf("%s%s  %s", cursor, name, StyleFaint.Render(fmt.Sprintf("ano %d · semana %d", meta.Year, meta.TotalWeeks))),
+			fmt.Sprintf("   %s  %s  %s", StyleText.Render(Truncate(meta.PlayerName, 22)), StyleMuted.Render(Truncate(meta.CorpName, 26)), StyleGreen.Render(FormatMoney(meta.Valuation))),
+			fmt.Sprintf("   %s", StyleMuted.Render(meta.SavedAt.Format("02/01/2006 15:04"))),
+			"",
+		)
 	}
-
-	b.WriteString("├────────────────────────────────────────────────────────────────────────────────────────────┤\n")
-	actionVerb := "Gravar Savegame"
-	if !isSaveMode {
-		actionVerb = "Carregar Campanha"
-	}
-	b.WriteString(fmt.Sprintf("│  %s                      │\n", cyanStyle.Render(fmt.Sprintf("[↑/↓] Selecionar Arquivo  [Enter] %s  [Esc] Voltar ao Jogo", actionVerb))))
-	b.WriteString("╰────────────────────────────────────────────────────────────────────────────────────────────╯\n")
-
-	return b.String()
+	body = append(body, StyleMuted.Render("[↑/↓] selecionar   [Enter] confirmar   [Esc] voltar"))
+	return strings.Join(Panel(mode, width, body...), "\n")
 }

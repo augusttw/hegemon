@@ -35,7 +35,7 @@ func ProcessHegemonProgression(w *domain.World, cal *calendar.Date) {
 	status.FinancialScore = finScore
 
 	// 2. Market Dominance Score (0 - 2,000)
-	mktScore := len(corp.Divisions) * 150
+	mktScore := len(corp.Divisions) * 60
 	leadingSectorsCount := 0
 	for _, m := range w.Markets {
 		if m.MarketShares[corp.ID] >= 35.0 {
@@ -49,18 +49,18 @@ func ProcessHegemonProgression(w *domain.World, cal *calendar.Date) {
 	status.MarketPowerScore = mktScore
 
 	// 3. Political Clout & Statecraft (0 - 2,000)
-	polScore := corp.GovAccess * 12
+	polScore := corp.GovAccess * 2
 	countryID := corp.CountryID
 	if parl := w.Parliaments[countryID]; parl != nil {
 		for _, p := range parl.Parties {
 			if p.InPower {
-				polScore += int(p.CorporateAffinity * 5)
+				polScore += int(p.CorporateAffinity * 1)
 			}
 		}
 	}
 	for _, outlet := range w.MediaHouses {
 		if outlet.OwnerCorpID == corp.ID {
-			polScore += outlet.AudienceReach * 5
+			polScore += outlet.AudienceReach * 2
 		}
 	}
 	if polScore > 2000 {
@@ -69,12 +69,12 @@ func ProcessHegemonProgression(w *domain.World, cal *calendar.Date) {
 	status.PoliticalClout = polScore
 
 	// 4. Intelligence & Covert Mastery (0 - 2,000)
-	intelScore := corp.CounterIntelRating * 10
+	intelScore := corp.CounterIntelRating * 2
 	if agency := w.GetPlayerIntel(); agency != nil {
-		intelScore += int(agency.WeeklyBudget / 500000)
-		intelScore += len(agency.Dossiers) * 50
+		intelScore += int(agency.WeeklyBudget / 1_000_000)
+		intelScore += len(agency.Dossiers) * 40
 	}
-	intelScore += len(w.CovertHeistReports) * 100
+	intelScore += len(w.CovertHeistReports) * 75
 	if intelScore > 2000 {
 		intelScore = 2000
 	}
@@ -83,13 +83,13 @@ func ProcessHegemonProgression(w *domain.World, cal *calendar.Date) {
 	// 5. Dynastic Power & Lineage (0 - 2,000)
 	dynScore := 0
 	if fam != nil {
-		dynScore = fam.Prestige * 10
-		dynScore += int(fam.TrustFundCash / 50000000)
-		dynScore += fam.GenerationsCount * 200
+		dynScore = fam.Prestige * 2
+		dynScore += int(fam.TrustFundCash / 50_000_000)
+		dynScore += fam.GenerationsCount * 50
 		if fam.Holding != nil {
-			dynScore += 300
+			dynScore += 150
 		}
-		dynScore += len(fam.MemberIDs) * 50
+		dynScore += len(fam.MemberIDs) * 20
 	}
 	if dynScore > 2000 {
 		dynScore = 2000
@@ -104,13 +104,13 @@ func ProcessHegemonProgression(w *domain.World, cal *calendar.Date) {
 	oldTier := status.CurrentTier
 	newTier := campaign.TierVentureOperator
 	switch {
-	case totalScore >= 7500:
+	case totalScore >= 7000:
 		newTier = campaign.TierShadowHegemon
-	case totalScore >= 4200:
+	case totalScore >= 4000:
 		newTier = campaign.TierTransnationalSyndicate
-	case totalScore >= 1800:
+	case totalScore >= 2000:
 		newTier = campaign.TierNationalTitan
-	case totalScore >= 600:
+	case totalScore >= 750:
 		newTier = campaign.TierMarketDisruptor
 	default:
 		newTier = campaign.TierVentureOperator

@@ -2,99 +2,133 @@ package views
 
 import (
 	"fmt"
-	"hegemon/internal/domain"
 	"sort"
 	"strings"
+
+	"hegemon/internal/domain"
 )
 
-// RenderDivisions renders operational business divisions and products.
+// RenderDivisions renders the operating divisions, capacity, supply and
+// product lines.
 func RenderDivisions(w *domain.World, selectedIndex int, width int) string {
-	var b strings.Builder
+	if width <= 0 {
+		width = 100
+	}
 	corp := w.GetPlayerCorp()
 	if corp == nil {
 		return "Nenhuma corporação ativa do jogador."
 	}
+	employees := corp.CalculateTotalEmployees()
+	monthPayroll := int64(employees) * 4000
 
-	b.WriteString("╭─ " + StyleTitle.Render("🏭 FILIAIS OPERACIONAIS, PLANTAS GLOBAIS & PRODUTOS") + " ─────────────────────────╮\n")
-	b.WriteString(fmt.Sprintf("│  TOTAL DE FILIAIS: %-2d  FORÇA DE TRABALHO: %-8s  FOLHA SALARIAL/MÊS: %-18s │\n",
-		len(corp.Divisions), fmt.Sprintf("%d func.", corp.CalculateTotalEmployees()), StyleGold.Render(FormatMoney(int64(corp.CalculateTotalEmployees()*4000)))))
-	b.WriteString("├────────────────────────────────────────────────────────────────────────────────────────────┤\n")
+	var b strings.Builder
+	head := StatGrid(width-4, statCols(width), [][2]string{
+		{"Divisões", fmt.Sprintf("%d", len(corp.Divisions))},
+		{"Funcionários", fmt.Sprintf("%d", employees)},
+		{"Folha/mês", FormatMoney(monthPayroll)},
+		{"Receita/mês", FormatMoney(corp.TrailingAnnualRevenue / 12)},
+	})
+	b.WriteString(strings.Join(Panel("OPERAÇÕES & CAPACIDADE", width, head...), "\n"))
 
+	body := []string{}
 	if len(corp.Divisions) == 0 {
-		b.WriteString("│      Nenhuma filial operacional ativa. Pressione [I] para inaugurar sua primeira fábrica.   │\n")
+		body = append(body, StyleMuted.Render("Nenhuma divisão ativa. Pressione I para inaugurar a primeira operação."))
 	} else {
 		for i, div := range corp.Divisions {
-			prefix := "  "
-			nameRender := StyleText.Render(div.Name)
+			cursor := "  "
+			name := StyleText.Bold(true).Render(div.Name)
 			if i == selectedIndex {
-				prefix = "► "
-				nameRender = StyleCyan.Render(div.Name) + " " + RenderBadge("SELECIONADA", "dark")
+				cursor = StyleGold.Render("▸ ")
+				name = StyleGold.Bold(true).Render(div.Name) + " " + RenderBadge("selecionada", "gold")
 			}
-
-			countryName := div.CountryID
-			if c, ok := w.Countries[div.CountryID]; ok {
-				countryName = fmt.Sprintf("%s (%s)", c.Name, c.Tag)
-			}
-
-			stratBadge := RenderBadge("Competitivo", "dark")
+			country := countryName(w, div.CountryID)
+			strategy := RenderBadge("competitivo", "dark")
 			if strings.Contains(string(div.PricingStrategy), "Predatório") || strings.Contains(string(div.PricingStrategy), "Agressivo") {
-				stratBadge = RenderBadge("Predatório (-25%)", "red")
+				strategy = RenderBadge("predatório", "red")
 			} else if strings.Contains(string(div.PricingStrategy), "Premium") {
-				stratBadge = RenderBadge("Premium (+30%)", "gold")
+				strategy = RenderBadge("premium", "gold")
+			}
+			weeklyRevenue := div.TrailingRevenue / 52
+			if weeklyRevenue == 0 {
+				weeklyRevenue = div.AnnualCapacity / 52
+			}
+			utilStyle := StyleGreen
+			if div.CapacityUtilization < 80 {
+				utilStyle = StyleGold
+			}
+			if div.CapacityUtilization < 40 {
+				utilStyle = StyleRed
 			}
 
-			b.WriteString(fmt.Sprintf("│ %s[%d] %-34s  País: %-18s  Setor: %-12s │\n",
-				prefix, i+1, nameRender, StyleText.Render(countryName), StyleSlate.Render(div.SectorID)))
-
-			qGauge := RenderSmoothGauge(div.QualityRating, 100, 5, "#38BDF8")
-			tGauge := RenderSmoothGauge(div.TechAdvantage, 100, 5, "#38BDF8")
-			bGauge := RenderSmoothGauge(div.BrandPower, 100, 5, "#38BDF8")
-			rGauge := RenderSmoothGauge(div.DistributionReach, 100, 5, "#38BDF8")
-
-			b.WriteString(fmt.Sprintf("│     Qualidade: %s  Tech: %s  Marca: %s  Alcance: %s │\n",
-				qGauge, tGauge, bGauge, rGauge))
-			b.WriteString(fmt.Sprintf("│     Margem: %-8s  Preço: %-22s  Receita Semanal: %-14s │\n",
-				StyleGreen.Render(fmt.Sprintf("%.1f%%", div.ProfitMargin*100)),
-				stratBadge,
-				StyleGreen.Render(FormatMoney(div.Revenue))))
+			demandWeek := int64(0)
+			if m := w.Markets[marketKey(div.CountryID, div.SectorID)]; m != nil {
+				demandWeek = int64(float64(m.AnnualMarketSize) / 52 * (m.MarketShares[corp.ID] / 100))
+			}
+			body = append(body,
+				fmt.Sprintf("%s[%d] %s  %s  %s", cursor, i+1, name, StyleFaint.Render(country), strategy),
+				fmt.Sprintf("    %s %s  %s %s  %s %s  %s %s",
+					StyleFaint.Render("Qualidade"), MiniGauge(div.QualityRating, 7),
+					StyleFaint.Render("Tech"), MiniGauge(div.TechAdvantage, 7),
+					StyleFaint.Render("Marca"), MiniGauge(div.BrandPower, 7),
+					StyleFaint.Render("Alcance"), MiniGauge(div.DistributionReach, 7)),
+				fmt.Sprintf("    %s %s  %s %s  %s %s  %s %s",
+					StyleFaint.Render("Receita/sem"), FormatMoney(weeklyRevenue),
+					StyleFaint.Render("Demanda/sem"), FormatMoney(demandWeek),
+					StyleFaint.Render("Capacidade/ano"), FormatMoney(div.AnnualCapacity),
+					StyleFaint.Render("Margem"), Pct(div.ProfitMargin*100)),
+				fmt.Sprintf("    %s %s  %s %s", StyleFaint.Render("Utilização"), utilStyle.Render(fmt.Sprintf("%.0f%%", div.CapacityUtilization)), StyleFaint.Render("leitura"), StyleMuted.Render(capacityHint(demandWeek, div.AnnualCapacity, div.CapacityUtilization))),
+			)
 			if len(div.InputRequirements) > 0 {
 				inputs := make([]string, 0, len(div.InputRequirements))
 				for input := range div.InputRequirements {
 					inputs = append(inputs, input)
 				}
 				sort.Strings(inputs)
-				inventory := make([]string, 0, len(inputs))
+				parts := make([]string, 0, len(inputs))
 				for _, input := range inputs {
-					weeks := div.InputInventory[input] / div.InputRequirements[input]
-					inventory = append(inventory, fmt.Sprintf("%s %.1f sem", input, weeks))
+					weeks := 0.0
+					if div.InputRequirements[input] > 0 {
+						weeks = div.InputInventory[input] / div.InputRequirements[input]
+					}
+					parts = append(parts, fmt.Sprintf("%s %.1f sem", input, weeks))
 				}
-				utilStyle := StyleGreen
-				if div.CapacityUtilization < 80 {
-					utilStyle = StyleRed
-				}
-				b.WriteString(fmt.Sprintf("│     Produção: %-8s  Estoques: %-58s │\n",
-					utilStyle.Render(fmt.Sprintf("%.0f%%", div.CapacityUtilization)), StyleSlate.Render(strings.Join(inventory, " • "))))
+				body = append(body, "    "+StyleFaint.Render("Insumos: ")+StyleMuted.Render(strings.Join(parts, "  ·  ")))
 			}
-
 			if len(div.Products) > 0 {
-				b.WriteString("│     Linha de Produtos: ")
+				products := make([]string, 0, len(div.Products))
 				for _, prod := range div.Products {
-					b.WriteString(fmt.Sprintf("[%s: $%.0f (Custo $%.0f)] ", StyleCyan.Render(prod.Name), prod.UnitPrice, prod.UnitCost))
+					products = append(products, fmt.Sprintf("%s $%.0f (custo $%.0f)", Truncate(prod.Name, 30), prod.UnitPrice, prod.UnitCost))
 				}
-				b.WriteString("\n")
+				body = append(body, "    "+StyleFaint.Render("Produtos: ")+StyleMuted.Render(strings.Join(products, "  ·  ")))
 			}
-			b.WriteString("│                                                                                            │\n")
+			body = append(body, "")
 		}
 	}
+	b.WriteString("\n" + strings.Join(Panel("DIVISÕES OPERACIONAIS", width, body...), "\n"))
 
-	b.WriteString("├────────────────────────────────────────────────────────────────────────────────────────────┤\n")
-	b.WriteString("│  AÇÕES ESTRATÉGICAS DE EXPANSÃO & GESTÃO DA FILIAL:                                       │\n")
-	b.WriteString(fmt.Sprintf("│  %s  %s  %s  %s │\n",
-		StylePillActive.Render("[C / Enter] Estúdio de Capex"),
-		StylePillDark.Render("[P] Estratégia de Preço"),
-		StylePillDark.Render("[I] Nova Filial Internacional"),
-		StylePillDark.Render("[S] Diversificar Fornecedor")))
-	b.WriteString("╰────────────────────────────────────────────────────────────────────────────────────────────╯\n")
-
+	actions := []string{
+		StyleKey.Render("C / Enter") + StyleMuted.Render("  capex e expansão"),
+		StyleKey.Render("P") + StyleMuted.Render("  estratégia de preço"),
+		StyleKey.Render("I") + StyleMuted.Render("  nova filial internacional"),
+		StyleKey.Render("S") + StyleMuted.Render("  diversificar fornecedor"),
+	}
+	b.WriteString("\n" + strings.Join(Panel("AÇÕES", width, actions...), "\n"))
 	return b.String()
+}
+
+func capacityHint(demandWeek, annualCapacity int64, utilization float64) string {
+	capacityWeek := annualCapacity / 52
+	if demandWeek <= 0 {
+		return "sem demanda mapeada; invista em marca ou expanda para outro mercado"
+	}
+	if utilization < 70 {
+		return "produção travada por insumos; renegocie contratos de fornecimento"
+	}
+	if capacityWeek > 0 && demandWeek < capacityWeek/2 {
+		return "capacidade ociosa; invista em marca, qualidade ou novos mercados"
+	}
+	if capacityWeek > 0 && demandWeek > capacityWeek {
+		return "demanda acima da capacidade; um novo aporte de capex destrava receita"
+	}
+	return "operação equilibrada"
 }

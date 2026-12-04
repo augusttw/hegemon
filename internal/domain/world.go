@@ -189,11 +189,27 @@ func (w *World) GetPlayerIntel() *intelligence.IntelAgency {
 	}
 	agency := &intelligence.IntelAgency{
 		CorpID:             w.PlayerCorpID,
-		WeeklyBudget:       500000,
+		WeeklyBudget:       10_000,
 		Allocation:         intelligence.DefaultAllocation(),
 		ActiveOperations:   nil,
 		Dossiers:           nil,
 		CounterIntelRating: 65,
+	}
+	if corp := w.GetPlayerCorp(); corp != nil {
+		annual := corp.TrailingAnnualRevenue
+		if annual <= 0 {
+			annual = corp.WeeklyRevenue * 52
+		}
+		if annual > 0 {
+			// A lean intelligence desk costs roughly 2% of revenue.
+			agency.WeeklyBudget = annual / 52 / 50
+			if agency.WeeklyBudget < 5_000 {
+				agency.WeeklyBudget = 5_000
+			}
+			if agency.WeeklyBudget > 5_000_000 {
+				agency.WeeklyBudget = 5_000_000
+			}
+		}
 	}
 	w.IntelAgencies[w.PlayerCorpID] = agency
 	return agency

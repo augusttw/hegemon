@@ -22,11 +22,21 @@ Winning creates a serialized multi-year government contract. Its annual value en
 ## Mathematical Models & Formulations
 
 ### 1. Market Share Dynamics
-Market share is never modified by arbitrary additive modifiers. It is calculated by normalizing the competitive power of all active participants in a country-sector market:
+Market share is never modified by arbitrary additive modifiers. Scale is the dominant term: a startup cannot capture the same share as a global conglomerate simply because its ratings are good.
 
-$$\text{Power}_i = \left(\frac{\text{Quality}_i}{\text{Price}_i}\right)^{1.2} \times \text{TechLevel}_i^{1.4} \times \text{Brand}_i^{0.8} \times \text{Distribution}_i^{0.7}$$
+$$\text{Scale}_i = \max(\text{TrailingRevenue}_i, \text{AnnualCapacity}_i)$$
+
+$$\text{Competitive}_i = \left(\frac{\text{Quality}_i}{\text{Price}_i \cdot 70}\right)^{0.35} \times \left(\frac{\text{TechLevel}_i}{70}\right)^{0.25} \times \left(\frac{\text{Brand}_i}{70}\right)^{0.20} \times \left(\frac{\text{Distribution}_i}{70}\right)^{0.20}$$
+
+$$\text{Power}_i = \text{Scale}_i \times \text{Competitive}_i$$
 
 $$\text{MarketShare}_i = \frac{\text{Power}_i}{\sum_{j=1}^N \text{Power}_j} \times 100\%$$
+
+Weekly revenue is the division's share of the country-sector demand pool multiplied by supply utilization, then capped by its annual production capacity. This means:
+
+- a startup with a tiny revenue base gets a tiny share even in a huge market;
+- capex that expands capacity is a real growth lever, because the company can serve more of its addressable demand;
+- entering an empty market gives a high share but revenue is still capped by production capacity, so it cannot print money without investment.
 
 ### 2. Macroeconomic Cycle State Machine
 Each nation operates on an economic cycle:
@@ -53,7 +63,7 @@ Every public corporation retains a bounded weekly OHLC/volume series. Price chan
 
 ### 6. Physical Production
 
-Sector definitions form a dependency graph. Long-term contracts consume a finite weekly supply-node capacity, transfer cash from buyer to supplier, and add delivered units to division inventory. Inputs are consumed before revenue; the scarcest required input sets capacity utilization. Shocks alter supply indices and spot prices, then recover gradually.
+Sector definitions form a dependency graph. Long-term contracts consume a finite weekly supply-node capacity, transfer cash from buyer to supplier, and add delivered units to division inventory. Contracts renew automatically before expiry when a viable supplier exists. Missing or unreliable supply is covered by a cash-limited spot market, so a lost supplier cannot freeze a division forever. Inputs are consumed before revenue; the scarcest required input sets capacity utilization. Shocks alter supply indices and spot prices, then recover gradually.
 
 ### 7. State-Dependent Crisis Hazard
 

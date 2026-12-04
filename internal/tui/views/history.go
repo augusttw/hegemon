@@ -2,48 +2,51 @@ package views
 
 import (
 	"fmt"
-	"hegemon/internal/domain"
 	"strings"
+
+	"hegemon/internal/domain"
 )
 
-// RenderHistory renders the personal dynasty chronicle and live world news feeds.
+// RenderHistory renders the dynasty chronicle and the world news wire.
 func RenderHistory(w *domain.World, width int) string {
+	if width <= 0 {
+		width = 100
+	}
 	var b strings.Builder
 
-	b.WriteString("╭─ " + StyleTitle.Render("📰 CRÔNICA DINÁSTICA & ARQUIVO HISTÓRICO GLOBAL DE NOTÍCIAS") + " ─────────────╮\n")
-	b.WriteString("│  " + StyleGold.Render("👑 MARCOS DA SAGA FAMILIAR & CONQUISTAS DO IMPÉRIO") + "                                          │\n")
-	b.WriteString("├────────────────────────────────────────────────────────────────────────────────────────────┤\n")
-
+	chronicle := []string{}
 	if len(w.Archive.Chronicle) == 0 {
-		b.WriteString("│      Nenhum marco dinástico registrado ainda. Progrida os anos para construir seu legado. │\n")
+		chronicle = append(chronicle, StyleMuted.Render("Nenhum marco dinástico registrado ainda. Avance os anos para construir seu legado."))
 	} else {
-		for i := len(w.Archive.Chronicle) - 1; i >= 0; i-- {
+		start := len(w.Archive.Chronicle) - 1
+		for i := start; i >= 0 && len(chronicle) < 40; i-- {
 			entry := w.Archive.Chronicle[i]
-			b.WriteString(fmt.Sprintf("│  [%-16s] %-25s (%s)\n",
-				StyleCyan.Render(entry.DateStr), StyleGold.Render(entry.Title), StylePurple.Render(entry.Category)))
-			b.WriteString(fmt.Sprintf("│    %s\n", StyleSlate.Render(entry.Description)))
+			chronicle = append(chronicle,
+				fmt.Sprintf("%s  %s", StyleFaint.Render(entry.DateStr), RenderBadge(entry.Category, "dark")),
+				"  "+StyleText.Bold(true).Render(entry.Title),
+				"  "+StyleMuted.Render(Truncate(entry.Description, width-6)),
+				"",
+			)
 		}
 	}
-	b.WriteString("├────────────────────────────────────────────────────────────────────────────────────────────┤\n")
+	b.WriteString(strings.Join(Panel("CRÔNICA DINÁSTICA", width, chronicle...), "\n"))
 
-	// Global News Feed
-	b.WriteString("│  " + StyleCyan.Render("📡 AGÊNCIA GLOBAL DE NOTÍCIAS (NEWS WIRE)") + "                                                   │\n")
+	news := []string{}
 	if len(w.Archive.NewsFeed) == 0 {
-		b.WriteString("│      Nenhuma notícia no momento.                                                           │\n")
+		news = append(news, StyleMuted.Render("Nenhuma notícia no momento."))
 	} else {
 		count := 0
-		for _, news := range w.Archive.NewsFeed {
-			if count >= 8 {
-				break
-			}
-			b.WriteString(fmt.Sprintf("│  [%-8s | %-12s] %s\n",
-				StylePurple.Render(news.Category), StyleCyan.Render(news.DateStr), StyleGold.Render(news.Headline)))
-			b.WriteString(fmt.Sprintf("│    %s — %s\n",
-				StyleSlate.Render(news.Summary), StyleGreen.Render(news.SourceMedia)))
+		for i := len(w.Archive.NewsFeed) - 1; i >= 0 && count < 10; i-- {
+			item := w.Archive.NewsFeed[i]
+			news = append(news,
+				fmt.Sprintf("%s  %s  %s", RenderBadge(item.Category, "dark"), StyleFaint.Render(item.DateStr), StyleText.Bold(true).Render(Truncate(item.Headline, width-30))),
+				"  "+StyleMuted.Render(Truncate(item.Summary, width-6)),
+				"  "+StyleFaint.Render("— "+item.SourceMedia),
+				"",
+			)
 			count++
 		}
 	}
-
-	b.WriteString("╰────────────────────────────────────────────────────────────────────────────────────────────╯\n")
+	b.WriteString("\n" + strings.Join(Panel("AGÊNCIA GLOBAL DE NOTÍCIAS", width, news...), "\n"))
 	return b.String()
 }

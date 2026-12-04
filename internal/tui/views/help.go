@@ -2,56 +2,75 @@ package views
 
 import (
 	"strings"
-
-	"charm.land/lipgloss/v2"
 )
 
-// RenderHelp renders the interactive command manual, keybindings, and mechanics guide.
+// RenderHelp renders the command manual with aligned key bindings.
 func RenderHelp(width int) string {
+	if width <= 0 {
+		width = 100
+	}
 	var b strings.Builder
 
-	titleStyle := lipgloss.NewStyle().Bold(true).Foreground(lipgloss.Color("#00F2FE"))
-	goldStyle := lipgloss.NewStyle().Bold(true).Foreground(lipgloss.Color("#FCD34D"))
-	greenStyle := lipgloss.NewStyle().Bold(true).Foreground(lipgloss.Color("#34D399"))
-	cyanStyle := lipgloss.NewStyle().Bold(true).Foreground(lipgloss.Color("#38BDF8"))
-	grayStyle := lipgloss.NewStyle().Foreground(lipgloss.Color("#94A3B8"))
-	pillStyle := lipgloss.NewStyle().Bold(true).Background(lipgloss.Color("#1E293B")).Foreground(lipgloss.Color("#38BDF8")).Padding(0, 1)
+	nav := []string{
+		KeyHint("Tab / Shift+Tab", "alternar entre as 10 abas", 18),
+		KeyHint("1 … 0", "ir direto para uma aba", 18),
+		KeyHint("PgUp / PgDn", "rolar a tela", 18),
+		KeyHint("↑/↓ ou j/k", "mover seleção", 18),
+		KeyHint("scroll do mouse", "rolar livremente", 18),
+		KeyHint("n ou Espaço", "avançar 1 semana", 18),
+		KeyHint("N", "avançar 1 mês (4 semanas)", 18),
+		KeyHint("e", "abrir situações críticas", 18),
+		KeyHint("?", "abrir/fechar este manual", 18),
+		KeyHint("s / l", "salvar / carregar campanha", 18),
+		KeyHint("q / Ctrl+C", "sair do jogo", 18),
+	}
+	b.WriteString(strings.Join(Panel("NAVEGAÇÃO & TEMPO", width, nav...), "\n"))
 
-	b.WriteString("╭─ " + titleStyle.Render("MANUAL EXECUTIVO DE OPERAÇÕES & CONTROLES DO TERMINAL") + " ─────────────────────────╮\n")
-	b.WriteString("│  " + goldStyle.Render("NAVEGAÇÃO ENTRE TELAS DO SISTEMA (ABAS)") + "                                                 │\n")
-	b.WriteString("│  " + pillStyle.Render("Tab") + " / " + pillStyle.Render("Shift+Tab") + "  Alternar ciclicamente entre as 10 abas estratégicas               │\n")
-	b.WriteString("│  " + pillStyle.Render("1 a 0") + "          Pular diretamente para uma aba:                                         │\n")
-	b.WriteString("│                   " + cyanStyle.Render("1:Visão Geral  2:Corporação  3:Divisões  4:P&D Tech  5:Mercados") + "      │\n")
-	b.WriteString("│                   " + cyanStyle.Render("6:Dinastia     7:Inteligência 8:Política 9:Geopolítica 0:Notícias") + "      │\n")
-	b.WriteString("├────────────────────────────────────────────────────────────────────────────────────────────┤\n")
-	b.WriteString("│  " + goldStyle.Render("ROLAGEM DE TELA & NAVEGAÇÃO VERTICAL") + "                                                    │\n")
-	b.WriteString("│  " + pillStyle.Render("Scroll do Mouse") + " Rolar telas longas para cima ou para baixo livremente               │\n")
-	b.WriteString("│  " + pillStyle.Render("PgDn") + " / " + pillStyle.Render("PgUp") + "       Descer / Subir 8 linhas na visualização                               │\n")
-	b.WriteString("│  " + pillStyle.Render("j") + " / " + pillStyle.Render("k") + " ou " + pillStyle.Render("↑/↓") + "   Mover cursor de seleção ou rolar tela linha a linha                   │\n")
-	b.WriteString("├────────────────────────────────────────────────────────────────────────────────────────────┤\n")
-	b.WriteString("│  " + goldStyle.Render("PROGRESSÃO TEMPORAL & TURNO") + "                                                            │\n")
-	b.WriteString("│  " + pillStyle.Render("n") + " ou " + pillStyle.Render("Espaço") + "     Avançar 1 Semana (1 Turno Operacional)                                    │\n")
-	b.WriteString("│  " + pillStyle.Render("N") + "             Avançar 4 Semanas (1 Mês de Consolidação Financeira)                     │\n")
-	b.WriteString("│  " + pillStyle.Render("e") + "             Abrir e Deliberar sobre Situações Críticas & Oportunidades em Andamento │\n")
-	b.WriteString("├────────────────────────────────────────────────────────────────────────────────────────────┤\n")
-	b.WriteString("│  " + goldStyle.Render("COMANDOS ESTRATÉGICOS CONTEXTUAIS") + "                                                   │\n")
-	b.WriteString("│  " + greenStyle.Render("Aba 1 (Visão Geral):") + " " + pillStyle.Render("X") + " Contra-Atacar Rival / Escândalo  " + pillStyle.Render("V") + " Vitórias & Hegemonia           │\n")
-	b.WriteString("│  " + greenStyle.Render("Aba 2 (Corporação):") + "  " + pillStyle.Render("O") + " OPA Hostil  " + pillStyle.Render("W") + " Poison Pill  " + pillStyle.Render("I") + " IPO  " + pillStyle.Render("D") + " Empréstimo  " + pillStyle.Render("H") + " Headhunter │\n")
-	b.WriteString("│  " + greenStyle.Render("Aba 3 (Divisões):") + "    " + pillStyle.Render("C/Enter") + " Capex  " + pillStyle.Render("P") + " Preço  " + pillStyle.Render("Q") + " Qualidade  " + pillStyle.Render("T") + " Tech  " + pillStyle.Render("M") + " Marca  " + pillStyle.Render("I") + " Expansão  │\n")
-	b.WriteString("│  " + greenStyle.Render("Aba 4 (P&D Tech):") + "    " + pillStyle.Render("↑/↓") + " Selecionar  " + pillStyle.Render("Enter") + " Financiar Pesquisa de Inovação de Ponta        │\n")
-	b.WriteString("│  " + greenStyle.Render("Aba 5 (Mercados):") + "    " + pillStyle.Render("←/→") + " Alternar País  " + pillStyle.Render("C/Enter") + " Capex  " + pillStyle.Render("G") + " Guerra Preço  " + pillStyle.Render("B/S") + " Ações │\n")
-	b.WriteString("│  " + greenStyle.Render("Aba 6 (Dinastia):") + "    " + pillStyle.Render("M") + " Casamento  " + pillStyle.Render("T") + " Mentoria Herdeiro  " + pillStyle.Render("X") + " Escândalo  " + pillStyle.Render("H") + " Holding │\n")
-	b.WriteString("│  " + greenStyle.Render("Aba 7 (Inteligência):") + " " + pillStyle.Render("H") + " Heist Industrial (Roubar Tech)  " + pillStyle.Render("O") + " Operação  " + pillStyle.Render("I") + " Investigar  │\n")
-	b.WriteString("│  " + greenStyle.Render("Aba 8 (Política):") + "    " + pillStyle.Render("B/Enter") + " Licitação  " + pillStyle.Render("R") + " Audiência PM  " + pillStyle.Render("L") + " Lobbying  " + pillStyle.Render("M") + " Mídia │\n")
-	b.WriteString("├────────────────────────────────────────────────────────────────────────────────────────────┤\n")
-	b.WriteString("│  " + goldStyle.Render("GERENCIAMENTO DE CAMPANHA & SISTEMA") + "                                                  │\n")
-	b.WriteString("│  " + pillStyle.Render("s") + "             Abrir menu para Salvar Campanha                                         │\n")
-	b.WriteString("│  " + pillStyle.Render("l") + "             Abrir menu para Carregar Savegame                                       │\n")
-	b.WriteString("│  " + pillStyle.Render("?") + "             Exibir / Ocultar este Manual de Ajuda                                   │\n")
-	b.WriteString("│  " + pillStyle.Render("q") + " ou " + pillStyle.Render("Ctrl+C") + "    Sair do Jogo                                                            │\n")
-	b.WriteString("├────────────────────────────────────────────────────────────────────────────────────────────┤\n")
-	b.WriteString("│  " + grayStyle.Render("Pressione qualquer tecla ou [Esc] para fechar o manual e retornar ao jogo.") + "                 │\n")
-	b.WriteString("╰────────────────────────────────────────────────────────────────────────────────────────────╯\n")
+	type action struct{ key, description string }
+	type group struct {
+		title   string
+		actions []action
+	}
+	groups := []group{
+		{"Aba 1 · Visão Geral", []action{{"X", "contra-atacar rival / resolver escândalo"}, {"V", "vitórias e hegemonia"}}},
+		{"Aba 2 · Corporação", []action{{"O", "OPA hostil"}, {"W", "poison pill"}, {"I", "IPO"}, {"D", "bancos e crédito"}, {"H", "headhunter"}, {"V", "votação do conselho"}, {"U", "emitir ações"}}},
+		{"Aba 3 · Divisões", []action{{"C / Enter", "estúdio de capex"}, {"P", "estratégia de preço"}, {"I", "nova filial internacional"}, {"S", "diversificar fornecedor"}}},
+		{"Aba 4 · P&D", []action{{"↑/↓", "selecionar tecnologia"}, {"Enter", "financiar pesquisa"}}},
+		{"Aba 5 · Mercados", []action{{"←/→", "trocar país"}, {"B / S", "comprar / vender ações"}, {"G", "guerra de preços"}, {"A", "aquisição"}, {"E", "expandir operação"}}},
+		{"Aba 6 · Dinastia", []action{{"M", "casamento de poder"}, {"T", "mentoria de herdeiro"}, {"H", "holding familiar"}, {"X", "resolver escândalo"}, {"P", "sucessor primário"}}},
+		{"Aba 7 · Inteligência", []action{{"H", "heist industrial"}, {"O", "operações secretas"}, {"I", "investigar rumor"}, {"D", "desinformação"}}},
+		{"Aba 8 · Política", []action{{"B / Enter", "licitação"}, {"R", "audiência com primeiro-ministro"}, {"L", "lobbying"}, {"M", "mídia e campanhas"}}},
+	}
+	context := []string{}
+	for _, g := range groups {
+		context = append(context, StyleGold.Bold(true).Render(g.title))
+		if width < 100 {
+			for _, a := range g.actions {
+				context = append(context, "  "+KeyHint(a.key, a.description, 10))
+			}
+			continue
+		}
+		for i := 0; i < len(g.actions); i += 2 {
+			line := "  " + KeyHint(g.actions[i].key, g.actions[i].description, 10)
+			if i+1 < len(g.actions) {
+				line += "   " + KeyHint(g.actions[i+1].key, g.actions[i+1].description, 10)
+			}
+			context = append(context, line)
+		}
+	}
+	b.WriteString("\n" + strings.Join(Panel("COMANDOS POR TELA", width, context...), "\n"))
 
+	tips := []string{}
+	for _, tip := range []string{
+		"O jogo avança em semanas. Cada mês consolida caixa, receita e despesas; cada trimestre traz impostos, dividendos e reavaliação de mercado.",
+		"Sua empresa cresce quando você investe em capacidade, qualidade e distribuição. Participação de mercado sozinha não cria caixa.",
+		"Pressione qualquer tecla ou Esc para voltar ao jogo.",
+	} {
+		for _, line := range Wrap(tip, width-4) {
+			tips = append(tips, StyleMuted.Render(line))
+		}
+		tips = append(tips, "")
+	}
+	b.WriteString("\n" + strings.Join(Panel("COMO JOGAR", width, tips...), "\n"))
 	return b.String()
 }

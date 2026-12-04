@@ -2,221 +2,230 @@ package views
 
 import (
 	"fmt"
+	"sort"
+	"strings"
+
 	"hegemon/internal/domain"
 	"hegemon/internal/domain/corporation"
-	"strings"
 )
 
-// RenderCorporation renders corporate finance, balance sheet, debt facilities, cap table, and board governance.
+// RenderCorporation renders the corporate balance sheet, cap table,
+// governance and credit lines.
 func RenderCorporation(w *domain.World, selectedDebtIdx int, width int) string {
-	var b strings.Builder
+	if width <= 0 {
+		width = 100
+	}
 	corp := w.GetPlayerCorp()
 	if corp == nil {
 		return "Nenhuma corporação ativa do jogador."
 	}
 	player := w.GetPlayer()
 
-	status := RenderBadge("Capital Fechado", "dark")
+	statusBadge := RenderBadge("Capital fechado", "dark")
 	if corp.IsPubliclyTraded {
-		status = RenderBadge("IPO Aberto em Bolsa", "green")
-	}
-
-	leverage := float64(corp.TotalDebt) / float64(corp.Valuation)
-	levBadge := RenderBadge(fmt.Sprintf("%.2fx Alavancagem", leverage), "green")
-	if leverage > 0.4 {
-		levBadge = RenderBadge(fmt.Sprintf("%.2fx Alavancagem Alta", leverage), "red")
-	} else if leverage > 0.2 {
-		levBadge = RenderBadge(fmt.Sprintf("%.2fx Alavancagem Moderada", leverage), "gold")
-	}
-
-	var priceVals []float64
-	for _, q := range corp.PriceHistory {
-		priceVals = append(priceVals, q.Close)
-	}
-	if len(priceVals) == 0 {
-		priceVals = []float64{corp.SharePrice}
-	}
-	spark := RenderSparkline(priceVals, 10)
-	creditRating := corp.EvaluateCreditRating()
-	creditBadge := RenderBadge(creditRating, "green")
-	if creditRating == "BBB" {
-		creditBadge = RenderBadge(creditRating, "gold")
-	} else if creditRating == "B" || creditRating == "CCC" {
-		creditBadge = RenderBadge(creditRating, "red")
+		statusBadge = RenderBadge("Capital aberto", "green")
 	}
 	if corp.UnderJudicialRecovery {
-		status = RenderBadge("RECUPERAÇÃO JUDICIAL (CH.11)", "red")
+		statusBadge = RenderBadge("Recuperação judicial", "red")
+	} else if corp.IsBankrupt {
+		statusBadge = RenderBadge("Falência", "red")
 	}
 
-	b.WriteString("╭─ " + StyleTitle.Render("🏛 BALANÇO CORPORATIVO, TESOURARIA & MERCADO DE CAPITAIS") + " ───────────────────╮\n")
-	b.WriteString(fmt.Sprintf("│  EMPRESA:     %-28s  TICKER: %-6s  STATUS: %-26s │\n",
-		StyleText.Render(corp.Name), StyleText.Render(corp.Ticker), status))
-	b.WriteString(fmt.Sprintf("│  VALUATION:   %-15s  PREÇO/AÇÃO: $%-6.2f %s  TOTAL AÇÕES: %-10s │\n",
-		StyleText.Render(FormatMoney(corp.Valuation)), corp.SharePrice, StyleCyan.Render(spark), FormatMoney(corp.TotalShares)))
-	b.WriteString(fmt.Sprintf("│  CAIXA:       %-15s  DÍVIDA TOTAL:%-14s  RATING: %s  RISCO: %-8s │\n",
-		StyleGreen.Render(FormatMoney(corp.Cash)), StyleRed.Render(FormatMoney(corp.TotalDebt)), creditBadge, levBadge))
-	b.WriteString(fmt.Sprintf("│  RECEITA/ANO: %-15s  LUCRO LÍQUIDO:%-14s  DIVIDENDOS:    %-13s  │\n",
-		StyleGreen.Render(FormatMoney(corp.AnnualRevenue)), StyleGreen.Render(FormatMoney(corp.AnnualNetIncome)), StyleText.Render(FormatMoney(corp.DividendsPaid))))
-	b.WriteString("├────────────────────────────────────────────────────────────────────────────────────────────┤\n")
-	b.WriteString("│  " + StyleTitle.Render("◆ DIRETORIA EXECUTIVA & MERCADO DE TALENTOS") + "                                               │\n")
+	leverage := 0.0
+	if corp.Valuation > 0 {
+		leverage = float64(corp.TotalDebt) / float64(corp.Valuation)
+	}
+	levBadge := RenderBadge(fmt.Sprintf("%.2fx", leverage), "green")
+	if leverage > 0.4 {
+		levBadge = RenderBadge(fmt.Sprintf("%.2fx alto", leverage), "red")
+	} else if leverage > 0.2 {
+		levBadge = RenderBadge(fmt.Sprintf("%.2fx médio", leverage), "gold")
+	}
+
+	monthRev := corp.TrailingAnnualRevenue / 12
+	monthNet := corp.TrailingAnnualNet / 12
+	margin := 0.0
+	if corp.TrailingAnnualRevenue > 0 {
+		margin = float64(corp.TrailingAnnualNet) / float64(corp.TrailingAnnualRevenue) * 100
+	}
+	head := []string{
+		fmt.Sprintf("%s  %s", StyleText.Bold(true).Render(corp.Name), StyleMuted.Render(corp.Ticker)),
+		fmt.Sprintf("%s  %s  %s", statusBadge, StyleFaint.Render("Rating "+corp.EvaluateCreditRating()), levBadge),
+		"",
+	}
+	head = append(head, StatGrid(width-4, statCols(width), [][2]string{
+		{"Valuation", FormatMoney(corp.Valuation)},
+		{"Caixa", FormatMoney(corp.Cash)},
+		{"Dívida total", FormatMoney(corp.TotalDebt)},
+		{"Receita/mês", FormatMoney(monthRev)},
+		{"Lucro/mês", fmt.Sprintf("%s (%+.1f%%)", FormatMoney(monthNet), margin)},
+		{"Preço/ação", fmt.Sprintf("$%.2f", corp.SharePrice)},
+		{"Ações", FormatShares(corp.TotalShares)},
+		{"Fundamento", FormatMoney(corp.FundamentalValue)},
+	})...)
+
+	var b strings.Builder
+	b.WriteString(strings.Join(Panel("BALANÇO CORPORATIVO", width, head...), "\n"))
+
+	// Executive seats
 	leadership := []struct{ label, id string }{{"CEO", corp.CEO_ID}, {"CFO", corp.CFO_ID}, {"COO", corp.COO_ID}, {"CTO", corp.CTO_ID}}
+	execBody := []string{}
 	for _, seat := range leadership {
-		name, detail := "VACANTE", "capacidade indisponível"
+		name, detail := "VACANTE", "assento sem titular"
 		nameStyle := StyleRed
-		if executive := w.People[seat.id]; executive != nil {
-			name = executive.FullName()
-			detail = fmt.Sprintf("Capacidade %d • Salário %s", executive.Attributes.OverallScore(), FormatMoney(executive.Salary))
+		if exec := w.People[seat.id]; exec != nil && exec.IsAlive {
+			name = exec.FullName()
+			detail = fmt.Sprintf("Capacidade %d · %s/ano", exec.Attributes.OverallScore(), FormatMoney(exec.Salary))
 			nameStyle = StyleText
-			if executive.Contract != nil {
-				detail = fmt.Sprintf("Performance %d • Moral %d • %s/ano", executive.Contract.PerformanceRating, executive.Contract.Morale, FormatMoney(executive.Contract.AnnualSalary))
+			if exec.Contract != nil {
+				detail = fmt.Sprintf("Performance %d · Moral %d · %s/ano", exec.Contract.PerformanceRating, exec.Contract.Morale, FormatMoney(exec.Contract.AnnualSalary))
 			}
 		}
-		b.WriteString(fmt.Sprintf("│  %-3s  %-25s  %-56s │\n", seat.label, nameStyle.Render(name), StyleSlate.Render(detail)))
+		execBody = append(execBody, fmt.Sprintf("%s  %s  %s", StyleKey.Render(Fit(seat.label, 4)), nameStyle.Render(Fit(name, 22)), StyleFaint.Render(detail)))
 	}
-	b.WriteString(fmt.Sprintf("│  HEADHUNTER: %d candidatos globais disponíveis  %s │\n", len(w.ExecutiveMarket), StyleCyan.Render("[H] contratar melhor candidato disponível")))
-	b.WriteString("├────────────────────────────────────────────────────────────────────────────────────────────┤\n")
+	execBody = append(execBody, "", StyleMuted.Render(fmt.Sprintf("%d candidatos no mercado executivo · [H] contratar", len(w.ExecutiveMarket))))
+	b.WriteString("\n" + strings.Join(Panel("DIRETORIA EXECUTIVA", width, execBody...), "\n"))
 
-	// Ownership Cap Table & Corporate Control
-	b.WriteString("│  " + StyleTitle.Render("📊 QUADRO SOCIETÁRIO (CAP TABLE), CONTROLE VOTANTE & PROVENTOS") + "                        │\n")
-	pPct := corp.GetOwnershipPercentage(player.ID)
-	pGauge := RenderSmoothGauge(pPct, 100, 7, "#10B981")
-
-	controlStatus := StyleGreen.Render("★ CONTROLE MAJORITÁRIO ABSOLUTO (>50% DOS VOTOS)")
-	if pPct < 50.0 {
-		// Calculate coalition power with friendly board members & family
-		alliedPct := pPct
+	// Cap table
+	capBody := []string{}
+	playerPct := corp.GetOwnershipPercentage(player.ID)
+	control := StyleGreen.Bold(true).Render("Controle majoritário absoluto")
+	if playerPct < 50 {
+		allied := playerPct
 		for _, m := range corp.Board {
-			if !m.IsPlayer && m.Approval >= 60 {
-				alliedPct += (float64(m.SharesOwned) / float64(corp.TotalShares)) * 100.0
+			if !m.IsPlayer && m.Approval >= 60 && corp.TotalShares > 0 {
+				allied += float64(m.SharesOwned) / float64(corp.TotalShares) * 100
 			}
 		}
-		if alliedPct >= 50.0 {
-			controlStatus = StyleGold.Render(fmt.Sprintf("● CONTROLE POR BLOCO ACIONÁRIO & ALIANÇAS (%.1f%%)", alliedPct))
+		if allied >= 50 {
+			control = StyleGold.Bold(true).Render(fmt.Sprintf("Controle por bloco (%.1f%%)", allied))
 		} else {
-			controlStatus = StyleRed.Render("⚠ CONTROLE MINORITÁRIO VULNERÁVEL A TAKEOVER / PROXY FIGHT")
+			control = StyleRed.Bold(true).Render("Controle minoritário vulnerável")
 		}
 	}
-	b.WriteString(fmt.Sprintf("│  STATUS DE COMANDO: %-81s │\n", controlStatus))
-
-	payoutPctStr := fmt.Sprintf("%.0f%%", corp.DividendPayoutPct*100)
-	if corp.DividendPayoutPct == 0 {
-		payoutPctStr = "0% (Reinvestimento Total)"
+	capBody = append(capBody,
+		fmt.Sprintf("%s  %s", StyleFaint.Render("Seu controle:"), control),
+		Bar(playerPct, 24, fmt.Sprintf("%.1f%%", playerPct)),
+		"",
+	)
+	holders := make([]string, 0, len(corp.CapTable))
+	for holder := range corp.CapTable {
+		holders = append(holders, holder)
 	}
-	b.WriteString(fmt.Sprintf("│  POLÍTICA DE DIVIDENDOS: %-18s  TOTAL PAGO NO ANO: %-26s │\n",
-		StyleGold.Render(payoutPctStr), StyleGold.Render(FormatMoney(corp.DividendsPaid))))
-	b.WriteString("│                                                                                            │\n")
-
-	b.WriteString(fmt.Sprintf("│  • [Protagonista] %-20s %10s ações  %s (%5.1f%% Votos) │\n",
-		StyleGreen.Render("Você (Fundador)"), FormatMoney(corp.CapTable[player.ID]), pGauge, pPct))
-
-	// Categorized Shareholders
-	for holder, shares := range corp.CapTable {
-		if holder != player.ID && shares > 0 {
-			pct := (float64(shares) / float64(corp.TotalShares)) * 100.0
-			hGauge := RenderSmoothGauge(pct, 100, 7, "#38BDF8")
-
-			holderCategory := "Investidor"
-			holderName := holder
-			if p, ok := w.People[holder]; ok {
-				holderName = p.FullName()
-				if p.FamilyID == player.FamilyID {
-					holderCategory = "Família"
-				} else {
-					holderCategory = "Executivo"
-				}
-			} else if c, ok := w.Corporations[holder]; ok {
-				holderCategory = "Megacorp"
-				holderName = c.Name
-			} else if holder == "Public Float" || holder == "public_float" {
-				holderCategory = "Free Float"
-				holderName = "Investidores Públicos (Bolsa)"
-			} else if holder == "Institutional" || strings.HasPrefix(holder, "inst_") || strings.HasPrefix(holder, "fund_") {
-				holderCategory = "Fundo Inst."
-				if fund := w.InstitutionalFunds[holder]; fund != nil {
-					holderName = fund.Name
-				} else {
-					holderName = "Fundos Soberanos / Institucionais"
-				}
-			}
-
-			b.WriteString(fmt.Sprintf("│  • [%-10s] %-20s %10s ações  %s (%5.1f%% Votos) │\n",
-				StyleSlate.Render(holderCategory), StyleCyan.Render(holderName), FormatMoney(shares), hGauge, pct))
+	sort.Slice(holders, func(i, j int) bool {
+		return corp.CapTable[holders[i]] > corp.CapTable[holders[j]]
+	})
+	for _, holder := range holders {
+		shares := corp.CapTable[holder]
+		if shares <= 0 {
+			continue
 		}
-	}
-	b.WriteString("├────────────────────────────────────────────────────────────────────────────────────────────┤\n")
-
-	// Credit Lines & Outstanding Debt
-	b.WriteString("│  " + StyleRed.Render("💳 LINHAS DE CRÉDITO BANCÁRIAS & MÚTUOS ATIVOS") + "                                            │\n")
-	if len(corp.DebtFacilities) > 0 {
-		for i, d := range corp.DebtFacilities {
-			prefix := "  "
-			if i == selectedDebtIdx {
-				prefix = "► "
+		pct := float64(shares) / float64(corp.TotalShares) * 100
+		category, name := "Investidor", holder
+		if p, ok := w.People[holder]; ok {
+			name = p.FullName()
+			category = "Executivo"
+			if p.FamilyID == player.FamilyID {
+				category = "Família"
 			}
-
-			creditorRender := d.CreditorName
-			if d.IsFamilyLoan {
-				creditorRender = StylePurple.Render(d.CreditorName) + " " + RenderBadge("Mútuo 2.0%", "purple")
+		} else if c, ok := w.Corporations[holder]; ok {
+			name, category = c.Name, "Megacorp"
+		} else if holder == "Public Float" || holder == "public_float" {
+			name, category = "Investidores públicos", "Free float"
+		} else if holder == "Institutional" || strings.HasPrefix(holder, "inst_") || strings.HasPrefix(holder, "fund_") {
+			category = "Fundo"
+			if fund := w.InstitutionalFunds[holder]; fund != nil {
+				name = fund.Name
 			} else {
-				creditorRender = StyleCyan.Render(d.CreditorName)
+				name = "Fundos institucionais"
 			}
-
-			b.WriteString(fmt.Sprintf("│ %s[%d] %-36s Principal: %-10s Taxa: %-4.2f%% Venc: %-3d sem │\n",
-				prefix, i+1, creditorRender, StyleRed.Render(FormatMoney(d.Principal)), d.InterestRate*100, d.MaturityWeeks))
+		} else if holder == "creditors_syndicate" {
+			name, category = "Sindicato de credores", "Credores"
 		}
+		capBody = append(capBody,
+			fmt.Sprintf("%s %s  %s  %s", StyleFaint.Render(Fit(category, 11)), StyleText.Render(Fit(Truncate(name, 24), 24)), FitLeft(FormatShares(shares), 13), MiniGauge(pct, 7)+" "+StyleFaint.Render(fmt.Sprintf("%.1f%%", pct))),
+		)
+	}
+	if corp.DividendPayoutPct > 0 {
+		capBody = append(capBody, "", fmt.Sprintf("%s %.0f%%  %s %s", StyleFaint.Render("Dividendos:"), corp.DividendPayoutPct*100, StyleFaint.Render("pagos:"), FormatMoney(corp.DividendsPaid)))
 	} else {
-		b.WriteString("│      Nenhuma dívida ativa. Balanço 100% desalavancado e livre de encargos.                 │\n")
+		capBody = append(capBody, "", StyleMuted.Render("Política atual: reinvestimento total (0% de dividendos)."))
 	}
-	b.WriteString("├────────────────────────────────────────────────────────────────────────────────────────────┤\n")
+	b.WriteString("\n" + strings.Join(Panel("CAP TABLE & CONTROLE", width, capBody...), "\n"))
 
-	// Available Banks in the Global Financial System
-	b.WriteString("│  " + StyleGold.Render("🏦 MERCADO BANCÁRIO & INSTITUIÇÕES FINANCEIRAS CREDORAS") + "                                  │\n")
-	for _, bank := range corporation.AvailableBanks() {
-		b.WriteString(fmt.Sprintf("│  • %-28s  Taxa Base: %-4.2f%%  Teto: %-8s  Rating Mín: %-3s  %-15s │\n",
-			StyleGold.Render(bank.Name), bank.BaseRate*100, FormatMoney(bank.MaxLoanCap), StyleCyan.Render(bank.MinRating), StyleSlate.Render(bank.CountryID)))
-	}
-	b.WriteString("├────────────────────────────────────────────────────────────────────────────────────────────┤\n")
-
-	// Board of Directors
-	b.WriteString("│  " + StylePurple.Render("👥 CONSELHO DE ADMINISTRAÇÃO (BOARD OF DIRECTORS) & DIRETRIZES") + "                             │\n")
-	for i, m := range corp.Board {
-		appGauge := RenderSmoothGauge(float64(m.Approval), 100, 5, "#38BDF8")
-		loyGauge := RenderSmoothGauge(float64(m.Loyalty), 100, 5, "#34D399")
-
-		pName := m.PersonID
-		if m.IsPlayer {
-			pName = "Protagonista (Você)"
-		} else if p, ok := w.People[m.PersonID]; ok {
-			pName = p.FullName()
+	// Debt
+	debtBody := []string{}
+	if len(corp.DebtFacilities) == 0 {
+		debtBody = append(debtBody, StyleMuted.Render("Nenhuma dívida ativa. Balanço desalavancado."))
+	} else {
+		for i, d := range corp.DebtFacilities {
+			cursor := "  "
+			if i == selectedDebtIdx {
+				cursor = "▸ "
+			}
+			kind := ""
+			if d.IsFamilyLoan {
+				kind = RenderBadge("mútuo familiar", "purple")
+			}
+			debtBody = append(debtBody,
+				fmt.Sprintf("%s%s  %s  %s  %s %s", StyleGold.Render(cursor), StyleText.Render(Fit(Truncate(d.CreditorName, 28), 28)), FormatMoney(d.Principal), StyleFaint.Render(fmt.Sprintf("%.2f%%", d.InterestRate*100)), StyleFaint.Render(fmt.Sprintf("%d sem", d.MaturityWeeks)), kind),
+			)
 		}
+	}
+	b.WriteString("\n" + strings.Join(Panel("DÍVIDAS & CRÉDITO", width, debtBody...), "\n"))
 
-		prefBadge := RenderBadge("Crescimento", "green")
+	// Banks
+	bankBody := []string{}
+	for _, bank := range corporation.AvailableBanks() {
+		country := countryName(w, bank.CountryID)
+		bankBody = append(bankBody,
+			fmt.Sprintf("%s  %s  %s  %s", StyleText.Render(Fit(Truncate(bank.Name, 28), 28)), StyleFaint.Render(fmt.Sprintf("taxa %.2f%%", bank.BaseRate*100)), StyleFaint.Render("teto "+FormatMoney(bank.MaxLoanCap)), StyleMuted.Render(country)),
+		)
+	}
+	b.WriteString("\n" + strings.Join(Panel("MERCADO BANCÁRIO", width, bankBody...), "\n"))
+
+	// Board
+	boardBody := []string{}
+	for i, m := range corp.Board {
+		name := m.PersonID
+		if m.IsPlayer {
+			name = "Protagonista"
+		} else if p, ok := w.People[m.PersonID]; ok {
+			name = p.FullName()
+		}
+		pref := "Crescimento"
 		switch m.Preference {
 		case corporation.DirectorPrefDividends:
-			prefBadge = RenderBadge("Dividendos", "gold")
+			pref = "Dividendos"
 		case corporation.DirectorPrefInnovation:
-			prefBadge = RenderBadge("Inovação P&D", "purple")
+			pref = "Inovação"
 		case corporation.DirectorPrefConservative:
-			prefBadge = RenderBadge("Conservador", "red")
+			pref = "Conservador"
 		}
-
-		b.WriteString(fmt.Sprintf("│  [%d] %-24s  Assento: %-20s  Aprovação: %s  Lealdade: %s │\n",
-			i+1, StyleGold.Render(pName), StyleSlate.Render(m.SeatTitle), appGauge, loyGauge))
-		b.WriteString(fmt.Sprintf("│      Diretriz: %-22s  Exigência: %-44s │\n",
-			prefBadge, StyleCyan.Render(m.Demands)))
+		boardBody = append(boardBody,
+			fmt.Sprintf("[%d] %s  %s", i+1, StyleText.Render(Fit(Truncate(name, 22), 22)), StyleMuted.Render(m.SeatTitle)),
+			fmt.Sprintf("    %s %s  %s %s  %s %s", StyleFaint.Render("aprovação"), MiniGauge(float64(m.Approval), 6), StyleFaint.Render("lealdade"), MiniGauge(float64(m.Loyalty), 6), StyleFaint.Render("perfil"), StyleText.Render(pref)),
+		)
 	}
-	b.WriteString("├────────────────────────────────────────────────────────────────────────────────────────────┤\n")
-	b.WriteString(fmt.Sprintf("│  AÇÕES SOCIETÁRIAS: %s  %s  %s  %s │\n",
-		StylePillDark.Render("[O] OPA Hostil"),
-		StylePillDark.Render("[W] Poison Pill"),
-		StylePillDark.Render("[I] Propor IPO"),
-		StylePillDark.Render("[E] Emitir Ações (Diluição)")))
-	b.WriteString(fmt.Sprintf("│  GOVERNANÇA & CRÉDITO: %s  %s  %s  %s │\n",
-		StylePillDark.Render("[V] Votação"),
-		StylePillDark.Render("[C] Bonificar Conselheiro"),
-		StylePillDark.Render("[P] Dividendos"),
-		StylePillDark.Render("[D] Empréstimo")))
-	b.WriteString("╰────────────────────────────────────────────────────────────────────────────────────────────╯\n")
+	b.WriteString("\n" + strings.Join(Panel("CONSELHO DE ADMINISTRAÇÃO", width, boardBody...), "\n"))
 
 	return b.String()
+}
+
+func statCols(width int) int {
+	switch {
+	case width >= 96:
+		return 4
+	case width >= 72:
+		return 2
+	default:
+		return 2
+	}
+}
+
+func countryName(w *domain.World, countryID string) string {
+	if c, ok := w.Countries[countryID]; ok && c.Name != "" {
+		return c.Name
+	}
+	return countryID
 }

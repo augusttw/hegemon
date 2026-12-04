@@ -111,7 +111,8 @@ go run ./cmd/game
 ---
 
 ## Current Status & Definition of Done (DoD)
-- **Go Engine**: 100% functional, all unit and integration tests passing (`go test ./...`), 100-year headless benchmark verified.
-- **Python Engine**: 100% functional rewrite completed, all unit and integration tests passing (`pytest -v`), 100-year headless benchmark runs 5,200 weeks through 3 generations with 0 invariant errors in ~45s.
+- **Go Engine**: supported game. All unit and integration tests pass (`go test ./...`); the 100-year headless benchmark is verified.
+- **Python Engine**: legacy experiment. It is not part of the supported build and may not start without recreating its virtualenv.
 - Full save/load roundtrip fidelity with zero data drift.
-- Both engines preserved and operational side-by-side.
+- Responsive TUI verified at 80×24, 120×36 and 160×40.
+- Economy invariants: startup market share is scale-based, capex expands capacity/share, supply contracts renew, and tier progression starts at Tier I.

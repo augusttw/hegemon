@@ -13,8 +13,6 @@ import (
 	"strings"
 
 	tea "charm.land/bubbletea/v2"
-	"charm.land/lipgloss/v2"
-	"github.com/charmbracelet/x/ansi"
 )
 
 // UIState tracks which layer or modal is active.
@@ -55,6 +53,7 @@ type Model struct {
 	FeedbackMessage  string
 	LastBreakingNews string
 	ScrollOffsets    [10]int
+	HelpScroll       int
 
 	// Modal / Menu selection states
 	SelectedChoice          int
@@ -217,7 +216,21 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		case StateLoadMenu:
 			return m.updateLoadMenu(key)
 		case StateHelpOverlay:
-			m.State = StateInGame
+			switch key {
+			case "esc", "?", "q", "enter", "space":
+				m.State = StateInGame
+			case "up", "k", "pgup":
+				if m.HelpScroll > 0 {
+					m.HelpScroll -= 4
+					if m.HelpScroll < 0 {
+						m.HelpScroll = 0
+					}
+				}
+			case "down", "j", "pgdown":
+				m.HelpScroll += 4
+			default:
+				m.State = StateInGame
+			}
 			return m, nil
 		default:
 			return m.updateInGame(key)
@@ -1256,7 +1269,7 @@ func (m Model) updateInGame(key string) (tea.Model, tea.Cmd) {
 		return m, nil
 
 	// Open Active Situation
-	case "e", "E":
+	case "e":
 		if m.App.World != nil && len(m.App.World.ActiveSituations) > 0 {
 			m.State = StateModalSituation
 			m.SelectedSituationOpt = 0
@@ -1314,19 +1327,9 @@ func (m Model) updateInGame(key string) (tea.Model, tea.Cmd) {
 
 	// Advance Simulation Time
 	case "n", "space":
-		if err := m.App.ExecuteCommand(app.AdvanceTurnCommand{Weeks: 1}); err != nil {
-			m.FeedbackMessage = fmt.Sprintf("Erro ao avançar semana: %v", err)
-		} else {
-			m.FeedbackMessage = fmt.Sprintf("Semana concluída. Data atual: %s", m.App.Calendar.String())
-			m.syncLatestNews()
-		}
+		m.advanceTime(1)
 	case "N":
-		if err := m.App.ExecuteCommand(app.AdvanceTurnCommand{Weeks: 4}); err != nil {
-			m.FeedbackMessage = fmt.Sprintf("Erro ao avançar mês: %v", err)
-		} else {
-			m.FeedbackMessage = fmt.Sprintf("Mês de consolidação concluído. Data: %s", m.App.Calendar.String())
-			m.syncLatestNews()
-		}
+		m.advanceTime(4)
 
 	// Contextual Actions per Active Tab
 	default:
@@ -1334,6 +1337,36 @@ func (m Model) updateInGame(key string) (tea.Model, tea.Cmd) {
 	}
 
 	return m, nil
+}
+
+func (m *Model) advanceTime(weeks int) {
+	corp := m.App.World.GetPlayerCorp()
+	beforeCash, beforeVal := int64(0), int64(0)
+	if corp != nil {
+		beforeCash, beforeVal = corp.Cash, corp.Valuation
+	}
+	if err := m.App.ExecuteCommand(app.AdvanceTurnCommand{Weeks: weeks}); err != nil {
+		m.FeedbackMessage = fmt.Sprintf("Erro ao avançar o tempo: %v", err)
+		return
+	}
+	label := "Semana"
+	if weeks > 1 {
+		label = "Mês"
+	}
+	parts := []string{fmt.Sprintf("%s concluído · %s", label, m.App.Calendar.String())}
+	if corp != nil {
+		parts = append(parts, "caixa "+views.FormatMoney(corp.Cash)+" (Δ "+views.FormatDelta(corp.Cash-beforeCash)+")")
+		parts = append(parts, "valuation "+views.FormatMoney(corp.Valuation))
+		_ = beforeVal
+	}
+	if m.App.World.PendingEvent != nil {
+		parts = append(parts, "evento crítico aguardando decisão")
+	}
+	if m.App.World.PendingSituation != nil || len(m.App.World.ActiveSituations) > 0 {
+		parts = append(parts, "situação pendente")
+	}
+	m.FeedbackMessage = strings.Join(parts, " · ")
+	m.syncLatestNews()
 }
 
 func (m *Model) handleTabAction(key string) {
@@ -1408,7 +1441,7 @@ func (m *Model) handleTabAction(key string) {
 					m.FeedbackMessage = "IPO Concluído! A empresa realizou a sua abertura de capital na bolsa de valores."
 				}
 			}
-		case "e", "E":
+		case "u", "U":
 			m.State = StateModalEquityIssue
 		case "p", "P":
 			nextPayout := 0.15
@@ -2045,7 +2078,7 @@ func (m Model) View() tea.View {
 
 	case StateModalBoardVote:
 		if m.App.World != nil && m.App.World.PendingBoardVote != nil {
-			v = tea.NewView(views.RenderModalBoardVote(m.App.World.PendingBoardVote, m.App.World.GetPlayerCorp(), m.Width))
+			v = tea.NewView(views.RenderModalBoardVote(m.App.World, m.App.World.PendingBoardVote, m.App.World.GetPlayerCorp(), m.Width))
 		} else {
 			m.State = StateInGame
 			v = tea.NewView("")
@@ -2094,121 +2127,111 @@ func (m Model) View() tea.View {
 		v = tea.NewView(views.RenderSaveLoad(m.SaveList, m.SaveFiles, m.SelectedSaveIdx, false, m.Width))
 
 	case StateHelpOverlay:
-		v = tea.NewView(views.RenderHelp(m.Width))
+		v = tea.NewView(strings.Join(m.renderScrolledText(views.RenderHelp(m.Width), m.Height, m.HelpScroll), "\n"))
 
 	default:
-		// Render Main Game Interface
-		var b strings.Builder
-
-		// 1. Top Executive Header Bar
-		b.WriteString(m.renderHeader())
-		b.WriteString("\n")
-
-		// 2. Tab Navigation Bar
-		b.WriteString(m.renderTabBar())
-		b.WriteString("\n")
-
-		// 3. Tab Content Viewport with Vertical Scrolling
-		b.WriteString(m.renderScrollableTabContent())
-		b.WriteString("\n")
-
-		// 4. Priority Wire & Footer Status
-		b.WriteString(m.renderFooter())
-
-		v = tea.NewView(b.String())
+		// Render the main game shell. Every line is padded to the full terminal
+		// width and the frame is padded to the exact terminal height, which
+		// prevents ghost lines and stale fragments between renders.
+		footer := m.renderFooter()
+		contentHeight := m.Height - 2 - len(footer)
+		if contentHeight < 3 {
+			contentHeight = 3
+		}
+		lines := []string{m.renderHeader(), m.renderTabBar()}
+		lines = append(lines, m.renderScrollableTabContent(contentHeight)...)
+		lines = append(lines, footer...)
+		v = tea.NewView(strings.Join(lines, "\n"))
 	}
 
-	v.Content = fitContentWidth(v.Content, m.Width)
+	v.Content = views.FitFrame(v.Content, m.Width, m.Height)
 	v.AltScreen = true
 	v.MouseMode = tea.MouseModeCellMotion
 	return v
 }
 
 func (m Model) renderHeader() string {
-	dateStr := m.App.Calendar.String()
+	dateStr := m.App.Calendar.ShortString()
 
 	corp := m.App.World.GetPlayerCorp()
 	player := m.App.World.GetPlayer()
 
-	cCash := int64(0)
-	cDebt := int64(0)
-	cVal := int64(0)
-	cMargin := 0.0
-	pTrust := 0
+	var cash, debt, val int64
+	margin := 0.0
+	trust := 0
 	if corp != nil {
-		cCash = corp.Cash
-		cDebt = corp.TotalDebt
-		cVal = corp.Valuation
-		if corp.WeeklyRevenue > 0 {
-			cMargin = float64(corp.WeeklyNetIncome) / float64(corp.WeeklyRevenue) * 100.0
+		cash = corp.Cash
+		debt = corp.TotalDebt
+		val = corp.Valuation
+		if corp.TrailingAnnualRevenue > 0 {
+			margin = float64(corp.TrailingAnnualNet) / float64(corp.TrailingAnnualRevenue) * 100.0
 		}
 	}
 	if player != nil {
-		pTrust = player.PublicTrust
-	}
-	if m.Width > 0 && m.Width < 96 {
-		return fmt.Sprintf(" %s │ %s │ %s %s │ %s %s ",
-			m.Styles.HeaderTitle.Render("HEGEMON"),
-			m.Styles.HeaderDate.Render(m.App.Calendar.ShortString()),
-			m.Styles.MetricLabel.Render("Caixa"), m.Styles.MetricPositive.Render(views.FormatMoney(cCash)),
-			m.Styles.MetricLabel.Render("Valor"), m.Styles.HeaderGold.Render(views.FormatMoney(cVal)))
+		trust = player.PublicTrust
 	}
 
-	textStyle := lipgloss.NewStyle().Bold(true).Foreground(lipgloss.Color("#F8FAFC"))
-	greenStyle := lipgloss.NewStyle().Foreground(lipgloss.Color("#34D399"))
-	redStyle := lipgloss.NewStyle().Foreground(lipgloss.Color("#F87171"))
-	grayStyle := lipgloss.NewStyle().Foreground(lipgloss.Color("#94A3B8"))
-
-	cashRender := greenStyle.Render(views.FormatMoney(cCash))
-	if cCash < 0 {
-		cashRender = redStyle.Render(views.FormatMoney(cCash))
+	brand := views.StyleTitle.Render("HEGEMON")
+	sep := views.StyleBorder.Render("  │  ")
+	cashStyle := views.StyleMoneyPos
+	if cash < 0 {
+		cashStyle = views.StyleMoneyNeg
+	}
+	marginStyle := views.StyleMoneyPos
+	if margin < 0 {
+		marginStyle = views.StyleMoneyNeg
 	}
 
-	marginRender := greenStyle.Render(fmt.Sprintf("%+.1f%%", cMargin))
-	if cMargin < 0 {
-		marginRender = redStyle.Render(fmt.Sprintf("%+.1f%%", cMargin))
+	parts := []string{
+		brand,
+		views.StyleFaint.Render(dateStr),
+		views.StyleFaint.Render("Caixa ") + cashStyle.Render(views.FormatMoney(cash)),
+		views.StyleFaint.Render("Valor ") + views.StyleText.Render(views.FormatMoney(val)),
 	}
-
-	return fmt.Sprintf(" %s // %s │ %s: %s │ %s: %s │ %s: %s │ %s: %s │ %s: %d%% ",
-		m.Styles.HeaderTitle.Render("HEGEMON"),
-		textStyle.Render(dateStr),
-		grayStyle.Render("Caixa"), cashRender,
-		grayStyle.Render("Dívida"), redStyle.Render(views.FormatMoney(cDebt)),
-		grayStyle.Render("Valuation"), textStyle.Render(views.FormatMoney(cVal)),
-		grayStyle.Render("Margem"), marginRender,
-		grayStyle.Render("Confiança"), pTrust)
+	if m.Width >= 118 {
+		parts = append(parts,
+			views.StyleFaint.Render("Dívida ")+views.StyleRed.Render(views.FormatMoney(debt)),
+			views.StyleFaint.Render("Margem ")+marginStyle.Render(fmt.Sprintf("%+.1f%%", margin)),
+			views.StyleFaint.Render("Confiança ")+views.StyleText.Render(fmt.Sprintf("%d%%", trust)),
+		)
+	}
+	return views.Fit(" "+strings.Join(parts, sep)+" ", m.Width)
 }
 
 func (m Model) renderTabBar() string {
-	if m.Width > 0 && m.Width < 96 {
-		return fmt.Sprintf(" %s  %s  %s",
-			m.Styles.TabInactive.Render("◀ Shift+Tab"),
-			m.Styles.TabActive.Render(views.TabNames[m.CurrentTab]),
-			m.Styles.TabInactive.Render("Tab ▶"))
+	if m.Width < 72 {
+		label := views.TabNames[m.CurrentTab]
+		return views.Fit(" "+views.StyleTabInactive.Render("◀")+" "+views.StyleTabActive.Render(" "+label+" ")+" "+views.StyleTabInactive.Render("▶"), m.Width)
 	}
-	var tabs []string
-	for i, name := range views.TabNames {
+	names := views.TabNames
+	if m.Width < 128 {
+		names = views.TabShortNames
+	}
+	tabs := make([]string, 0, len(names))
+	for i, name := range names {
 		if views.Tab(i) == m.CurrentTab {
-			tabs = append(tabs, m.Styles.TabActive.Render(name))
+			tabs = append(tabs, views.StyleTabActive.Render(" "+name+" "))
 		} else {
-			tabs = append(tabs, m.Styles.TabInactive.Render(name))
+			tabs = append(tabs, views.StyleTabInactive.Render(" "+name+" "))
 		}
 	}
-	return " " + strings.Join(tabs, " ")
+	return views.Fit(strings.Join(tabs, ""), m.Width)
 }
 
-func (m Model) renderScrollableTabContent() string {
-	rawContent := m.renderTabContent()
-	lines := strings.Split(rawContent, "\n")
-	totalLines := len(lines)
-
-	visibleHeight := m.Height - 7
-	if visibleHeight < 12 {
-		visibleHeight = 12
+func (m Model) renderScrolledText(raw string, height, offset int) []string {
+	if height < 1 {
+		height = 1
 	}
-
-	offset := m.ScrollOffsets[m.CurrentTab]
-	maxOffset := totalLines - visibleHeight
+	lines := strings.Split(strings.TrimRight(raw, "\n"), "\n")
+	total := len(lines)
+	visible := height
+	if total > height {
+		visible = height - 1
+		if visible < 1 {
+			visible = 1
+		}
+	}
+	maxOffset := total - visible
 	if maxOffset < 0 {
 		maxOffset = 0
 	}
@@ -2218,22 +2241,67 @@ func (m Model) renderScrollableTabContent() string {
 	if offset < 0 {
 		offset = 0
 	}
+	end := offset + visible
+	if end > total {
+		end = total
+	}
+	out := make([]string, 0, height)
+	for _, line := range lines[offset:end] {
+		out = append(out, views.Fit(line, m.Width))
+	}
+	if total > height {
+		hint := fmt.Sprintf("▲ %d–%d de %d   Esc fecha   PgUp/PgDn rola", offset+1, end, total)
+		out = append(out, views.Fit(" "+views.StyleMuted.Render(hint), m.Width))
+	}
+	for len(out) < height {
+		out = append(out, strings.Repeat(" ", m.Width))
+	}
+	return out
+}
 
-	end := offset + visibleHeight
+func (m Model) renderScrollableTabContent(height int) []string {
+	if height < 1 {
+		height = 1
+	}
+	rawContent := strings.TrimRight(m.renderTabContent(), "\n")
+	lines := strings.Split(rawContent, "\n")
+	totalLines := len(lines)
+
+	visible := height
+	offset := m.ScrollOffsets[m.CurrentTab]
+	if totalLines > height {
+		visible = height - 1 // reserve one line for the scroll indicator
+		if visible < 1 {
+			visible = 1
+		}
+	}
+	maxOffset := totalLines - visible
+	if maxOffset < 0 {
+		maxOffset = 0
+	}
+	if offset > maxOffset {
+		offset = maxOffset
+	}
+	if offset < 0 {
+		offset = 0
+	}
+	end := offset + visible
 	if end > totalLines {
 		end = totalLines
 	}
 
-	slicedLines := lines[offset:end]
-	var b strings.Builder
-	b.WriteString(strings.Join(slicedLines, "\n"))
-
-	if totalLines > visibleHeight {
-		scrollPill := lipgloss.NewStyle().Bold(true).Background(lipgloss.Color("#1E293B")).Foreground(lipgloss.Color("#FCD34D")).Padding(0, 1)
-		b.WriteString("\n " + scrollPill.Render(fmt.Sprintf("▲ Rolagem: Linhas %d–%d de %d (Use Scroll do Mouse ou PgDn/PgUp/j/k) ▼", offset+1, end, totalLines)))
+	out := make([]string, 0, height)
+	for _, line := range lines[offset:end] {
+		out = append(out, views.Fit(line, m.Width))
 	}
-
-	return b.String()
+	if totalLines > height {
+		hint := fmt.Sprintf("▲ %d–%d de %d   PgUp/PgDn  ↑/↓  roda do mouse", offset+1, end, totalLines)
+		out = append(out, views.Fit(" "+views.StyleMuted.Render(hint), m.Width))
+	}
+	for len(out) < height {
+		out = append(out, strings.Repeat(" ", m.Width))
+	}
+	return out
 }
 
 func (m Model) renderTabContent() string {
@@ -2266,65 +2334,50 @@ func (m Model) renderTabContent() string {
 	return ""
 }
 
-func (m Model) renderFooter() string {
-	var b strings.Builder
-
-	cyanStyle := lipgloss.NewStyle().Bold(true).Foreground(lipgloss.Color("#38BDF8"))
-	goldStyle := lipgloss.NewStyle().Bold(true).Foreground(lipgloss.Color("#FCD34D"))
-	grayStyle := lipgloss.NewStyle().Foreground(lipgloss.Color("#94A3B8"))
-	pillStyle := lipgloss.NewStyle().Bold(true).Background(lipgloss.Color("#1E293B")).Foreground(lipgloss.Color("#38BDF8")).Padding(0, 1)
-	if m.Width > 0 && m.Width < 96 {
-		return fmt.Sprintf(" %s %s\n %s  %s  %s  %s",
-			goldStyle.Render("SISTEMA:"), cyanStyle.Render(m.FeedbackMessage),
-			pillStyle.Render("n:Semana"), pillStyle.Render("N:Mês"), pillStyle.Render("?:Ajuda"), pillStyle.Render("s:Salvar"))
+func (m Model) renderFooter() []string {
+	feedback := " " + views.StyleGold.Bold(true).Render("SISTEMA") + " " + views.StyleText.Render(m.FeedbackMessage)
+	if m.FeedbackMessage == "" {
+		feedback = " " + views.StyleGold.Bold(true).Render("SISTEMA") + " " + views.StyleMuted.Render("Pronto. Pressione n para avançar uma semana, ? para ajuda.")
 	}
 
-	// Feedback Notification Message
-	b.WriteString(fmt.Sprintf(" %s: %s\n",
-		goldStyle.Render("SISTEMA"), cyanStyle.Render(m.FeedbackMessage)))
-
-	// Contextual Hotkeys Bar
-	var contextHint string
-	switch m.CurrentTab {
-	case views.TabDashboard:
-		contextHint = fmt.Sprintf(" %s %s", pillStyle.Render("e:Situação Ativa"), pillStyle.Render("Y:Avançar Guia"))
-	case views.TabCorporation:
-		contextHint = fmt.Sprintf(" %s %s %s %s %s", pillStyle.Render("V:Votação Conselho"), pillStyle.Render("C:Bonificar"), pillStyle.Render("I:IPO"), pillStyle.Render("D:Bancos"), pillStyle.Render("F:Mútuo"))
-	case views.TabDivisions:
-		contextHint = fmt.Sprintf(" %s %s %s %s %s %s", pillStyle.Render("C:Estúdio Capex"), pillStyle.Render("P:Preço"), pillStyle.Render("Q:Qualidade"), pillStyle.Render("T:Tech"), pillStyle.Render("M:Marca"), pillStyle.Render("I:Internacional"))
-	case views.TabRD:
-		contextHint = fmt.Sprintf(" %s %s", pillStyle.Render("↑/↓:Navegar"), pillStyle.Render("Enter:Pesquisar"))
-	case views.TabMarkets:
-		contextHint = fmt.Sprintf(" %s %s %s %s %s", pillStyle.Render("←/→:País"), pillStyle.Render("C/Enter:Estúdio Capex"), pillStyle.Render("G:Preço Predatório"), pillStyle.Render("P:Antitruste"), pillStyle.Render("E:Expansão"))
-	case views.TabDynasty:
-
-		contextHint = fmt.Sprintf(" %s %s %s %s", pillStyle.Render("C:Audiência"), pillStyle.Render("P:Nomear Herdeiro"), pillStyle.Render("F:Mútuo"), pillStyle.Render("D:Aportar Trust"))
-	case views.TabIntel:
-		contextHint = fmt.Sprintf(" %s %s %s %s", pillStyle.Render("I:Investigar"), pillStyle.Render("D:Desinformação"), pillStyle.Render("O:Operações"), pillStyle.Render("+/-:Verba"))
-	case views.TabPolitics:
-		contextHint = fmt.Sprintf(" %s %s %s", pillStyle.Render("B:Licitação"), pillStyle.Render("R:Audiência Ministro"), pillStyle.Render("L:Lobbying $25M"))
+	key := func(k, label string) string {
+		return views.StyleKey.Render(k) + views.StyleMuted.Render(" "+label)
+	}
+	hints := []string{
+		key("n", "semana"),
+		key("N", "mês"),
+		key("?", "ajuda"),
+		key("s", "salvar"),
+		key("q", "sair"),
+	}
+	if m.Width >= 110 {
+		hints = append([]string{key("tab", "abas"), key("l", "carregar")}, hints...)
+		context := ""
+		switch m.CurrentTab {
+		case views.TabDashboard:
+			context = key("e", "situações") + "  " + key("Y", "guia")
+		case views.TabCorporation:
+			context = key("V", "conselho") + "  " + key("I", "IPO") + "  " + key("D", "bancos")
+		case views.TabDivisions:
+			context = key("C", "capex") + "  " + key("P", "preço") + "  " + key("I", "expansão")
+		case views.TabRD:
+			context = key("↑/↓", "selecionar") + "  " + key("enter", "pesquisar")
+		case views.TabMarkets:
+			context = key("←/→", "país") + "  " + key("G", "guerra de preço") + "  " + key("B/S", "ações")
+		case views.TabDynasty:
+			context = key("M", "casamento") + "  " + key("T", "mentoria") + "  " + key("H", "holding")
+		case views.TabIntel:
+			context = key("I", "investigar") + "  " + key("O", "operações") + "  " + key("D", "desinformação")
+		case views.TabPolitics:
+			context = key("B", "licitação") + "  " + key("L", "lobby") + "  " + key("M", "mídia")
+		}
+		if context != "" {
+			hints = append(hints, context)
+		}
 	}
 
-	b.WriteString(fmt.Sprintf(" %s  %s  %s  %s  %s  %s%s",
-		pillStyle.Render("Tab:Abas"),
-		pillStyle.Render("n/Espaço:Semana"),
-		pillStyle.Render("N:Mês"),
-		pillStyle.Render("e:Situações"),
-		pillStyle.Render("s:Salvar"),
-		pillStyle.Render("l:Carregar"),
-		contextHint))
-
-	_ = grayStyle
-	return b.String()
-}
-
-func fitContentWidth(content string, width int) string {
-	if width <= 0 {
-		return content
+	return []string{
+		views.Fit(feedback, m.Width),
+		views.Fit(" "+strings.Join(hints, "   "), m.Width),
 	}
-	lines := strings.Split(content, "\n")
-	for i, line := range lines {
-		lines[i] = ansi.Truncate(line, width, "")
-	}
-	return strings.Join(lines, "\n")
 }

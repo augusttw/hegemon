@@ -2,397 +2,243 @@ package views
 
 import (
 	"fmt"
+	"strings"
+
 	"hegemon/internal/calendar"
 	"hegemon/internal/domain"
 	"hegemon/internal/domain/campaign"
 	"hegemon/internal/domain/corporation"
-	"strings"
 )
 
-// RenderDashboard renders the executive overview command center.
+// RenderDashboard renders the responsive command center.
 func RenderDashboard(w *domain.World, cal calendar.Date, width int) string {
-	if width > 0 && width < 96 {
-		return renderCompactDashboard(w, cal, width)
+	if width <= 0 {
+		width = 100
 	}
-	var b strings.Builder
-
 	player := w.GetPlayer()
 	corp := w.GetPlayerCorp()
 	fam := w.GetPlayerFamily()
 
-	pName := "Desconhecido"
+	pName := "Sem protagonista"
+	pPosition := "Dinastia sem liderança ativa"
 	pAge := 0
-	pWealth := int64(0)
-	pTrust := 0
-	pHealth := 100
+	pHealth, pTrust := 0, 0
+	netWorth := int64(0)
 	if player != nil {
 		pName = player.FullName()
+		pPosition = player.PositionTitle
 		pAge = player.Age
-		pWealth = player.Wealth
-		pTrust = player.PublicTrust
 		pHealth = player.Health
-	}
-
-	cName := "Nenhuma"
-	cVal := int64(0)
-	cCash := int64(0)
-	cDebt := int64(0)
-	cRev := int64(0)
-	cNet := int64(0)
-	cMargin := 0.0
-	cTech := 0
-	cGov := 0
-	cSecurity := 0
-	if corp != nil {
-		cName = corp.Name
-		cVal = corp.Valuation
-		cCash = corp.Cash
-		cDebt = corp.TotalDebt
-		cRev = corp.WeeklyRevenue * 4
-		cNet = corp.WeeklyNetIncome * 4
-		if cRev > 0 {
-			cMargin = (float64(cNet) / float64(cRev)) * 100.0
-		}
-		cTech = corp.TechRating
-		cGov = corp.GovAccess
-		cSecurity = corp.SecurityRating
-	}
-
-	famSurname := "Dinastia"
-	famPrestige := 0
-	famTrustCash := int64(0)
-	if fam != nil {
-		famSurname = fam.Surname
-		famPrestige = fam.Prestige
-		famTrustCash = fam.TrustFundCash
-	}
-
-	cashColor := StyleGreen
-	if cCash < 0 {
-		cashColor = StyleRed
-	}
-
-	netColor := StyleGreen
-	if cNet < 0 {
-		netColor = StyleRed
-	}
-
-	netWorth := pWealth
-	if player != nil {
+		pTrust = player.PublicTrust
 		netWorth = w.GetNetWorth(player.ID)
 	}
 
-	// 1. Top Executive Banner & Hegemon Tier
-	b.WriteString("╭─ " + StyleTitle.Render("◈ CENTRO DE COMANDO EXECUTIVO // VISÃO GERAL ESTRATÉGICA") + " ─────────────────────────╮\n")
-	tierBadge := RenderBadge(fmt.Sprintf("★ TIER %d: %s", int(w.HegemonStatus.CurrentTier), strings.ToUpper(w.HegemonStatus.CurrentTier.Title())), "dark")
-	b.WriteString(fmt.Sprintf("│  %s  Score de Hegemonia: %-8s  [Fin:%d Mkt:%d Pol:%d Int:%d Dyn:%d] │\n",
-		tierBadge, StyleText.Render(fmt.Sprintf("%d/10.000", w.HegemonStatus.PowerScore)),
-		w.HegemonStatus.FinancialScore, w.HegemonStatus.MarketPowerScore,
-		w.HegemonStatus.PoliticalClout, w.HegemonStatus.IntelPowerScore, w.HegemonStatus.DynasticScore))
-	b.WriteString("├────────────────────────────────────────────────────────────────────────────────────────────┤\n")
-
-	b.WriteString(fmt.Sprintf("│  %s %-25s  %s: %-3d  %s: %-18s │\n",
-		StyleSlate.Render("PROTAGONISTA:"), StyleText.Render(pName),
-		StyleSlate.Render("IDADE"), pAge,
-		StyleSlate.Render("PATRIMÔNIO LÍQUIDO"), StyleText.Render(FormatMoney(netWorth))))
-
-	b.WriteString(fmt.Sprintf("│  %s %-25s  %s: %-14s  %s: %-18s │\n",
-		StyleSlate.Render("CORPORAÇÃO:  "), StyleText.Render(cName),
-		StyleSlate.Render("VALUATION"), StyleText.Render(FormatMoney(cVal)),
-		StyleSlate.Render("RESERVAS DE CAIXA"), cashColor.Render(FormatMoney(cCash))))
-
-	b.WriteString(fmt.Sprintf("│  %s %-25s  %s: %-14s  %s: %-18s │\n",
-		StyleSlate.Render("DÍVIDA TOTAL:"), StyleRed.Render(FormatMoney(cDebt)),
-		StyleSlate.Render("RECEITA/MÊS"), StyleGreen.Render(FormatMoney(cRev)),
-		StyleSlate.Render("LUCRO/MÊS (MARGEM)"), netColor.Render(fmt.Sprintf("%s (%+.1f%%)", FormatMoney(cNet), cMargin))))
-
-	b.WriteString(fmt.Sprintf("│  %s Casa %-20s  %s: %-3d/100  %s: %-18s │\n",
-		StyleSlate.Render("DINASTIA:   "), StyleText.Render(famSurname),
-		StyleSlate.Render("PRESTÍGIO"), famPrestige,
-		StyleSlate.Render("FUNDO FIDUCIÁRIO"), StyleText.Render(FormatMoney(famTrustCash))))
-
-	b.WriteString("├────────────────────────────────────────────────────────────────────────────────────────────┤\n")
-
-	// 2. High-Resolution Strategic Health & Power Gauges (Consistent Tonal Palette)
-	hGauge := RenderSmoothGauge(float64(pHealth), 100, 5, "#34D399")
-	tGauge := RenderSmoothGauge(float64(cTech), 100, 5, "#38BDF8")
-	trGauge := RenderSmoothGauge(float64(pTrust), 100, 5, "#38BDF8")
-	gGauge := RenderSmoothGauge(float64(cGov), 100, 5, "#38BDF8")
-	sGauge := RenderSmoothGauge(float64(cSecurity), 100, 5, "#38BDF8")
-
-	b.WriteString(fmt.Sprintf("│  %s %s  %s %s │\n",
-		StyleSlate.Render("SAÚDE:    "), hGauge,
-		StyleSlate.Render("TECNOLOGIA:"), tGauge))
-	b.WriteString(fmt.Sprintf("│  %s %s  %s %s  %s %s │\n",
-		StyleSlate.Render("CONFIANÇA:"), trGauge,
-		StyleSlate.Render("ACESSO GOV:"), gGauge,
-		StyleSlate.Render("SEGURANÇA:"), sGauge))
-
-	// 3. Active Nemesis Confrontation Card
-	if w.Nemesis != nil && !w.Nemesis.IsDefeated {
-		nem := w.Nemesis
-		b.WriteString("├────────────────────────────────────────────────────────────────────────────────────────────┤\n")
-		hostBadge := RenderBadge(string(nem.HostilityLevel), "red")
-		if nem.RivalryScore < 50 {
-			hostBadge = RenderBadge(string(nem.HostilityLevel), "dark")
-		}
-		nemSchemeGauge := RenderSmoothGauge(float64(nem.SchemeProgressWeeks), float64(nem.SchemeTotalWeeks), 5, "#F87171")
-		b.WriteString(fmt.Sprintf("│  %s  %-23s (%s)  %s  Score: %-3d │\n",
-			StyleTitle.Render("⚔ ARQUI-RIVAL & NÊMESE:"), StyleText.Render(nem.CEO_Name), StyleSlate.Render(nem.ArchRivalCorpName), hostBadge, nem.RivalryScore))
-		b.WriteString(fmt.Sprintf("│  Esquema Rival: %-38s  Progresso: %s  %s │\n",
-			StyleRed.Render(truncateText(nem.CurrentScheme, 38)), nemSchemeGauge, StyleCyan.Render("[X: Contra-Atacar]")))
-		if nem.TauntQuote != "" {
-			b.WriteString(fmt.Sprintf("│  Taunt: %-82s │\n", StyleSlate.Render(truncateText(nem.TauntQuote, 82))))
-		}
-	}
-
-	// 4. Action Radar: Immediate Threats & Opportunities
-	var radarItems []string
-	for _, to := range w.HostileTakeovers {
-		if to.Status == corporation.TakeoverPending {
-			radarItems = append(radarItems, fmt.Sprintf("OPA HOSTIL: %s sobre %s (Adesão: %.1f%%)", to.AttackerCorpName, to.TargetCorpName, to.TenderPct))
-		}
-	}
-	for _, mo := range w.MarriageOffers {
-		if mo.IsPending {
-			radarItems = append(radarItems, fmt.Sprintf("PACTO MATRIMONIAL: %s propõe aliança com dote de %s [Tab 6: Dinastia]", mo.CandidateName, FormatMoney(mo.DowryCash)))
-		}
-	}
-	for _, sc := range w.ActiveScandals {
-		if sc.IsActive {
-			radarItems = append(radarItems, fmt.Sprintf("ESCÂNDALO DINÁSTICO: %s (%s) - Acordo de %s necessário [X para resolver]", sc.HeirName, sc.ScandalType, FormatMoney(sc.BribeCoverCost)))
-		}
-	}
-
-	if len(radarItems) > 0 {
-		b.WriteString("├────────────────────────────────────────────────────────────────────────────────────────────┤\n")
-		b.WriteString("│  " + StylePillDark.Render("⚡ RADAR DE AÇÃO & OPORTUNIDADES IMEDIATAS") + "                                                   │\n")
-		for _, item := range radarItems {
-			b.WriteString(fmt.Sprintf("│  ► %-86s │\n", StyleText.Render(truncateText(item, 86))))
-		}
-	}
-
-	// 3. Campaign mandate: a persistent answer to "what am I building toward?"
-	if w.Campaign != nil && len(w.Campaign.Objectives) > 0 {
-		b.WriteString("├────────────────────────────────────────────────────────────────────────────────────────────┤\n")
-		completed, total := w.Campaign.CompletionCount()
-		campaignBadge := RenderBadge(fmt.Sprintf("%d/%d MARCOS", completed, total), "dark")
-		if w.Campaign.Completed {
-			campaignBadge = RenderBadge("HEGEMONIA CONSOLIDADA", "green")
-		}
-		b.WriteString(fmt.Sprintf("│  %s  %-22s  %s │\n",
-			StyleTitle.Render("◆ MANDATO DA CAMPANHA"), campaignBadge, StyleSlate.Render(w.Campaign.Title)))
-		for _, objective := range w.Campaign.Objectives {
-			status := StyleSlate.Render("○")
-			pill := RenderBadge("EM CURSO", "dark")
-			if objective.Completed {
-				status = StyleGreen.Render("✓")
-				pill = RenderBadge("CONCLUÍDO", "green")
-			}
-			requirement := primaryCampaignRequirement(objective)
-			progress := campaignRequirementProgress(requirement)
-			gauge := RenderSmoothGauge(progress, 100, 6, "#38BDF8")
-			value := formatCampaignRequirement(requirement)
-			b.WriteString(fmt.Sprintf("│  %s %-39s  %s  %s %-17s │\n",
-				status, StyleText.Render(truncateText(objective.Title, 39)), gauge, pill, StyleSlate.Render(value)))
-		}
-	}
-
-	// 4. Active Situations Urgent Action Banner
-	if len(w.ActiveSituations) > 0 {
-		b.WriteString("├────────────────────────────────────────────────────────────────────────────────────────────┤\n")
-		b.WriteString("│  " + StylePillRed.Render("⚡ SITUAÇÕES CRÍTICAS & OPORTUNIDADES EM ANDAMENTO") + "  " + StyleSlate.Render("[Pressione 'e' para deliberar]") + "       │\n")
-		for _, s := range w.ActiveSituations {
-			rem := s.RemainingWeeks()
-			remStr := StyleRed.Render(fmt.Sprintf("%d sem", rem))
-			if rem > 3 {
-				remStr = StyleGold.Render(fmt.Sprintf("%d sem", rem))
-			}
-			b.WriteString(fmt.Sprintf("│  ► %-44s  %s  Prazo: %-16s │\n",
-				StyleGold.Render(s.Title), RenderBadge(s.Category, "purple"), remStr))
-		}
-	}
-
-	b.WriteString("├────────────────────────────────────────────────────────────────────────────────────────────┤\n")
-
-	// 5. Operating Divisions Performance Grid
-	b.WriteString("│  " + StyleTitle.Render("🏢 FILIAIS & SUBSIDIÁRIAS OPERACIONAIS EM ATIVIDADE") + "                                     │\n")
-	if corp != nil && len(corp.Divisions) > 0 {
-		for i, div := range corp.Divisions {
-			stratBadge := RenderBadge("Competitivo", "dark")
-			if strings.Contains(string(div.PricingStrategy), "Predatório") || strings.Contains(string(div.PricingStrategy), "Agressivo") {
-				stratBadge = RenderBadge("Predatório", "red")
-			} else if strings.Contains(string(div.PricingStrategy), "Premium") {
-				stratBadge = RenderBadge("Premium", "gold")
-			}
-
-			qGauge := RenderSmoothGauge(div.QualityRating, 100, 5, "#34D399")
-			b.WriteString(fmt.Sprintf("│  [%d] %-26s  %s  Qualidade: %s  Margem: %-6s │\n",
-				i+1, StyleCyan.Render(div.Name), stratBadge, qGauge, StyleGreen.Render(fmt.Sprintf("%5.1f%%", div.ProfitMargin*100))))
-		}
-	} else {
-		b.WriteString("│      Nenhuma divisão ativa. Acesse [3: Divisões] para fundar sua primeira operação.        │\n")
-	}
-
-	b.WriteString("├────────────────────────────────────────────────────────────────────────────────────────────┤\n")
-
-	// 6. Active R&D Projects
-	b.WriteString("│  " + StylePurple.Render("🔬 LABORATÓRIOS & DESCOBERTAS TECNOLÓGICAS EM P&D") + "                                      │\n")
-	if corp != nil && len(corp.ActiveRDProjects) > 0 {
-		for _, proj := range corp.ActiveRDProjects {
-			pGauge := RenderSmoothGauge(proj.ProgressPct, 100, 7, "#C084FC")
-			b.WriteString(fmt.Sprintf("│  • %-26s  Progresso: %s  [%2d sem]  Aporte: %-9s/sem │\n",
-				StylePurple.Render(proj.TechName), pGauge, proj.RemainingWeeks, FormatMoney(proj.WeeklyFunding)))
-		}
-	} else {
-		b.WriteString("│      Nenhuma pesquisa ativa. Abra [4: P&D Tech] para financiar inovações disruptivas.       │\n")
-	}
-
-	b.WriteString("├────────────────────────────────────────────────────────────────────────────────────────────┤\n")
-
-	// 7. Classified Rumors & Market Wire
-	b.WriteString("│  " + StyleGold.Render("👁 BASTIDORES, RUMORES & INTELIGÊNCIA COMPETITIVA") + "                                        │\n")
-	if len(w.Rumors) > 0 {
-		for i, r := range w.Rumors {
-			if i >= 2 {
-				break
-			}
-			confBadge := RenderBadge(fmt.Sprintf("%d%% Confiança", r.ConfidencePct), "gold")
-			if r.ConfidencePct >= 70 {
-				confBadge = RenderBadge(fmt.Sprintf("%d%% Verificado", r.ConfidencePct), "green")
-			} else if r.ConfidencePct <= 35 {
-				confBadge = RenderBadge(fmt.Sprintf("%d%% Suspeito", r.ConfidencePct), "red")
-			}
-
-			b.WriteString(fmt.Sprintf("│  • %-46s  %s  Validade: %2d sem │\n",
-				StyleSlate.Render(r.Headline), confBadge, r.ExpiresWeeks))
-		}
-	} else {
-		b.WriteString("│      Nenhum rumor no radar. Acesse [7: Inteligência] para infiltrar agentes em campo.       │\n")
-	}
-
-	b.WriteString("╰────────────────────────────────────────────────────────────────────────────────────────────╯\n")
-
-	return b.String()
-}
-
-func renderCompactDashboard(w *domain.World, cal calendar.Date, width int) string {
-	var b strings.Builder
-	player, corp, family := w.GetPlayer(), w.GetPlayerCorp(), w.GetPlayerFamily()
-	playerName := "Sem protagonista"
-	playerPosition := "Dinastia sem liderança ativa"
-	wealth := int64(0)
-	health, trust := 0, 0
-	if player != nil {
-		playerName, playerPosition, wealth = player.FullName(), player.PositionTitle, w.GetNetWorth(player.ID)
-		health, trust = player.Health, player.PublicTrust
-	}
-	corpName := "Sem corporação"
-	valuation, cash, debt, weeklyNet := int64(0), int64(0), int64(0), int64(0)
+	cName, cTicker := "Sem corporação", "—"
+	var cash, debt, val, trailingRev, trailingNet int64
+	var divisions []corporation.Division
+	var rdProjects []corporation.RDProject
 	if corp != nil {
-		corpName, valuation, cash, debt, weeklyNet = corp.Name, corp.Valuation, corp.Cash, corp.TotalDebt, corp.WeeklyNetIncome
-	}
-	familyName := "Sem Casa"
-	prestige, generations := 0, 0
-	if family != nil {
-		familyName, prestige, generations = family.Surname, family.Prestige, family.GenerationsCount
-	}
-
-	b.WriteString(StyleTitle.Render("◈ CENTRO DE COMANDO") + "  " + StyleGold.Render(cal.ShortString()) + "\n")
-	b.WriteString(fmt.Sprintf("%s  %s\n", StyleCyan.Render(playerName), StyleSlate.Render(playerPosition)))
-	b.WriteString(fmt.Sprintf("Patrimônio %s  Saúde %d  Confiança %d\n", StyleGold.Render(FormatMoney(wealth)), health, trust))
-	b.WriteString("────────────────────────────────────────\n")
-	b.WriteString(StyleCyan.Render(corpName) + "\n")
-	b.WriteString(fmt.Sprintf("Valuation %s  Caixa %s\n", StyleGold.Render(FormatMoney(valuation)), StyleGreen.Render(FormatMoney(cash))))
-	b.WriteString(fmt.Sprintf("Dívida %s  Resultado/sem %s\n", StyleRed.Render(FormatMoney(debt)), StyleGreen.Render(FormatMoney(weeklyNet))))
-	b.WriteString(fmt.Sprintf("Casa %s  Prestígio %d  Gerações %d\n", StylePurple.Render(familyName), prestige, generations))
-	if w.Tutorial.Enabled && !w.Tutorial.Completed {
-		title, lesson := tutorialLesson(w.Tutorial.Step)
-		b.WriteString("\n" + StyleCyan.Render("◆ GUIA: "+title) + "\n")
-		b.WriteString(truncateText(lesson, 46) + "  " + StylePurple.Render("[Y próximo]") + "\n")
-	}
-	if len(w.StrategicAlerts) > 0 {
-		b.WriteString("\n" + StyleGold.Render("⚠ ALERTAS") + "\n")
-		for i, alert := range w.StrategicAlerts {
-			if i >= 2 {
-				break
-			}
-			b.WriteString(fmt.Sprintf("! %s\n", truncateText(alert.Message, 46)))
+		cName, cTicker = corp.Name, corp.Ticker
+		cash, debt, val = corp.Cash, corp.TotalDebt, corp.Valuation
+		trailingRev, trailingNet = corp.TrailingAnnualRevenue, corp.TrailingAnnualNet
+		divisions = corp.Divisions
+		rdProjects = corp.ActiveRDProjects
+		if trailingRev == 0 {
+			trailingRev = corp.AnnualRevenue
+			trailingNet = corp.AnnualNetIncome
 		}
 	}
-	if rival := leadingRival(w); corp != nil && rival != nil {
-		b.WriteString(fmt.Sprintf("\nRival: %s  %s  Tech %d\n", truncateText(rival.Name, 20), FormatMoney(rival.Valuation), rival.TechRating))
+	margin := 0.0
+	if trailingRev > 0 {
+		margin = float64(trailingNet) / float64(trailingRev) * 100
+	}
+	monthRevenue := trailingRev / 12
+	monthNet := trailingNet / 12
+
+	monthTitle := cal.ShortString()
+	famName, famPrestige, famTrust, famGens := "Sem Casa", 0, int64(0), 0
+	if fam != nil {
+		famName, famPrestige, famTrust = fam.Surname, fam.Prestige, fam.TrustFundCash
+		famGens = fam.GenerationsCount
 	}
 
-	if w.Campaign != nil {
+	status := w.HegemonStatus
+	tierName := status.CurrentTier.Title()
+	if idx := strings.Index(tierName, " (Tier"); idx >= 0 {
+		tierName = tierName[:idx]
+	}
+	tierLine := fmt.Sprintf("TIER %d · %s", int(status.CurrentTier), tierName)
+	scorePct := float64(status.PowerScore) / 10000 * 100
+
+	// ---- Left column -----------------------------------------------------
+	leftWidth := width
+	rightWidth := 0
+	if width >= 112 {
+		gap := 2
+		leftWidth = (width - gap) * 58 / 100
+		rightWidth = width - gap - leftWidth
+	}
+
+	commandBody := []string{
+		StyleText.Bold(true).Render(pName) + StyleMuted.Render("  ·  "+pPosition),
+		StyleFaint.Render(fmt.Sprintf("Idade %d", pAge)),
+		"",
+	}
+	commandBody = append(commandBody, StatGrid(leftWidth-4, statCols(leftWidth), [][2]string{
+		{"Patrimônio líquido", FormatMoney(netWorth)},
+		{"Caixa corporativo", FormatMoney(cash)},
+		{"Valuation", FormatMoney(val)},
+		{"Receita/mês", FormatMoney(monthRevenue)},
+		{"Lucro/mês", fmt.Sprintf("%s  %s", FormatMoney(monthNet), StyleFaint.Render(fmt.Sprintf("(%+.1f%%)", margin)))},
+		{"Dívida total", FormatMoney(debt)},
+		{"Saúde", fmt.Sprintf("%d/100", pHealth)},
+		{"Confiança pública", fmt.Sprintf("%d/100", pTrust)},
+	})...)
+	commandBody = append(commandBody,
+		"",
+		StyleBorder.Render(strings.Repeat("─", leftWidth-4)),
+		fmt.Sprintf("%s  %s", StyleText.Bold(true).Render(cName), StyleFaint.Render(cTicker)),
+		fmt.Sprintf("%s %s", StyleGold.Bold(true).Render(tierLine), StyleMuted.Render(fmt.Sprintf("· score %d/10.000", status.PowerScore))),
+		Bar(scorePct, 24, fmt.Sprintf("%.0f%%", scorePct)),
+		fmt.Sprintf("%s  %s  %s %d", StyleFaint.Render("Casa"), StyleText.Render(famName), StyleFaint.Render("prestígio"), famPrestige),
+		fmt.Sprintf("%s %s  %s %s", StyleFaint.Render("Fundo fiduciário"), FormatMoney(famTrust), StyleFaint.Render("gerações"), fmt.Sprintf("%d", famGens)),
+	)
+	left := Panel("COMANDO EXECUTIVO  ·  "+monthTitle, leftWidth, commandBody...)
+
+	// Operations
+	opsBody := []string{}
+	if corp == nil || len(divisions) == 0 {
+		opsBody = append(opsBody, StyleMuted.Render("Nenhuma divisão ativa. Abra 3:Divisões para fundar a primeira operação."))
+	} else {
+		for i, div := range divisions {
+			revenueWeek := div.TrailingRevenue / 52
+			if revenueWeek == 0 {
+				revenueWeek = div.AnnualCapacity / 52
+			}
+			opsBody = append(opsBody,
+				fmt.Sprintf("%s %s  %s", StyleGold.Bold(true).Render(fmt.Sprintf("[%d]", i+1)), StyleText.Bold(true).Render(div.Name), StyleMuted.Render(string(div.PricingStrategy))),
+				fmt.Sprintf("  %s %s   %s %s", StyleFaint.Render("Qualidade"), MiniGauge(div.QualityRating, 7), StyleFaint.Render("Tech"), MiniGauge(div.TechAdvantage, 7)),
+				fmt.Sprintf("  %s %s   %s %s", StyleFaint.Render("Marca    "), MiniGauge(div.BrandPower, 7), StyleFaint.Render("Alcance"), MiniGauge(div.DistributionReach, 7)),
+				fmt.Sprintf("  %s %s   %s %s   %s %s", StyleFaint.Render("Receita/sem"), FormatMoney(revenueWeek), StyleFaint.Render("Utilização"), Pct(div.CapacityUtilization), StyleFaint.Render("Margem"), Pct(div.ProfitMargin*100)),
+			)
+		}
+	}
+	left = append(left, Panel("OPERAÇÕES", leftWidth, opsBody...)...)
+
+	// R&D
+	rdBody := []string{}
+	if len(rdProjects) == 0 {
+		rdBody = append(rdBody, StyleMuted.Render("Nenhuma pesquisa ativa. Abra 4:P&D Tech para financiar uma inovação."))
+	} else {
+		for _, proj := range rdProjects {
+			rdBody = append(rdBody,
+				fmt.Sprintf("%s  %s", StyleText.Bold(true).Render(proj.TechName), StyleMuted.Render(fmt.Sprintf("%d semanas restantes", proj.RemainingWeeks))),
+				Bar(proj.ProgressPct, 24, fmt.Sprintf("%.0f%%", proj.ProgressPct)),
+			)
+		}
+	}
+	left = append(left, Panel("LABORATÓRIO & P&D", leftWidth, rdBody...)...)
+
+	// ---- Right column ----------------------------------------------------
+	if rightWidth == 0 {
+		return strings.Join(left, "\n")
+	}
+	right := []string{}
+	powerBody := []string{
+		StyleText.Bold(true).Render(tierLine),
+		Bar(scorePct, 24, fmt.Sprintf("%d / 10.000", status.PowerScore)),
+		"",
+	}
+	powerBody = append(powerBody, scoreRow("Financeiro", status.FinancialScore, rightWidth-4))
+	powerBody = append(powerBody, scoreRow("Mercado", status.MarketPowerScore, rightWidth-4))
+	powerBody = append(powerBody, scoreRow("Política", status.PoliticalClout, rightWidth-4))
+	powerBody = append(powerBody, scoreRow("Inteligência", status.IntelPowerScore, rightWidth-4))
+	powerBody = append(powerBody, scoreRow("Dinastia", status.DynasticScore, rightWidth-4))
+
+	if w.Campaign != nil && len(w.Campaign.Objectives) > 0 {
 		completed, total := w.Campaign.CompletionCount()
-		b.WriteString("\n" + StyleTitle.Render(fmt.Sprintf("◆ MANDATO DA CAMPANHA  %d/%d", completed, total)) + "\n")
+		powerBody = append(powerBody, "", StyleBorder.Render(strings.Repeat("─", rightWidth-4)),
+			StyleGold.Bold(true).Render(fmt.Sprintf("MANDATO  %d/%d", completed, total))+"  "+StyleMuted.Render(w.Campaign.Title))
 		for _, objective := range w.Campaign.Objectives {
-			mark := StyleGold.Render("○")
+			mark := StyleMuted.Render("○")
 			if objective.Completed {
 				mark = StyleGreen.Render("✓")
 			}
-			requirement := primaryCampaignRequirement(objective)
-			b.WriteString(fmt.Sprintf("%s %s  %s\n", mark, truncateText(objective.Title, 34), StyleSlate.Render(formatCampaignRequirement(requirement))))
+			req := primaryCampaignRequirement(objective)
+			progress := campaignRequirementProgress(req)
+			powerBody = append(powerBody,
+				fmt.Sprintf("%s %s", mark, StyleText.Render(Truncate(objective.Title, rightWidth-10))),
+				fmt.Sprintf("   %s %s", MiniGauge(progress, 8), StyleFaint.Render(formatCampaignRequirement(req))),
+			)
 		}
 	}
+	right = append(right, Panel("PODER & PROPÓSITO", rightWidth, powerBody...)...)
 
-	b.WriteString("\n" + StyleTitle.Render("PULSO DA SEMANA") + "\n")
-	b.WriteString(fmt.Sprintf("Situações %d  Divisões %d  Pesquisas %d  Rumores %d\n",
-		len(w.ActiveSituations), divisionCount(corp), rdCount(corp), len(w.Rumors)))
-	if len(w.ActiveSituations) > 0 {
-		for _, situation := range w.ActiveSituations {
-			b.WriteString(fmt.Sprintf("%s %s (%d sem)\n", StyleRed.Render("!"), truncateText(situation.Title, 42), situation.RemainingWeeks()))
+	// Risk panel
+	riskBody := []string{}
+	if w.Nemesis != nil && !w.Nemesis.IsDefeated {
+		nem := w.Nemesis
+		riskBody = append(riskBody,
+			StyleRed.Bold(true).Render("⚔ ARQUI-RIVAL  ")+StyleText.Render(nem.CEO_Name)+StyleMuted.Render("  ·  "+nem.ArchRivalCorpName),
+			fmt.Sprintf("%s %s", StyleFaint.Render("Esquema:"), StyleText.Render(Truncate(nem.CurrentScheme, rightWidth-14))),
+			Bar(float64(nem.SchemeProgressWeeks)/float64(maxInt(nem.SchemeTotalWeeks, 1))*100, 20, fmt.Sprintf("%d/%d sem", nem.SchemeProgressWeeks, nem.SchemeTotalWeeks)),
+		)
+		if nem.TauntQuote != "" {
+			riskBody = append(riskBody, StyleMuted.Render("“"+Truncate(nem.TauntQuote, rightWidth-6)+"”"))
+		}
+	}
+	for _, s := range w.ActiveSituations {
+		riskBody = append(riskBody,
+			fmt.Sprintf("%s %s", StyleGold.Bold(true).Render("▲"), StyleText.Bold(true).Render(Truncate(s.Title, rightWidth-12))),
+			fmt.Sprintf("   %s  %s", StyleFaint.Render(fmt.Sprintf("%d semanas restantes", s.RemainingWeeks())), StyleMuted.Render(s.Category)),
+		)
+	}
+	for _, alert := range w.StrategicAlerts {
+		riskBody = append(riskBody, StyleMuted.Render("· ")+StyleFaint.Render(Truncate(alert.Message, rightWidth-8)))
+		if len(riskBody) > 12 {
 			break
 		}
 	}
-	return b.String()
-}
-
-func divisionCount(corp *corporation.Corporation) int {
-	if corp == nil {
-		return 0
+	if len(riskBody) == 0 {
+		riskBody = append(riskBody, StyleMuted.Render("Nenhum alerta crítico. Bom momento para investir em capacidade, qualidade e P&D."))
 	}
-	return len(corp.Divisions)
-}
+	right = append(right, Panel("RISCO & OPORTUNIDADE", rightWidth, riskBody...)...)
 
-func rdCount(corp *corporation.Corporation) int {
-	if corp == nil {
-		return 0
-	}
-	return len(corp.ActiveRDProjects)
-}
-
-func leadingRival(w *domain.World) *corporation.Corporation {
-	var best *corporation.Corporation
-	for id, corp := range w.Corporations {
-		if id == w.PlayerCorpID || corp == nil || corp.IsBankrupt {
-			continue
+	// Rumors
+	rumorBody := []string{}
+	if len(w.Rumors) == 0 {
+		rumorBody = append(rumorBody, StyleMuted.Render("Nenhum rumor no radar. Abra 7:Inteligência para infiltrar agentes."))
+	} else {
+		for i, rumor := range w.Rumors {
+			if i >= 3 {
+				break
+			}
+			badge := RenderBadge(fmt.Sprintf("%d%%", rumor.ConfidencePct), "gold")
+			if rumor.ConfidencePct >= 70 {
+				badge = RenderBadge(fmt.Sprintf("%d%%", rumor.ConfidencePct), "green")
+			} else if rumor.ConfidencePct <= 35 {
+				badge = RenderBadge(fmt.Sprintf("%d%%", rumor.ConfidencePct), "red")
+			}
+			headlineWidth := rightWidth - 20
+			if headlineWidth < 12 {
+				headlineWidth = 12
+			}
+			rumorBody = append(rumorBody,
+				fmt.Sprintf("%s %s  %s", badge, StyleText.Render(Truncate(rumor.Headline, headlineWidth)), StyleMuted.Render(fmt.Sprintf("%d sem", rumor.ExpiresWeeks))),
+			)
 		}
-		if best == nil || corp.Valuation > best.Valuation || (corp.Valuation == best.Valuation && corp.ID < best.ID) {
-			best = corp
-		}
 	}
-	return best
+	right = append(right, Panel("BASTIDORES", rightWidth, rumorBody...)...)
+
+	return strings.Join(JoinColumns(2, left, right), "\n")
 }
 
-func tutorialLesson(step int) (string, string) {
-	lessons := [][2]string{
-		{"Leia o pulso antes de agir", "O painel reúne caixa, dívida, mandato e crises. Avance uma semana com N somente após revisar alertas."},
-		{"Construa um motor de caixa", "Abra Divisões [3], invista em capacidade, qualidade e tecnologia; fornecedores limitam produção real."},
-		{"Proteja o controle", "Em Corporação [2], acompanhe cap table, dívida e conselho. Capital barato pode custar a companhia."},
-		{"Use a bolsa com tese", "Mercados [5] têm fundamentos, volatilidade, ordens limitadas e short. Informação privilegiada cria risco regulatório."},
-		{"Transforme informação em vantagem", "Inteligência [7] reduz incerteza; mídia e política [8] mudam agenda, fiscalização e contratos."},
-		{"Planeje além do fundador", "Dinastia [6] consolida ações em holding, organiza herdeiros, ramos familiares e sucessão tributária."},
-		{"Busque hegemonia sistêmica", "Aquisições, executivos e P&D funcionam juntos. Crescimento sem caixa, integração ou legitimidade cobra seu preço."},
+func scoreRow(label string, value, width int) string {
+	pct := float64(value) / 2000 * 100
+	if pct > 100 {
+		pct = 100
 	}
-	if step < 0 {
-		step = 0
-	}
-	if step >= len(lessons) {
-		step = len(lessons) - 1
-	}
-	return lessons[step][0], lessons[step][1]
+	return fmt.Sprintf("%s %s %s", StyleFaint.Render(Fit(label, 12)), MiniGauge(pct, 8), StyleText.Render(fmt.Sprintf("%4d", value)))
 }
 
 func primaryCampaignRequirement(objective campaign.Objective) campaign.Requirement {

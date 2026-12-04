@@ -14,7 +14,7 @@ vet:
 	go vet ./...
 
 fmt:
-	gofmt -s -w $$(find . -name '*.go' -not -path './.venv/*')
+	gofmt -s -w $$(find internal cmd -name '*.go')
 
 benchmark:
 	go run ./cmd/game --headless --years 100 --seed 424242

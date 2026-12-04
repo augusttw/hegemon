@@ -5,12 +5,8 @@
 *.test
 *.out
 
-# Python
+# Local tooling virtualenv (legacy, not part of the build)
 .venv/
-__pycache__/
-*.py[cod]
-*.egg-info/
-.pytest_cache/
 
 # Saves and local data
 /saves/

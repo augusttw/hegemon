@@ -57,10 +57,20 @@ Succession follows the will when a qualified adult heir exists, otherwise select
 
 The exchange separates fundamental value from price. Earnings surprises, macro conditions, sentiment, institutional mandates, limit orders and short interest produce a deterministic weekly tape. Intelligence can improve a trade thesis, but material informed trades leave a regulatory footprint.
 
-Operations require physical inputs. Supplier reliability, inventory and sanctions determine capacity utilization before revenue is earned. Media outlets likewise have price, cash flow, reach and credibility: ownership buys agenda-setting capacity, not guaranteed public obedience.
+Operations require physical inputs. Supplier reliability, inventory and sanctions determine capacity utilization before revenue is earned. Media outlets likewise have price, cash flow, reach and credibility: ownership buys agenda-setting capacity, not guaranteed public obedience. Four outlets compete per media market instead of two identical wire services.
 
 Executives are persistent people with salaries, equity, morale and outside options. Acquisitions pass through diligence, finance, antitrust and shareholder approval, then spend a year integrating cultures and realizing synergies. Dynastic holdings protect control from succession fragmentation while creating family blocs capable of dissent.
 
 Procedural crises are conditional pressure releases. A breach requires weak security; a recall requires poor quality; a liquidity run requires leverage and inadequate cash. The seeded PRNG controls timing and uncertain outcomes, while the player's prior decisions create the underlying exposure.
 
 The command center exposes these systems through saved early-warning rules, contextual onboarding and comparison with the strongest rival. Alerts observe state and never grant modifiers.
+
+## 9. Narrative Director & Multi-Chapter Arcs
+
+Content is not selected by a flat per-week coin flip. A deterministic narrative director scores eligible dilemmas by causal preconditions, novelty (per-archetype cooldown and global prompt pacing), actor continuity and state relevance. The same archetype cannot grind the player every few weeks, and events are weighted toward the player's actual situation.
+
+Six serialized arcs (nemesis ascension, state capture, the bubble, succession war, tech race, foreign shadow) advance through chapters over decades. Choices write into the world, schedule follow-up consequences and end in a permanent chronicle outcome. A content linter enforces that every declared effect key maps to a domain field and is applied by the resolver, so choices can no longer silently do nothing.
+
+## 10. Consequence Chains
+
+Situations and events can schedule future triggers (`rival_acquired_startup`, regulator escalation, nemesis retaliation). Multi-stage dilemmas escalate when a deadline is missed instead of expiring with a generic message. Declining an opportunity has a follow-up; ignoring a crisis has a priced outcome; risk consequences are specific to each option.

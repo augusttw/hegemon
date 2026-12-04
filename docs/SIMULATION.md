@@ -72,3 +72,17 @@ Procedural hazard rates are zero unless their causal precondition exists. Once e
 ### 8. Strategic Guidance
 
 Saved alert rules evaluate leverage, voting control, operating capacity, market/fundamental divergence, security, cash runway and insider exposure after weekly systems settle. Repeated alerts have an eight-week cooldown and a bounded 40-item history. Tutorial progression affects presentation only.
+
+### 9. Narrative Director
+
+Weekly dilemma selection is deterministic and state-aware:
+
+- Each archetype has a 120-week novelty cooldown tracked in `SituationHistory`.
+- Global pacing allows at most one new multi-stage prompt per week and caps prompts per 20-week window.
+- Events are chosen by one weighted PRNG draw over eligible candidates: base probability × novelty (time since last run) × category diversity × contextual relevance (cash stress, tech lag).
+- Scheduled triggers materialize consequences after a fixed delay and wait rather than being lost while another dilemma is pending.
+- Missed deadlines escalate a multi-stage situation; only the final stage expires with a priced penalty.
+
+### 10. Narrative Arcs
+
+Six serialized arcs advance in chapters. Each chapter is a full `Situation` with the shared option/effect schema, linked by `ArcID`/`ArcChapter`. Resolving a chapter advances the arc state and schedules the next chapter after a gap; completion writes a chronicle entry and a strategic alert. Arc state, chapter history and scheduled triggers are part of the save format (version 5).

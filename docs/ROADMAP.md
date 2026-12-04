@@ -66,3 +66,14 @@
 - [x] State-dependent procedural corporate crises with deterministic uncertain outcomes
 - [x] Material non-public information exposure and insider-trading investigations
 - [x] Saved contextual tutorial, systemic strategic alerts and player-versus-rival benchmark
+
+## Phase 9: Narrative Director, Consequences & Content Scale
+- [x] Deterministic narrative director with per-archetype novelty and global pacing
+- [x] State-aware weighted event selection replacing flat per-week rolls
+- [x] Six multi-chapter serialized arcs with endings and chronicle outcomes
+- [x] Scheduled consequence triggers and real multi-stage crisis escalation
+- [x] Full effect schema: every declared event/situation effect is applied by the resolver
+- [x] Content linter and effect-coverage tests
+- [x] Expanded library: 40 events, 17 situation archetypes, 20 rumor templates, 10 nemesis schemes, 4 media outlets per market
+- [x] Dynamic actor names for executives, spouses, founders and marriage candidates
+- [x] Full-world determinism and save/load diff tests

@@ -147,9 +147,10 @@ func createEmbezzlementAudit(w *domain.World, cal *calendar.Date, corp *corporat
 				RiskPct:         55,
 				RiskConsequence: "o auditor gravou a oferta e entregou tudo ao regulador.",
 				RiskEffects: situation.SituationRiskEffects{
-					RelatedPartyRisk: 25,
-					ForceResign:      true,
-					PublicTrustDelta: -12,
+					RelatedPartyRisk:  25,
+					ForceResign:       true,
+					PublicTrustDelta:  -12,
+					StartCriminalCase: true,
 				},
 				Effects: situation.SituationOptionEffects{
 					SlushFundDelta:        -5_000_000,
@@ -208,6 +209,7 @@ func resolveEmbezzlementExpiry(w *domain.World, cal *calendar.Date, sit *situati
 		}
 	}
 	VacateCEOSpot(w, cal, corp.ID, "auditoria forense e perda de confiança do conselho")
+	OpenCriminalCase(w, cal, "Desvio de caixa, fraude contábil e obstrução")
 	w.RelatedPartyRisk -= 10
 	if w.RelatedPartyRisk < 0 {
 		w.RelatedPartyRisk = 0

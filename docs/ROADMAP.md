@@ -88,3 +88,14 @@
 - [x] Intercompany contracts for consulting, chips, components, marketing, security and IP
 - [x] Related-party contract detection, fair-value pricing and audit exposure
 - [x] Weekly real cash settlement and operational service benefits
+
+## Phase 11: Living Legislature & Criminal Justice
+- [x] Bills advance through proposed, committee, floor and vote stages
+- [x] Lobbying for or against specific bills with visible support
+- [x] Passed laws modify tax, R&D subsidy, market barriers and labor costs
+- [x] Elections react to growth, unemployment, inflation, corruption salience and corporate access
+- [x] Party donations shift popularity
+- [x] Criminal investigation, charges, trial and verdict
+- [x] Defense counsel, plea bargain, evidence destruction and prosecutor lobbying
+- [x] Prison, forced resignation, exile and political pardon
+- [x] Jail blocks executive career actions

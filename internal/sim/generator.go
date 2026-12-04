@@ -203,7 +203,7 @@ func GenerateWorld(content *data.ContentBundle, prng *rng.PRNG, scenarioID, cust
 			Parties:               parties,
 			PrimeMinisterPersonID: pmID,
 			WeeksUntilElection:    prng.IntRange(24, 156),
-			ActiveBills:           content.Laws,
+			ActiveBills:           initialBills(content.Laws, country.ID, parties, startYear),
 			PassedLaws:            nil,
 		}
 	}

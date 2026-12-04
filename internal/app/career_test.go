@@ -8,6 +8,7 @@ import (
 	"hegemon/internal/app"
 	"hegemon/internal/data/save"
 	"hegemon/internal/domain/corporation"
+	"hegemon/internal/domain/justice"
 	"hegemon/internal/domain/situation"
 	"hegemon/internal/sim"
 )
@@ -355,5 +356,76 @@ func TestCareerAndCorruptionStateSurviveSaveLoad(t *testing.T) {
 	}
 	if len(lw.IntercompanyContracts) != 1 {
 		t.Fatalf("intercompany contracts lost after save/load")
+	}
+}
+
+func TestLegislativeLobbyingAndPartyDonations(t *testing.T) {
+	application := newSandbox(t)
+	w := application.World
+	corp := w.GetPlayerCorp()
+	corp.Cash = 100_000_000
+	parl := w.Parliaments[corp.CountryID]
+	if parl == nil || len(parl.ActiveBills) == 0 {
+		t.Fatal("no active bills")
+	}
+	billID := parl.ActiveBills[0].ID
+	before := parl.ActiveBills[0].PlayerSupport
+	if err := application.ExecuteCommand(app.LobbyBillCommand{BillID: billID, Support: true, Amount: 10_000_000}); err != nil {
+		t.Fatalf("lobby bill: %v", err)
+	}
+	updated, _ := sim.FindBill(w, billID)
+	if updated == nil || updated.PlayerSupport <= before {
+		t.Fatalf("bill support did not rise: %d", before)
+	}
+	if corp.Cash != 90_000_000 {
+		t.Fatalf("lobby cash not deducted: %d", corp.Cash)
+	}
+
+	ruling := parl.GetRulingParty()
+	if ruling == nil {
+		t.Fatal("no ruling party")
+	}
+	popularity := ruling.Popularity
+	if err := application.ExecuteCommand(app.DonateToPartyCommand{PartyID: ruling.ID, Amount: 10_000_000}); err != nil {
+		t.Fatalf("donation: %v", err)
+	}
+	if ruling.Popularity <= popularity {
+		t.Fatalf("party popularity did not rise: %.1f -> %.1f", popularity, ruling.Popularity)
+	}
+	if corp.Cash != 80_000_000 {
+		t.Fatalf("donation cash not deducted: %d", corp.Cash)
+	}
+}
+
+func TestJusticeCommandsAndJailBlocksExecutiveActions(t *testing.T) {
+	application := newSandbox(t)
+	w := application.World
+	player := w.GetPlayer()
+	player.Wealth = 50_000_000
+	w.CriminalCase = &justice.CriminalCase{
+		ID: "case_test", Charge: "Desvio de caixa", Stage: justice.StageProsecution,
+		Evidence: 60, WeeksInStage: 0,
+	}
+	if err := application.ExecuteCommand(app.HireDefenseLawyerCommand{Amount: 10_000_000}); err != nil {
+		t.Fatalf("hire lawyer: %v", err)
+	}
+	if w.CriminalCase.DefenseQuality == 0 {
+		t.Fatal("defense quality did not improve")
+	}
+	if err := application.ExecuteCommand(app.NegotiatePleaCommand{}); err != nil {
+		t.Fatalf("plea: %v", err)
+	}
+	if w.CriminalCase.Stage != justice.StagePlea || w.CriminalCase.JailedWeeksRemain > 0 {
+		t.Fatalf("plea did not close the case without prison: %+v", w.CriminalCase)
+	}
+
+	w.CriminalCase = &justice.CriminalCase{
+		ID: "case_jail", Charge: "Condenação", Stage: justice.StageConvicted, JailedWeeksRemain: 20,
+	}
+	if err := application.ExecuteCommand(app.FoundNewCompanyCommand{Capital: 25_000_000}); err == nil {
+		t.Fatal("jailed player was allowed to found a company")
+	}
+	if err := application.ExecuteCommand(app.AssumeCEOCommand{TargetCorpID: w.Corporations["corp_aegis_dynamics"].ID}); err == nil {
+		t.Fatal("jailed player was allowed to assume a company")
 	}
 }

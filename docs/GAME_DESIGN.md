@@ -82,3 +82,13 @@ The protagonist is not permanently welded to one company. A career room allows r
 Corporate cash can be moved to the dynasty through disclosed related-party transfers or covert diversions into a slush fund. Disclosed transfers require board support and create a paper trail; covert ones build forensic exposure. High governance risk triggers a forensic audit with real choices: repay, scapegoat the CFO, bribe the auditor, or resign before the regulator arrives. The slush fund can be laundered into personal wealth or used to buy board loyalty without corporate minutes.
 
 Companies can also contract each other for consulting, industrial components, chips, marketing, security and IP licensing. Each contract transfers real cash weekly and delivers a physical or operational benefit. When the seller is under player influence, the contract becomes a related-party transaction: disclosed deals need board approval, covert deals can drain a company into another one you own, and prices far above the arm's-length rate feed the same audit system.
+
+## 12. Living Legislature & Elections
+
+Bills are no longer decorative content. Each parliament copies authored law templates into a live pipeline: proposed → committee → floor → vote. Support is a function of public and business backing, the ruling party's corporate affinity, your government access, macro conditions (growth, unemployment, inflation), media salience and targeted lobbying. Passing a law writes it into the statute book and changes effective tax, R&D subsidy, market barriers and labor costs for every company in that country. Empty chambers introduce new bills over time from the authored templates.
+
+Elections are no longer a random walk. Incumbents are rewarded for growth and punished for unemployment, inflation and corruption salience; challengers gain when the economy deteriorates. Corporate government access and party donations shift the result. The winning party changes the government that decides bill support and pardons.
+
+## 13. Criminal Justice, Exile & Pardon
+
+A serious audit failure can become a criminal case. The prosecution builds evidence over investigation, formal charges and trial. The player can fund a defense, negotiate a plea bargain, destroy evidence with slush cash, lobby the prosecutor, flee into political exile or seek a pardon from a friendly government. Conviction produces a personal fine, a prison sentence, forced resignation and lasting reputational damage. While jailed, executive actions (assuming a company, founding one, signing contracts, renegotiating pay) are blocked. Exile closes the case but strips government access and moves the dynasty abroad for a decade.

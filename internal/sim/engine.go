@@ -14,6 +14,7 @@ func Step(w *domain.World, cal *calendar.Date, prng *rng.PRNG, content *data.Con
 	TickWeekly(w, cal, prng, content)
 	TickIntercompanyContracts(w, cal, prng)
 	TickCorporateGovernance(w, cal, prng)
+	TickJustice(w, cal, prng)
 
 	// 2. Calendar advancement
 	isMonthEnd, isQuarterEnd, isYearEnd := cal.Advance()

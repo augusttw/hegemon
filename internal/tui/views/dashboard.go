@@ -207,6 +207,21 @@ func RenderDashboard(w *domain.World, cal calendar.Date, width int) string {
 			riskBody = append(riskBody, StyleMuted.Render("“"+Truncate(nem.TauntQuote, rightWidth-6)+"”"))
 		}
 	}
+	if w.CriminalCase != nil {
+		cc := w.CriminalCase
+		stage := StyleRed.Bold(true).Render(string(cc.Stage))
+		riskBody = append(riskBody,
+			fmt.Sprintf("%s %s  %s", StyleRed.Bold(true).Render("⚖"), StyleText.Bold(true).Render(Truncate(cc.Charge, rightWidth-18)), stage),
+			fmt.Sprintf("   %s %s  %s %d/100  %s %d/100", StyleFaint.Render("provas"), MiniGauge(float64(cc.Evidence), 6), StyleFaint.Render("defesa"), cc.DefenseQuality, StyleFaint.Render("risco"), w.RelatedPartyRisk),
+		)
+		if cc.JailedWeeksRemain > 0 {
+			riskBody = append(riskBody, StyleRed.Render(fmt.Sprintf("   PRESO: %d semanas restantes", cc.JailedWeeksRemain)))
+		}
+		if cc.ExileWeeksRemain > 0 {
+			riskBody = append(riskBody, StyleGold.Render(fmt.Sprintf("   EXÍLIO: %d semanas restantes", cc.ExileWeeksRemain)))
+		}
+		riskBody = append(riskBody, "   "+StyleKey.Render("U")+StyleMuted.Render("  sala de defesa criminal"))
+	}
 	for _, s := range w.ActiveSituations {
 		riskBody = append(riskBody,
 			fmt.Sprintf("%s %s", StyleGold.Bold(true).Render("▲"), StyleText.Bold(true).Render(Truncate(s.Title, rightWidth-12))),

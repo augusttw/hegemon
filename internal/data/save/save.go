@@ -11,10 +11,9 @@ import (
 	"time"
 )
 
-// CurrentSaveVersion 6 adds self-dealing, slush funds, governance risk,
-// intercompany contracts and career state. Older saves load with zero values
-// for the additive fields.
-const CurrentSaveVersion = 6
+// CurrentSaveVersion 7 adds the legislative pipeline and criminal justice
+// state. Older saves load with zero values for additive fields.
+const CurrentSaveVersion = 7
 
 // SaveMetadata provides basic header information for save slot lists.
 type SaveMetadata struct {

@@ -11,6 +11,7 @@ import (
 	"hegemon/internal/domain/history"
 	"hegemon/internal/domain/intelligence"
 	"hegemon/internal/domain/international"
+	"hegemon/internal/domain/justice"
 	"hegemon/internal/domain/market"
 	"hegemon/internal/domain/media"
 	"hegemon/internal/domain/meeting"
@@ -95,6 +96,7 @@ type World struct {
 	InsiderTradingRisk    int                                          `json:"insider_trading_risk"`
 	RelatedPartyRisk      int                                          `json:"related_party_risk"`
 	EmbezzledTotal        int64                                        `json:"embezzled_total"`
+	CriminalCase          *justice.CriminalCase                        `json:"criminal_case,omitempty"`
 
 	ActiveSituations   map[string]*situation.Situation `json:"active_situations"`
 	ResolvedSituations []*situation.Situation          `json:"resolved_situations"`
@@ -334,4 +336,15 @@ func shortMoney(v int64) string {
 	default:
 		return fmt.Sprintf("%s$%d", sign, v)
 	}
+}
+
+// IsPlayerJailed reports whether the protagonist is serving a criminal
+// sentence and therefore cannot hold executive office.
+func (w *World) IsPlayerJailed() bool {
+	return w != nil && w.CriminalCase != nil && w.CriminalCase.JailedWeeksRemain > 0
+}
+
+// IsPlayerExiled reports whether the protagonist is in political exile.
+func (w *World) IsPlayerExiled() bool {
+	return w != nil && w.CriminalCase != nil && w.CriminalCase.ExileWeeksRemain > 0
 }

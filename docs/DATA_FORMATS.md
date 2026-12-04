@@ -1,6 +1,6 @@
 # Data Formats & Schemas
 
-Save schema version 6 adds narrative history/arcs, intercompany service contracts, hidden slush funds, related-party governance risk, embezzlement exposure and career state. Version 5 added the narrative director, scheduled consequence chains and arc state. Version 4 added serialized exchange orders and positions, supply contracts, media campaigns, executive contracts, merger pipelines, family holdings, strategic alert rules, tutorial state and insider-trading exposure. Older saves load with empty collections and receive deterministic subsystem initialization.
+Save schema version 7 adds the legislative pipeline and criminal justice state. Version 6 adds narrative history/arcs, intercompany service contracts, hidden slush funds, related-party governance risk, embezzlement exposure and career state. Version 5 added the narrative director, scheduled consequence chains and arc state. Version 4 added serialized exchange orders and positions, supply contracts, media campaigns, executive contracts, merger pipelines, family holdings, strategic alert rules, tutorial state and insider-trading exposure. Older saves load with empty collections and receive deterministic subsystem initialization.
 
 ## 1. Countries (`content/countries/countries.json`)
 ```json

@@ -26,20 +26,41 @@ type PoliticalParty struct {
 	InPower           bool     `json:"in_power"`
 }
 
+// LawStage tracks the lifecycle of a bill.
+type LawStage string
+
+const (
+	LawProposed  LawStage = "Proposta"
+	LawCommittee LawStage = "Comissão"
+	LawFloor     LawStage = "Plenário"
+	LawPassed    LawStage = "Aprovada"
+	LawRejected  LawStage = "Rejeitada"
+)
+
 // Law represents a legislative bill or statutory regulation.
 type Law struct {
-	ID                 string  `json:"id"`
-	Name               string  `json:"name"`
-	Category           string  `json:"category"`
-	Description        string  `json:"description"`
-	TaxDelta           float64 `json:"tax_delta"`
-	RDSubsidyDelta     float64 `json:"rd_subsidy_delta"`
-	MarketBarrierDelta float64 `json:"market_barrier_delta"`
-	LaborCostDelta     float64 `json:"labor_cost_delta"`
-	PublicSupport      int     `json:"public_support"`   // 0 - 100
-	BusinessSupport    int     `json:"business_support"` // 0 - 100
-	IsPassed           bool    `json:"is_passed"`
-	PassedYear         int     `json:"passed_year,omitempty"`
+	ID                 string   `json:"id"`
+	TemplateID         string   `json:"template_id,omitempty"`
+	Name               string   `json:"name"`
+	Category           string   `json:"category"`
+	Description        string   `json:"description"`
+	TaxDelta           float64  `json:"tax_delta"`
+	RDSubsidyDelta     float64  `json:"rd_subsidy_delta"`
+	MarketBarrierDelta float64  `json:"market_barrier_delta"`
+	LaborCostDelta     float64  `json:"labor_cost_delta"`
+	PublicSupport      int      `json:"public_support"`   // 0 - 100
+	BusinessSupport    int      `json:"business_support"` // 0 - 100
+	IsPassed           bool     `json:"is_passed"`
+	PassedYear         int      `json:"passed_year,omitempty"`
+	Stage              LawStage `json:"stage,omitempty"`
+	WeeksInStage       int      `json:"weeks_in_stage,omitempty"`
+	SupportScore       int      `json:"support_score,omitempty"`
+	PlayerSupport      int      `json:"player_support,omitempty"`
+	VotesFor           int      `json:"votes_for,omitempty"`
+	VotesAgainst       int      `json:"votes_against,omitempty"`
+	IntroducedYear     int      `json:"introduced_year,omitempty"`
+	SponsorPartyID     string   `json:"sponsor_party_id,omitempty"`
+	DecidedYear        int      `json:"decided_year,omitempty"`
 }
 
 // LobbyCampaign represents an active corporate lobbying initiative.
@@ -145,4 +166,25 @@ func (p Parliament) Summary() string {
 	}
 	return fmt.Sprintf("Ruling: %s | Next Election: %d weeks | Total Seats: %d",
 		ruling, p.WeeksUntilElection, p.TotalSeats)
+}
+
+// LawDeltas aggregates the economic effect of all statutes passed by a
+// parliament. It is the bridge between legislation and operating economics.
+type LawDeltas struct {
+	TaxDelta           float64 `json:"tax_delta"`
+	RDSubsidyDelta     float64 `json:"rd_subsidy_delta"`
+	MarketBarrierDelta float64 `json:"market_barrier_delta"`
+	LaborCostDelta     float64 `json:"labor_cost_delta"`
+}
+
+// PassedDeltas sums every passed law in the parliament.
+func (p Parliament) PassedDeltas() LawDeltas {
+	deltas := LawDeltas{}
+	for _, law := range p.PassedLaws {
+		deltas.TaxDelta += law.TaxDelta
+		deltas.RDSubsidyDelta += law.RDSubsidyDelta
+		deltas.MarketBarrierDelta += law.MarketBarrierDelta
+		deltas.LaborCostDelta += law.LaborCostDelta
+	}
+	return deltas
 }

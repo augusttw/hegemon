@@ -119,6 +119,15 @@ func ValidateInvariants(w *domain.World) error {
 	if w.EmbezzledTotal < 0 {
 		return fmt.Errorf("invariant violation: negative embezzled total")
 	}
+	if w.CriminalCase != nil {
+		cc := w.CriminalCase
+		if cc.Evidence < 0 || cc.Evidence > 100 || cc.DefenseQuality < 0 || cc.DefenseQuality > 100 {
+			return fmt.Errorf("invariant violation: criminal evidence/defense out of range")
+		}
+		if cc.JailedWeeksRemain < 0 || cc.ExileWeeksRemain < 0 || cc.Fine < 0 {
+			return fmt.Errorf("invariant violation: negative criminal case fields")
+		}
+	}
 	for _, contract := range w.IntercompanyContracts {
 		if w.Corporations[contract.BuyerCorpID] == nil || w.Corporations[contract.SellerCorpID] == nil {
 			return fmt.Errorf("invariant violation: intercompany contract %s references a missing corporation", contract.ID)

@@ -935,11 +935,21 @@ func (c LaunchRDCommand) Execute(app *App) error {
 			return fmt.Errorf("tecnologia %s já está sob pesquisa ativa", tech.Name)
 		}
 	}
-	if corp.Cash < tech.Cost/4 {
-		return fmt.Errorf("capital insuficiente para iniciar P&D (mínimo de $%dM em caixa)", tech.Cost/4000000)
+	rdSubsidy := sim.LawTotalsFor(app.World, corp.CountryID).RDSubsidyDelta
+	if rdSubsidy > 0.5 {
+		rdSubsidy = 0.5
+	} else if rdSubsidy < -0.2 {
+		rdSubsidy = -0.2
+	}
+	effectiveCost := int64(float64(tech.Cost) * (1 - rdSubsidy))
+	if effectiveCost < 1_000_000 {
+		effectiveCost = 1_000_000
+	}
+	if corp.Cash < effectiveCost/4 {
+		return fmt.Errorf("capital insuficiente para iniciar P&D (mínimo de $%dM em caixa)", effectiveCost/4000000)
 	}
 
-	weeklyFunding := tech.Cost / int64(tech.DurationWeeks)
+	weeklyFunding := effectiveCost / int64(tech.DurationWeeks)
 	corp.ActiveRDProjects = append(corp.ActiveRDProjects, corporation.RDProject{
 		TechID:         tech.ID,
 		TechName:       tech.Name,
@@ -1352,8 +1362,18 @@ func (c ExpandInternationalDivisionCommand) Execute(app *App) error {
 	if corp == nil {
 		return fmt.Errorf("nenhuma corporação ativa")
 	}
-	if corp.Cash < c.Capex {
-		return fmt.Errorf("capital de expansão internacional insuficiente (necessário $%dM)", c.Capex/1000000)
+	barrier := sim.LawTotalsFor(app.World, c.CountryID).MarketBarrierDelta
+	if barrier > 0.8 {
+		barrier = 0.8
+	} else if barrier < -0.3 {
+		barrier = -0.3
+	}
+	effectiveCapex := c.Capex + int64(float64(c.Capex)*barrier)
+	if effectiveCapex < 1_000_000 {
+		effectiveCapex = 1_000_000
+	}
+	if corp.Cash < effectiveCapex {
+		return fmt.Errorf("capital de expansão internacional insuficiente (necessário $%dM)", effectiveCapex/1000000)
 	}
 
 	country, exists := app.World.Countries[c.CountryID]
@@ -1368,7 +1388,7 @@ func (c ExpandInternationalDivisionCommand) Execute(app *App) error {
 		}
 	}
 
-	corp.Cash -= c.Capex
+	corp.Cash -= effectiveCapex
 
 	divName := c.Name
 	if divName == "" {
@@ -2177,6 +2197,9 @@ func (c ResolveSituationOptionCommand) Execute(app *App) error {
 		}
 		if re.ForceResign && playerCorp != nil {
 			sim.VacateCEOSpot(w, &app.Calendar, playerCorp.ID, "risco materializado em auditoria de governança")
+		}
+		if re.StartCriminalCase {
+			sim.OpenCriminalCase(w, &app.Calendar, "Suborno de auditor e obstrução de investigação")
 		}
 	}
 

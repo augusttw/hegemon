@@ -105,14 +105,15 @@ type SituationOptionEffects struct {
 // materialises. It is separate from the upside effect block so that each
 // dilemma can price its own gamble instead of sharing one global penalty.
 type SituationRiskEffects struct {
-	CashCost         int64 `json:"cash_cost,omitempty"`
-	PublicTrustDelta int   `json:"public_trust_delta,omitempty"`
-	BoardDelta       int   `json:"board_delta,omitempty"`
-	PrestigeDelta    int   `json:"prestige_delta,omitempty"`
-	InsiderRisk      int   `json:"insider_risk,omitempty"`
-	SecurityDelta    int   `json:"security_delta,omitempty"`
-	RelatedPartyRisk int   `json:"related_party_risk,omitempty"`
-	ForceResign      bool  `json:"force_resign,omitempty"`
+	CashCost          int64 `json:"cash_cost,omitempty"`
+	PublicTrustDelta  int   `json:"public_trust_delta,omitempty"`
+	BoardDelta        int   `json:"board_delta,omitempty"`
+	PrestigeDelta     int   `json:"prestige_delta,omitempty"`
+	InsiderRisk       int   `json:"insider_risk,omitempty"`
+	SecurityDelta     int   `json:"security_delta,omitempty"`
+	RelatedPartyRisk  int   `json:"related_party_risk,omitempty"`
+	ForceResign       bool  `json:"force_resign,omitempty"`
+	StartCriminalCase bool  `json:"start_criminal_case,omitempty"`
 }
 
 // SituationOption defines an actionable strategic choice available to the player.

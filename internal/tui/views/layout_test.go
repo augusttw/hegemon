@@ -6,6 +6,7 @@ import (
 
 	"github.com/charmbracelet/x/ansi"
 	"hegemon/internal/app"
+	"hegemon/internal/domain/justice"
 )
 
 func TestMainViewsFitTerminalWidth(t *testing.T) {
@@ -27,7 +28,7 @@ func TestMainViewsFitTerminalWidth(t *testing.T) {
 		"markets":     func(width int) string { return RenderMarkets(w, 0, 0, width) },
 		"dynasty":     func(width int) string { return RenderDynasty(w, 0, width) },
 		"intel":       func(width int) string { return RenderIntel(w, 0, width) },
-		"politics":    func(width int) string { return RenderPolitics(w, 0, width) },
+		"politics":    func(width int) string { return RenderPolitics(w, 0, 0, width) },
 		"global":      func(width int) string { return RenderGlobal(w, width) },
 		"history":     func(width int) string { return RenderHistory(w, width) },
 		"help":        func(width int) string { return RenderHelp(width) },
@@ -41,6 +42,12 @@ func TestMainViewsFitTerminalWidth(t *testing.T) {
 		},
 		"contract":       func(width int) string { return RenderModalContract(w, 0, 0, 0, 0, 1, 1, false, width) },
 		"contract_terms": func(width int) string { return RenderModalContract(w, 3, 0, 0, 0, 4, 3, true, width) },
+		"justice": func(width int) string {
+			if w.CriminalCase == nil {
+				return RenderModalJustice(w, 0, width)
+			}
+			return RenderModalJustice(w, 0, width)
+		},
 	}
 
 	for name, render := range renderers {
@@ -74,6 +81,29 @@ func TestFitHandlesAccentsAndWideGlyphs(t *testing.T) {
 		for width := 1; width <= 20; width++ {
 			if got := ansi.StringWidth(Fit(value, width)); got != width {
 				t.Fatalf("Fit(%q, %d) width=%d", value, width, got)
+			}
+		}
+	}
+}
+
+func TestJusticeModalFits(t *testing.T) {
+	application, err := app.NewApp()
+	if err != nil {
+		t.Fatalf("new app: %v", err)
+	}
+	if err := application.NewGame("scenario_sandbox", "Helena Voss", "Voss Strategic", "country_aethelgard", 4242); err != nil {
+		t.Fatalf("new game: %v", err)
+	}
+	w := application.World
+	w.CriminalCase = &justice.CriminalCase{
+		ID: "fit_case", Charge: "Desvio de caixa, fraude contábil e obstrução de justiça",
+		Stage: justice.StageTrial, Evidence: 72, DefenseQuality: 34, Fine: 12_000_000,
+	}
+	for _, width := range []int{80, 120, 160} {
+		view := RenderModalJustice(w, 0, width)
+		for _, line := range strings.Split(view, "\n") {
+			if got := ansi.StringWidth(line); got > width {
+				t.Errorf("justice modal overflows at %d: %d > %d (%q)", width, got, width, line)
 			}
 		}
 	}

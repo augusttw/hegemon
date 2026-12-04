@@ -63,6 +63,10 @@ go test -v ./...
 - `Y` na aba Corporação: Renegociar o pacote salarial do CEO
 - `J` na aba Visão Geral: Sala de carreira (renunciar, assumir outra empresa ou fundar uma nova)
 - `G` / `L` / `V` na aba Dinastia: Desviar caixa / lavar caixa dois / subornar conselheiro
+- `U` na Visão Geral: Sala de defesa criminal (advogado, delação, provas, exílio, perdão)
+- `[` / `]` na aba Política: Selecionar projeto de lei
+- `O` / `P` na aba Política: Financiar apoio / oposição ao projeto selecionado
+- `C` na aba Política: Doar ao partido no poder
 - `X` / `x` na aba Visão Geral: Ciclar / executar contra-medida contra o arqui-rival
 - `R` na aba Inteligência: Ciclar o rumor selecionado antes de investigar
 - `?`: Abrir/fechar o manual de ajuda

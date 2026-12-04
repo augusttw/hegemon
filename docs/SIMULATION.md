@@ -94,3 +94,11 @@ Six serialized arcs advance in chapters. Each chapter is a full `Situation` with
 ### 12. Intercompany Contracts
 
 `IntercompanyContract` transfers a fixed weekly amount from buyer to seller for a service. The seller must be able to deliver (chips require a semiconductor division, marketing a media division, IP a technology base). The engine applies the real operational benefit (quality, inventory, brand, security, tech) and, for related parties, feeds governance risk. Fair value scales with buyer revenue; overpricing is the corruption surface. Contracts are serialized and settle weekly.
+
+### 13. Legislative Pipeline
+
+`ProcessLegislation` runs weekly. Every bill advances through proposed (8 weeks), committee (8) and floor (4). Floor support combines public/business support, targeted player lobbying, ruling-party corporate affinity, government access, macro conditions and media salience. At 50%+ the bill passes into `PassedLaws`; otherwise it is rejected. Passed laws are aggregated by `LawTotalsFor` and modify quarterly tax, monthly labor cost, R&D project cost and international expansion barriers. Empty chambers introduce new bills from content templates every 26 weeks.
+
+### 14. Criminal Justice
+
+`OpenCriminalCase` creates an investigation with evidence derived from embezzled value and governance risk. `TickJustice` advances investigation (8 weeks), prosecution (6) and trial (4), growing or reducing evidence through defense quality. A verdict at evidence-minus-defense/2 ≥ 55 produces a personal fine, a prison sentence and forced resignation; below it, acquittal. Commands cover defense counsel, plea bargains, evidence destruction, prosecutorial lobbying, exile and political pardon. Jail blocks executive actions; exile moves the protagonist and closes the case for 520 weeks.

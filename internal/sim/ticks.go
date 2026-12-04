@@ -225,6 +225,7 @@ func TickWeekly(w *domain.World, cal *calendar.Date, prng *rng.PRNG, content *da
 	SimulateCorporateSolvencyAndRecovery(w, cal, prng)
 
 	// 5. Narrative director: one weighted, novelty-aware event selection.
+	ProcessLegislation(w, cal, prng, content)
 	if w.PendingEvent == nil && w.PendingSituation == nil {
 		if ev := DirectorPickEvent(w, cal, content, prng); ev != nil {
 			w.PendingEvent = ev
@@ -246,6 +247,13 @@ func TickMonthly(w *domain.World, cal *calendar.Date, prng *rng.PRNG) {
 		for i := range corp.Divisions {
 			div := &corp.Divisions[i]
 			payroll := int64(div.EmployeeCount) * 1000 * 4
+			laborDelta := LawTotalsFor(w, corp.CountryID).LaborCostDelta
+			if laborDelta > 0.5 {
+				laborDelta = 0.5
+			} else if laborDelta < -0.3 {
+				laborDelta = -0.3
+			}
+			payroll = int64(float64(payroll) * (1 + laborDelta))
 			// Pricing strategy is a real trade-off: predatory pricing buys share
 			// with margin, premium pricing buys margin with share.
 			strategyMargin := 0.0
@@ -367,6 +375,12 @@ func TickQuarterly(w *domain.World, cal *calendar.Date, prng *rng.PRNG) {
 		taxRate := 0.25
 		if country, ok := w.Countries[corp.CountryID]; ok {
 			taxRate = country.BaseTaxRate
+		}
+		taxRate += LawTotalsFor(w, corp.CountryID).TaxDelta
+		if taxRate < 0.05 {
+			taxRate = 0.05
+		} else if taxRate > 0.60 {
+			taxRate = 0.60
 		}
 
 		quarterlyProfit := corp.QuarterNetIncome
@@ -649,12 +663,37 @@ func TickAnnual(w *domain.World, cal *calendar.Date, prng *rng.PRNG, content *da
 		if parl.WeeksUntilElection <= 0 {
 			parl.WeeksUntilElection = 208
 
+			econ := w.Economies[pID]
+			salience := w.IssueSalience[pID]
 			var totalPopularity float64
 			for i := range parl.Parties {
 				party := &parl.Parties[i]
-				party.Popularity += prng.Float64Range(-6.0, 6.0)
+				swing := prng.Float64Range(-3.0, 3.0)
+				if econ != nil {
+					if party.InPower {
+						swing += (econ.GDPGrowthRate - 0.02) * 80
+						swing -= math.Max(0, econ.UnemploymentRate-0.07) * 70
+						swing -= math.Max(0, econ.InflationRate-0.04) * 90
+					} else {
+						swing += math.Max(0, econ.UnemploymentRate-0.07) * 25
+						swing += math.Max(0, econ.InflationRate-0.04) * 30
+					}
+				}
+				if salience != nil && party.InPower {
+					swing -= float64(salience.Corruption) * 0.08
+					swing += float64(salience.JobSecurity) * 0.02
+				}
+				if playerCorp := w.GetPlayerCorp(); playerCorp != nil && playerCorp.CountryID == pID {
+					swing += (float64(playerCorp.GovAccess) - 40) * 0.03
+					if party.CorporateAffinity >= 60 {
+						swing += float64(playerCorp.GovAccess) * 0.02
+					}
+				}
+				party.Popularity += swing
 				if party.Popularity < 5.0 {
 					party.Popularity = 5.0
+				} else if party.Popularity > 95.0 {
+					party.Popularity = 95.0
 				}
 				totalPopularity += party.Popularity
 			}

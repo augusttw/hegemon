@@ -11,7 +11,7 @@ import (
 
 // RenderPolitics renders parliament, public agenda, media, procurement and
 // legislation for the player's country.
-func RenderPolitics(w *domain.World, selectedTenderIdx int, width int) string {
+func RenderPolitics(w *domain.World, selectedTenderIdx, selectedBillIdx, width int) string {
 	if width <= 0 {
 		width = 100
 	}
@@ -146,10 +146,26 @@ func RenderPolitics(w *domain.World, selectedTenderIdx int, width int) string {
 	billBody := []string{}
 	if parl != nil {
 		for i, bill := range parl.ActiveBills {
+			cursor := "  "
+			name := StyleText.Bold(true).Render(Truncate(bill.Name, 34))
+			if i == selectedBillIdx {
+				cursor = StyleGold.Render("▸ ")
+				name = StyleGold.Bold(true).Render(Truncate(bill.Name, 34))
+			}
+			stage := RenderBadge(string(bill.Stage), "dark")
+			if bill.Stage == politics.LawCommittee {
+				stage = RenderBadge(string(bill.Stage), "gold")
+			} else if bill.Stage == politics.LawFloor {
+				stage = RenderBadge(string(bill.Stage), "red")
+			}
+			support := ""
+			if bill.SupportScore > 0 {
+				support = fmt.Sprintf("  %s %d%%", StyleFaint.Render("apoio estimado"), bill.SupportScore)
+			}
 			billBody = append(billBody,
-				fmt.Sprintf("%s  %s  %s", StyleGold.Render(fmt.Sprintf("[%d]", i+1)), StyleText.Bold(true).Render(Truncate(bill.Name, 34)), StyleFaint.Render(string(bill.Category))),
+				fmt.Sprintf("%s%s  %s  %s%s", cursor, name, StyleFaint.Render(string(bill.Category)), stage, support),
 				"   "+StyleMuted.Render(Truncate(bill.Description, width-8)),
-				fmt.Sprintf("   %s %s  %s %s", StyleFaint.Render("apoio público"), Bar(float64(bill.PublicSupport), 12, fmt.Sprintf("%d%%", bill.PublicSupport)), StyleFaint.Render("empresarial"), Bar(float64(bill.BusinessSupport), 12, fmt.Sprintf("%d%%", bill.BusinessSupport))),
+				fmt.Sprintf("   %s %s  %s %s  %s %+d", StyleFaint.Render("público"), Bar(float64(bill.PublicSupport), 10, fmt.Sprintf("%d%%", bill.PublicSupport)), StyleFaint.Render("empresarial"), Bar(float64(bill.BusinessSupport), 10, fmt.Sprintf("%d%%", bill.BusinessSupport)), StyleFaint.Render("seu lobby"), bill.PlayerSupport),
 			)
 		}
 	}
@@ -161,6 +177,7 @@ func RenderPolitics(w *domain.World, selectedTenderIdx int, width int) string {
 	actions := []string{
 		StyleKey.Render("B/Enter") + StyleMuted.Render("  licitação"),
 		StyleKey.Render("R") + StyleMuted.Render("  audiência com primeiro-ministro"),
+		StyleKey.Render("[ ]") + StyleMuted.Render("  projeto   ") + StyleKey.Render("O/P") + StyleMuted.Render("  apoiar/combater   ") + StyleKey.Render("C") + StyleMuted.Render("  doar ao governo"),
 		StyleKey.Render("L") + StyleMuted.Render("  lobbying"),
 		StyleKey.Render("M") + StyleMuted.Render("  mídia e campanhas"),
 	}

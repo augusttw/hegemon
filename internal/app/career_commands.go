@@ -7,7 +7,9 @@ import (
 	"strings"
 
 	"hegemon/internal/domain/corporation"
+	"hegemon/internal/domain/justice"
 	"hegemon/internal/domain/person"
+	"hegemon/internal/domain/politics"
 	"hegemon/internal/sim"
 )
 
@@ -154,6 +156,9 @@ type BribeBoardMemberCommand struct {
 }
 
 func (c BribeBoardMemberCommand) Execute(app *App) error {
+	if app.World.IsPlayerJailed() {
+		return fmt.Errorf("você está preso e perdeu acesso ao conselho")
+	}
 	fam := app.World.GetPlayerFamily()
 	corp := app.World.GetPlayerCorp()
 	if fam == nil || corp == nil {
@@ -190,6 +195,9 @@ type SignIntercompanyContractCommand struct {
 }
 
 func (c SignIntercompanyContractCommand) Execute(app *App) error {
+	if app.World.IsPlayerJailed() {
+		return fmt.Errorf("você está preso e não pode assinar contratos corporativos")
+	}
 	player := app.World.GetPlayer()
 	buyer := app.World.GetPlayerCorp()
 	if c.BuyerCorpID != "" {
@@ -303,6 +311,9 @@ type AssumeCEOCommand struct {
 }
 
 func (c AssumeCEOCommand) Execute(app *App) error {
+	if app.World.IsPlayerJailed() {
+		return fmt.Errorf("você está preso e não pode assumir cargo executivo")
+	}
 	player := app.World.GetPlayer()
 	target := app.World.Corporations[c.TargetCorpID]
 	if player == nil || target == nil || target.IsBankrupt {
@@ -362,6 +373,9 @@ type FoundNewCompanyCommand struct {
 }
 
 func (c FoundNewCompanyCommand) Execute(app *App) error {
+	if app.World.IsPlayerJailed() {
+		return fmt.Errorf("você está preso e não pode fundar empresa")
+	}
 	player := app.World.GetPlayer()
 	if player == nil {
 		return fmt.Errorf("protagonista indisponível")
@@ -587,6 +601,9 @@ type SetOwnCompensationCommand struct {
 }
 
 func (c SetOwnCompensationCommand) Execute(app *App) error {
+	if app.World.IsPlayerJailed() {
+		return fmt.Errorf("você está preso e não pode renegociar remuneração")
+	}
 	corp := app.World.GetPlayerCorp()
 	player := app.World.GetPlayer()
 	if corp == nil || player == nil {
@@ -630,5 +647,263 @@ func (c SetOwnCompensationCommand) Execute(app *App) error {
 	}
 	app.World.Archive.AddChronicle(app.Calendar.Year, app.Calendar.Week, app.Calendar.String(),
 		"Remuneração Executiva", fmt.Sprintf("O conselho aprovou pacote anual de %s para o CEO.", formatMoney(salary)), "Carreira")
+	return nil
+}
+
+// LobbyBillCommand funds support or opposition for a specific bill. The money
+// is corporate and the effect is visible to the player through the support
+// score, but the final vote remains institutional.
+type LobbyBillCommand struct {
+	BillID  string
+	Support bool
+	Amount  int64
+}
+
+func (c LobbyBillCommand) Execute(app *App) error {
+	corp := app.World.GetPlayerCorp()
+	if corp == nil {
+		return fmt.Errorf("nenhuma corporação ativa")
+	}
+	bill, _ := sim.FindBill(app.World, c.BillID)
+	if bill == nil {
+		return fmt.Errorf("projeto de lei não encontrado ou já decidido")
+	}
+	amount := c.Amount
+	if amount < 1_000_000 {
+		return fmt.Errorf("lobby de projeto exige ao menos $1M")
+	}
+	if amount > 50_000_000 {
+		amount = 50_000_000
+	}
+	if corp.Cash < amount {
+		return fmt.Errorf("caixa insuficiente para a campanha legislativa")
+	}
+	corp.Cash -= amount
+	gain := int(math.Sqrt(float64(amount)/1_000_000.0) * 4)
+	if gain < 1 {
+		gain = 1
+	}
+	if !c.Support {
+		gain = -gain
+	}
+	bill.PlayerSupport = clampIntCommand(bill.PlayerSupport+gain, -100, 100)
+	corp.GovAccess = minCommandInt(100, corp.GovAccess+1)
+	return nil
+}
+
+// DonateToPartyCommand funds a party's permanent machine, shifting its
+// popularity ahead of the next election.
+type DonateToPartyCommand struct {
+	PartyID string
+	Amount  int64
+}
+
+func (c DonateToPartyCommand) Execute(app *App) error {
+	corp := app.World.GetPlayerCorp()
+	if corp == nil {
+		return fmt.Errorf("nenhuma corporação ativa")
+	}
+	if c.Amount < 1_000_000 {
+		return fmt.Errorf("doação mínima é $1M")
+	}
+	if corp.Cash < c.Amount {
+		return fmt.Errorf("caixa insuficiente para a doação")
+	}
+	var target *politics.PoliticalParty
+	for _, parliament := range app.World.Parliaments {
+		if parliament == nil {
+			continue
+		}
+		for i := range parliament.Parties {
+			if parliament.Parties[i].ID == c.PartyID {
+				target = &parliament.Parties[i]
+				break
+			}
+		}
+	}
+	if target == nil {
+		return fmt.Errorf("partido não encontrado")
+	}
+	corp.Cash -= c.Amount
+	gain := math.Sqrt(float64(c.Amount)/1_000_000.0) * 1.2
+	target.Popularity = math.Min(95, target.Popularity+gain)
+	corp.GovAccess = minCommandInt(100, corp.GovAccess+int(gain/2))
+	return nil
+}
+
+func clampIntCommand(value, low, high int) int {
+	if value < low {
+		return low
+	}
+	if value > high {
+		return high
+	}
+	return value
+}
+
+func activeCriminalCase(app *App) *justice.CriminalCase {
+	if app == nil || app.World == nil || app.World.CriminalCase == nil || !app.World.CriminalCase.IsActive() {
+		return nil
+	}
+	return app.World.CriminalCase
+}
+
+// HireDefenseLawyerCommand improves the defense quality that offsets evidence.
+type HireDefenseLawyerCommand struct {
+	Amount int64
+}
+
+func (c HireDefenseLawyerCommand) Execute(app *App) error {
+	player := app.World.GetPlayer()
+	cc := app.World.CriminalCase
+	if player == nil || cc == nil || !cc.IsActive() || cc.Stage == justice.StageTrial && cc.WeeksInStage >= 3 {
+		return fmt.Errorf("não há fase processual útil para contratar defesa")
+	}
+	if c.Amount < 1_000_000 {
+		return fmt.Errorf("honorários mínimos de $1M")
+	}
+	if player.Wealth < c.Amount {
+		return fmt.Errorf("patrimônio pessoal insuficiente para os honorários")
+	}
+	player.Wealth -= c.Amount
+	gain := int(math.Sqrt(float64(c.Amount)/1_000_000.0) * 5)
+	cc.DefenseQuality = clampIntCommand(cc.DefenseQuality+gain, 0, 100)
+	cc.LastOutcome = fmt.Sprintf("Banca de defesa contratada: +%d de qualidade técnica.", gain)
+	return nil
+}
+
+// NegotiatePleaCommand accepts a criminal plea: a heavy fine and a record, but
+// no prison time. It is only available after formal charges.
+type NegotiatePleaCommand struct{}
+
+func (c NegotiatePleaCommand) Execute(app *App) error {
+	player := app.World.GetPlayer()
+	cc := app.World.CriminalCase
+	if player == nil || cc == nil || (cc.Stage != justice.StageProsecution && cc.Stage != justice.StageTrial) {
+		return fmt.Errorf("delação disponível apenas na fase de denúncia ou julgamento")
+	}
+	fine := player.Wealth / 6
+	if fine > 20_000_000 {
+		fine = 20_000_000
+	}
+	if fine < 1_000_000 {
+		fine = 1_000_000
+	}
+	if player.Wealth < fine {
+		return fmt.Errorf("patrimônio insuficiente para a multa da delação")
+	}
+	player.Wealth -= fine
+	cc.Stage = justice.StagePlea
+	cc.Fine = fine
+	cc.Verdict = "Delação premiada: multa e antecedentes, sem prisão"
+	cc.LastOutcome = fmt.Sprintf("Delação homologada. Multa de %s e registro criminal, sem pena de prisão.", formatMoney(fine))
+	app.World.RelatedPartyRisk = clampIntCommand(app.World.RelatedPartyRisk-20, 0, 100)
+	app.World.Archive.AddNews(app.Calendar.String(), "Justiça", "Delação Premiada Homologada",
+		fmt.Sprintf("O controlador pagou %s e colaborou com a investigação, evitando a prisão.", formatMoney(fine)), "Gazeta Jurídica")
+	return nil
+}
+
+// DestroyEvidenceCommand uses slush-fund cash to obstruct the investigation.
+type DestroyEvidenceCommand struct{}
+
+func (c DestroyEvidenceCommand) Execute(app *App) error {
+	fam := app.World.GetPlayerFamily()
+	cc := app.World.CriminalCase
+	if fam == nil || cc == nil || !cc.IsActive() {
+		return fmt.Errorf("não há processo ativo")
+	}
+	cost := int64(3_000_000)
+	if fam.SlushFundCash < cost {
+		return fmt.Errorf("caixa dois insuficiente para apagar rastros")
+	}
+	fam.SlushFundCash -= cost
+	if app.PRNG.Chance(0.55 + float64(cc.DefenseQuality)/300) {
+		cc.Evidence = clampIntCommand(cc.Evidence-20, 0, 100)
+		cc.LastOutcome = "Registros e mensagens foram apagados antes da perícia."
+	} else {
+		cc.Evidence = clampIntCommand(cc.Evidence+25, 0, 100)
+		cc.Charge += " + obstrução de justiça"
+		cc.LastOutcome = "A perícia recuperou os arquivos apagados e a obstrução virou nova acusação."
+	}
+	return nil
+}
+
+// LobbyProsecutorCommand uses corporate access to soften the prosecution.
+type LobbyProsecutorCommand struct {
+	Amount int64
+}
+
+func (c LobbyProsecutorCommand) Execute(app *App) error {
+	corp := app.World.GetPlayerCorp()
+	cc := app.World.CriminalCase
+	if corp == nil || cc == nil || !cc.IsActive() {
+		return fmt.Errorf("não há processo ativo")
+	}
+	if c.Amount < 1_000_000 || corp.Cash < c.Amount {
+		return fmt.Errorf("caixa corporativo insuficiente para a articulação")
+	}
+	corp.Cash -= c.Amount
+	gain := int(math.Sqrt(float64(c.Amount)/1_000_000.0) * 2)
+	if app.PRNG.Chance(0.25) {
+		cc.Evidence = clampIntCommand(cc.Evidence+10, 0, 100)
+		cc.LastOutcome = "A articulação vazou e o Ministério Público pediu prisão preventiva."
+	} else {
+		cc.Evidence = clampIntCommand(cc.Evidence-gain, 0, 100)
+		cc.LastOutcome = fmt.Sprintf("Acesso político reduziu a pressão probatória em %d pontos.", gain)
+	}
+	app.World.RelatedPartyRisk = clampIntCommand(app.World.RelatedPartyRisk+4, 0, 100)
+	return nil
+}
+
+// FleeToExileCommand closes an active case through political exile.
+type FleeToExileCommand struct {
+	CountryID string
+}
+
+func (c FleeToExileCommand) Execute(app *App) error {
+	return sim.ExilePlayer(app.World, &app.Calendar, c.CountryID)
+}
+
+// SeekPardonCommand asks a friendly government to pardon a convicted CEO.
+type SeekPardonCommand struct{}
+
+func (c SeekPardonCommand) Execute(app *App) error {
+	corp := app.World.GetPlayerCorp()
+	cc := app.World.CriminalCase
+	if cc == nil || (cc.Stage != justice.StageConvicted && cc.JailedWeeksRemain <= 0) {
+		return fmt.Errorf("não há condenação elegível a perdão")
+	}
+	if corp == nil || corp.GovAccess < 60 {
+		return fmt.Errorf("acesso governamental insuficiente para um perdão político (mínimo 60)")
+	}
+	parl := app.World.Parliaments[corp.CountryID]
+	if parl == nil {
+		return fmt.Errorf("parlamento indisponível")
+	}
+	ruling := parl.GetRulingParty()
+	if ruling == nil || ruling.CorporateAffinity < 55 {
+		return fmt.Errorf("o governo em exercício não é favorável ao perdão")
+	}
+	cost := int64(25_000_000)
+	fam := app.World.GetPlayerFamily()
+	player := app.World.GetPlayer()
+	paid := false
+	if fam != nil && fam.TrustFundCash >= cost {
+		fam.TrustFundCash -= cost
+		paid = true
+	} else if player != nil && player.Wealth >= cost {
+		player.Wealth -= cost
+		paid = true
+	}
+	if !paid {
+		return fmt.Errorf("recursos insuficientes para financiar a articulação do perdão")
+	}
+	cc.Stage = justice.StageClosed
+	cc.JailedWeeksRemain = 0
+	cc.Verdict = "Perdão político"
+	cc.LastOutcome = "O governo concedeu perdão político em troca de apoio e compensações."
+	app.World.RelatedPartyRisk = clampIntCommand(app.World.RelatedPartyRisk-20, 0, 100)
+	app.World.Archive.AddNews(app.Calendar.String(), "Justiça", "Perdão Político Concedido",
+		"O governo concedeu perdão ao controlador, encerrando a pena e reabilitando seus direitos políticos.", "Gazeta Jurídica")
 	return nil
 }

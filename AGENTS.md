@@ -3,7 +3,7 @@
 ## Project Overview
 **Hegemon** is an original emergent strategy, economic simulation, political statecraft, intelligence, dynastic management and corporate career game played entirely in the terminal. It is a single, supported **Go** implementation.
 
-The simulation includes career mobility (resign, assume another company, found a new one), self-dealing with forensic audit risk, a hidden family slush fund, intercompany service contracts, and related-party detection.
+The simulation includes career mobility (resign, assume another company, found a new one), self-dealing with forensic audit and criminal justice risk, a hidden family slush fund, intercompany service contracts, a living legislative pipeline, and elections shaped by the economy and corporate influence.
 
 ---
 

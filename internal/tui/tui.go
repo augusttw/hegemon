@@ -42,6 +42,7 @@ const (
 	StateModalDiversion
 	StateModalCareer
 	StateModalContract
+	StateModalJustice
 	StateSaveMenu
 	StateLoadMenu
 	StateHelpOverlay
@@ -115,6 +116,8 @@ type Model struct {
 	HeistTechIdx       int
 	NemesisCounterSel  int
 	IntelAllocIdx      int
+	SelectedBillIdx    int
+	JusticeActionIdx   int
 	DiversionAmountIdx int
 	DiversionDisclosed bool
 	CareerCursor       int
@@ -237,6 +240,8 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			return m.updateModalCareer(key)
 		case StateModalContract:
 			return m.updateModalContract(key)
+		case StateModalJustice:
+			return m.updateModalJustice(key)
 		case StateModalVictory:
 			return m.updateModalVictory(key)
 		case StateSaveMenu:
@@ -1492,6 +1497,56 @@ func contractServiceList(seller *corporation.Corporation) []corporation.ServiceT
 	return valid
 }
 
+func (m Model) updateModalJustice(key string) (tea.Model, tea.Cmd) {
+	if m.App.World.CriminalCase == nil {
+		m.State = StateInGame
+		return m, nil
+	}
+	if m.JusticeActionIdx < 0 || m.JusticeActionIdx > 5 {
+		m.JusticeActionIdx = 0
+	}
+	switch key {
+	case "up", "k":
+		if m.JusticeActionIdx > 0 {
+			m.JusticeActionIdx--
+		}
+	case "down", "j":
+		if m.JusticeActionIdx < 5 {
+			m.JusticeActionIdx++
+		}
+	case "enter":
+		var err error
+		switch m.JusticeActionIdx {
+		case 0:
+			err = m.App.ExecuteCommand(app.HireDefenseLawyerCommand{Amount: 10_000_000})
+		case 1:
+			err = m.App.ExecuteCommand(app.NegotiatePleaCommand{})
+		case 2:
+			err = m.App.ExecuteCommand(app.DestroyEvidenceCommand{})
+		case 3:
+			err = m.App.ExecuteCommand(app.LobbyProsecutorCommand{Amount: 10_000_000})
+		case 4:
+			countryID, _ := views.FirstForeignCountry(m.App.World, m.App.World.GetPlayer().CountryID)
+			err = m.App.ExecuteCommand(app.FleeToExileCommand{CountryID: countryID})
+		case 5:
+			err = m.App.ExecuteCommand(app.SeekPardonCommand{})
+		}
+		if err != nil {
+			m.FeedbackMessage = fmt.Sprintf("Movimento jurídico bloqueado: %v", err)
+			return m, nil
+		}
+		if m.App.World.CriminalCase != nil && m.App.World.CriminalCase.LastOutcome != "" {
+			m.FeedbackMessage = m.App.World.CriminalCase.LastOutcome
+		} else {
+			m.FeedbackMessage = "Movimento jurídico concluído."
+		}
+		m.State = StateInGame
+	case "esc":
+		m.State = StateInGame
+	}
+	return m, nil
+}
+
 func (m Model) updateModalContract(key string) (tea.Model, tea.Cmd) {
 	buyers := views.ContractBuyers(m.App.World)
 	if len(buyers) == 0 {
@@ -1771,6 +1826,9 @@ func (m *Model) handleTabAction(key string) {
 			} else {
 				m.FeedbackMessage = "Próxima orientação estratégica carregada no painel."
 			}
+		} else if key == "u" || key == "U" {
+			m.JusticeActionIdx = 0
+			m.State = StateModalJustice
 		} else if key == "j" || key == "J" {
 			m.CareerCursor = 0
 			m.State = StateModalCareer
@@ -2445,6 +2503,52 @@ func (m *Model) handleTabAction(key string) {
 			} else {
 				m.FeedbackMessage = "Primeiro-Ministro indisponível para audiência nesta semana."
 			}
+		case "[":
+			if m.SelectedBillIdx > 0 {
+				m.SelectedBillIdx--
+			}
+		case "]":
+			if parl != nil && m.SelectedBillIdx < len(parl.ActiveBills)-1 {
+				m.SelectedBillIdx++
+			}
+		case "o", "O":
+			if parl != nil && len(parl.ActiveBills) > 0 {
+				if m.SelectedBillIdx >= len(parl.ActiveBills) {
+					m.SelectedBillIdx = 0
+				}
+				bill := parl.ActiveBills[m.SelectedBillIdx]
+				if err := m.App.ExecuteCommand(app.LobbyBillCommand{BillID: bill.ID, Support: true, Amount: 5_000_000}); err != nil {
+					m.FeedbackMessage = fmt.Sprintf("Apoio legislativo não contratado: %v", err)
+				} else {
+					m.FeedbackMessage = fmt.Sprintf("Apoio de $5M enviado ao projeto: %s.", bill.Name)
+				}
+			} else {
+				m.FeedbackMessage = "Nenhum projeto de lei ativo para apoiar."
+			}
+		case "p", "P":
+			if parl != nil && len(parl.ActiveBills) > 0 {
+				if m.SelectedBillIdx >= len(parl.ActiveBills) {
+					m.SelectedBillIdx = 0
+				}
+				bill := parl.ActiveBills[m.SelectedBillIdx]
+				if err := m.App.ExecuteCommand(app.LobbyBillCommand{BillID: bill.ID, Support: false, Amount: 5_000_000}); err != nil {
+					m.FeedbackMessage = fmt.Sprintf("Oposição legislativa não contratada: %v", err)
+				} else {
+					m.FeedbackMessage = fmt.Sprintf("Oposição de $5M enviada ao projeto: %s.", bill.Name)
+				}
+			} else {
+				m.FeedbackMessage = "Nenhum projeto de lei ativo para combater."
+			}
+		case "c", "C":
+			if parl != nil {
+				if ruling := parl.GetRulingParty(); ruling != nil {
+					if err := m.App.ExecuteCommand(app.DonateToPartyCommand{PartyID: ruling.ID, Amount: 10_000_000}); err != nil {
+						m.FeedbackMessage = fmt.Sprintf("Doação partidária rejeitada: %v", err)
+					} else {
+						m.FeedbackMessage = fmt.Sprintf("Doação de $10M ao partido no poder (%s).", ruling.Name)
+					}
+				}
+			}
 		case "l", "L":
 			if err := m.App.ExecuteCommand(app.LobbyGovernmentCommand{Amount: 25000000}); err != nil {
 				m.FeedbackMessage = fmt.Sprintf("Lobbying não contratado: %v", err)
@@ -2687,6 +2791,9 @@ func (m Model) View() tea.View {
 	case StateModalContract:
 		v = tea.NewView(views.RenderModalContract(m.App.World, m.ContractStep, m.ContractBuyerIdx, m.ContractSellerIdx, m.ContractServiceIdx, m.ContractAmountIdx, m.ContractWeeksIdx, m.ContractDisclosed, m.Width))
 
+	case StateModalJustice:
+		v = tea.NewView(views.RenderModalJustice(m.App.World, m.JusticeActionIdx, m.Width))
+
 	case StateModalVictory:
 		v = tea.NewView(views.RenderModalVictory(m.App.World, m.App.Calendar, m.Width))
 
@@ -2895,7 +3002,7 @@ func (m Model) renderTabContent() string {
 	case views.TabIntel:
 		return views.RenderIntel(m.App.World, m.SelectedDossier, m.Width)
 	case views.TabPolitics:
-		return views.RenderPolitics(m.App.World, m.SelectedTenderIdx, m.Width)
+		return views.RenderPolitics(m.App.World, m.SelectedTenderIdx, m.SelectedBillIdx, m.Width)
 	case views.TabGlobal:
 		return views.RenderGlobal(m.App.World, m.Width)
 	case views.TabHistory:
@@ -2924,7 +3031,7 @@ func (m Model) renderFooter() []string {
 		context := ""
 		switch m.CurrentTab {
 		case views.TabDashboard:
-			context = key("e", "situações") + "  " + key("J", "carreira") + "  " + key("x/X", "contra-rival")
+			context = key("e", "situações") + "  " + key("J", "carreira") + "  " + key("U", "justiça") + "  " + key("x/X", "contra-rival")
 		case views.TabCorporation:
 			context = key("V", "conselho") + "  " + key("K", "golpe") + "  " + key("T", "contrato") + "  " + key("Y", "salário") + "  " + key("Z", "segurança") + "  " + key("M", "marca")
 		case views.TabDivisions:
@@ -2938,7 +3045,7 @@ func (m Model) renderFooter() []string {
 		case views.TabIntel:
 			context = key("I", "investigar") + "  " + key("R", "rumor") + "  " + key("T", "alvo") + "  " + key("P", "pilar") + "  " + key("O", "operações")
 		case views.TabPolitics:
-			context = key("B", "licitação") + "  " + key("L", "lobby") + "  " + key("M", "mídia")
+			context = key("B", "licitação") + "  " + key("[ ]", "projeto") + "  " + key("O/P", "apoiar/combater") + "  " + key("C", "doar") + "  " + key("M", "mídia")
 		}
 		if context != "" {
 			hints = append(hints, context)

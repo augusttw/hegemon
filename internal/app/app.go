@@ -83,6 +83,7 @@ func (a *App) LoadGame(filename string) error {
 	if meta != nil {
 		a.CurrentScenario = meta.ScenarioTitle
 	}
+	a.ensureStartupAssets()
 	a.LastFeedback = fmt.Sprintf("Game restored: %s (%s)", filename, cal.ShortString())
 	return nil
 }
@@ -115,6 +116,7 @@ func (a *App) StepWeek() error {
 	if err := sim.Step(a.World, &a.Calendar, a.PRNG, a.Content); err != nil {
 		return err
 	}
+	a.ensureStartupAssets()
 
 	a.LastFeedback = fmt.Sprintf("Week %d completed (%s).", a.Calendar.TotalWeeks, a.Calendar.ShortString())
 	return nil

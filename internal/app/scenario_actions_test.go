@@ -40,6 +40,15 @@ func TestStartupBuyoutAddsControllableDivision(t *testing.T) {
 	if division.ManagerPersonID == "" || application.World.People[division.ManagerPersonID] == nil {
 		t.Fatal("startup division has no founder/manager")
 	}
+	count := len(corp.Divisions)
+	application.World.PendingEvent = nil
+	application.World.PendingSituation = nil
+	if err := application.StepWeek(); err != nil {
+		t.Fatalf("step after buyout: %v", err)
+	}
+	if len(corp.Divisions) != count {
+		t.Fatalf("startup migration duplicated division: before=%d after=%d", count, len(corp.Divisions))
+	}
 }
 
 func TestCorporateProdigyCanLaunchBoardCoup(t *testing.T) {

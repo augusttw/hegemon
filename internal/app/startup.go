@@ -2,9 +2,11 @@ package app
 
 import (
 	"fmt"
+	"strings"
 
 	"hegemon/internal/domain/corporation"
 	"hegemon/internal/domain/person"
+	"hegemon/internal/domain/situation"
 	"hegemon/internal/sim"
 )
 
@@ -26,7 +28,7 @@ func incorporateStartup(app *App, name, sectorID string, capacity int64) {
 		capacity = 12_000_000
 	}
 	for _, div := range corp.Divisions {
-		if div.Name == name {
+		if div.Name == name || strings.HasPrefix(div.Name, name+" ") {
 			return
 		}
 	}
@@ -118,4 +120,20 @@ func minFloat(a, b float64) float64 {
 		return a
 	}
 	return b
+}
+
+// ensureStartupAssets repairs saves created before startup buyouts produced a
+// real division. It is idempotent and safe to call every week.
+func (app *App) ensureStartupAssets() {
+	if app == nil || app.World == nil {
+		return
+	}
+	for _, sit := range app.World.ResolvedSituations {
+		if sit == nil || sit.Type != situation.SitStartupOpportunity {
+			continue
+		}
+		if sit.SelectedOptionID == "opt_buyout_controlling" {
+			incorporateStartup(app, "Aetheria Synapse Labs", "ai", 12_000_000)
+		}
+	}
 }

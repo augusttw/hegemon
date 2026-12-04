@@ -153,6 +153,47 @@ func RenderCorporation(w *domain.World, selectedDebtIdx int, width int) string {
 	}
 	b.WriteString("\n" + strings.Join(Panel("CAP TABLE & CONTROLE", width, capBody...), "\n"))
 
+	// Corporate holdings & subsidiaries
+	holdingBody := []string{}
+	holdingIDs := make([]string, 0)
+	for id, target := range w.Corporations {
+		if target == nil || target.IsBankrupt || id == corp.ID {
+			continue
+		}
+		if corp.CapTable[id] > 0 {
+			holdingIDs = append(holdingIDs, id)
+		}
+	}
+	sort.Strings(holdingIDs)
+	totalInvestment := int64(0)
+	for _, id := range holdingIDs {
+		target := w.Corporations[id]
+		info := InspectControl(w, target)
+		shares := target.CapTable[corp.ID]
+		value := int64(float64(shares) * target.SharePrice)
+		totalInvestment += value
+		status := StyleMuted.Render(info.Status)
+		if info.IsSubsidiary {
+			status = StyleGreen.Bold(true).Render("Subsidiária")
+		} else if info.TotalPct >= 10 {
+			status = StyleGold.Bold(true).Render("Assento no conselho")
+		}
+		seat := "sem assento"
+		if info.HasSeat {
+			seat = info.SeatTitle
+		}
+		holdingBody = append(holdingBody,
+			fmt.Sprintf("%s  %s  %s  %s", StyleText.Bold(true).Render(Truncate(target.Name, 26)), StyleFaint.Render(target.Ticker), status, StyleMuted.Render(seat)),
+			fmt.Sprintf("   empresa %.1f%% · grupo %.1f%% · %s", info.CorpPct, info.TotalPct, FormatMoney(value)),
+		)
+	}
+	if len(holdingBody) == 0 {
+		holdingBody = append(holdingBody, StyleMuted.Render("Nenhuma participação corporativa. Use Mercados (5) → B para comprar ações com o caixa da empresa."))
+	} else {
+		holdingBody = append(holdingBody, "", fmt.Sprintf("%s %s", StyleFaint.Render("Valor de mercado das participações:"), FormatMoney(totalInvestment)))
+	}
+	b.WriteString("\n" + strings.Join(Panel("SUBSIDIÁRIAS & PARTICIPAÇÕES", width, holdingBody...), "\n"))
+
 	// Debt
 	debtBody := []string{}
 	if len(corp.DebtFacilities) == 0 {
@@ -171,6 +212,9 @@ func RenderCorporation(w *domain.World, selectedDebtIdx int, width int) string {
 				fmt.Sprintf("%s%s  %s  %s  %s %s", StyleGold.Render(cursor), StyleText.Render(Fit(Truncate(d.CreditorName, 28), 28)), FormatMoney(d.Principal), StyleFaint.Render(fmt.Sprintf("%.2f%%", d.InterestRate*100)), StyleFaint.Render(fmt.Sprintf("%d sem", d.MaturityWeeks)), kind),
 			)
 		}
+	}
+	if len(corp.DebtFacilities) > 0 {
+		debtBody = append(debtBody, "", StyleKey.Render("R")+StyleMuted.Render("  amortizar até $25M do contrato selecionado (↑/↓)"))
 	}
 	b.WriteString("\n" + strings.Join(Panel("DÍVIDAS & CRÉDITO", width, debtBody...), "\n"))
 

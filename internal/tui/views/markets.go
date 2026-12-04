@@ -170,6 +170,49 @@ func RenderMarkets(w *domain.World, selectedCountryIdx, selectedSectorIdx int, w
 	}
 	b.WriteString("\n" + strings.Join(Panel("BOLSA & PARTICIPAÇÕES", width, equityBody...), "\n"))
 
+	// Player holdings and control
+	holdingBody := []string{}
+	holdingIDs := make([]string, 0)
+	for id, c := range w.Corporations {
+		if c == nil || c.IsBankrupt {
+			continue
+		}
+		info := InspectControl(w, c)
+		if info.TotalPct > 0 {
+			holdingIDs = append(holdingIDs, id)
+		}
+	}
+	sort.Strings(holdingIDs)
+	for _, id := range holdingIDs {
+		c := w.Corporations[id]
+		info := InspectControl(w, c)
+		shares := c.CapTable[player.ID]
+		if playerCorp != nil {
+			shares += c.CapTable[playerCorp.ID]
+		}
+		value := int64(float64(shares) * c.SharePrice)
+		status := StyleMuted.Render(info.Status)
+		switch {
+		case info.TotalPct >= 50:
+			status = StyleGreen.Bold(true).Render(info.Status)
+		case info.TotalPct >= 10:
+			status = StyleGold.Bold(true).Render(info.Status)
+		}
+		seat := "sem assento"
+		if info.HasSeat {
+			seat = info.SeatTitle
+		}
+		holdingBody = append(holdingBody,
+			fmt.Sprintf("%s  %s  %s  %s", StyleText.Bold(true).Render(Truncate(c.Name, 26)), StyleFaint.Render(c.Ticker), status, StyleMuted.Render(seat)),
+			fmt.Sprintf("   você %.1f%% · empresa %.1f%% · total %.1f%% · %s", info.PersonalPct, info.CorpPct, info.TotalPct, FormatMoney(value)),
+		)
+	}
+	if len(holdingBody) == 0 {
+		holdingBody = append(holdingBody, StyleMuted.Render("Nenhuma participação acionária ainda. Use B em Mercados para comprar ações."))
+	}
+	holdingBody = append(holdingBody, "", StyleMuted.Render("10% garante assento no conselho · 50% assume o controle · 50% via empresa vira subsidiária"))
+	b.WriteString("\n" + strings.Join(Panel("SUAS PARTICIPAÇÕES & CONTROLE", width, holdingBody...), "\n"))
+
 	// M&A pipeline
 	maBody := []string{}
 	for _, deal := range w.MergerDeals {

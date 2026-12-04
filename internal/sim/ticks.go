@@ -279,6 +279,7 @@ func TickWeekly(w *domain.World, cal *calendar.Date, prng *rng.PRNG, content *da
 
 // TickMonthly processes 4-week financial, payroll, and macro cycles.
 func TickMonthly(w *domain.World, cal *calendar.Date, prng *rng.PRNG) {
+	RefreshCorporateInvestmentValues(w)
 	corpIDs := sortedCorpIDs(w)
 	for _, cID := range corpIDs {
 		corp := w.Corporations[cID]
@@ -369,6 +370,7 @@ func TickMonthly(w *domain.World, cal *calendar.Date, prng *rng.PRNG) {
 
 // TickQuarterly processes 13-week fiscal filings, tax, dividends, and market share rebalancing.
 func TickQuarterly(w *domain.World, cal *calendar.Date, prng *rng.PRNG) {
+	RefreshCorporateInvestmentValues(w)
 	PublishQuarterlyResults(w, cal, prng)
 	corpIDs := sortedCorpIDs(w)
 	for _, cID := range corpIDs {

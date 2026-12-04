@@ -704,7 +704,7 @@ func (m Model) updateModalTradeStock(key string) (tea.Model, tea.Cmd) {
 		return m, nil
 	}
 
-	quantities := []int64{10000, 50000, 100000, 500000, 1000000, 2500000, 5000000}
+	quantities := []int64{100_000, 500_000, 1_000_000, 5_000_000, 10_000_000, 25_000_000, 50_000_000}
 
 	switch key {
 	case "tab":
@@ -750,8 +750,15 @@ func (m Model) updateModalTradeStock(key string) (tea.Model, tea.Cmd) {
 		targetCorp := m.App.World.Corporations[targetCorpID]
 		shares := quantities[m.TradeStockQtyIdx]
 		buyerType := "personal"
+		buyerID := ""
+		if player := m.App.World.GetPlayer(); player != nil {
+			buyerID = player.ID
+		}
 		if m.TradeStockIsCorp {
 			buyerType = "corporate"
+			if corp := m.App.World.GetPlayerCorp(); corp != nil {
+				buyerID = corp.ID
+			}
 		}
 
 		if m.TradeStockOrderMode == 1 {
@@ -793,6 +800,8 @@ func (m Model) updateModalTradeStock(key string) (tea.Model, tea.Cmd) {
 				m.FeedbackMessage = fmt.Sprintf("Venda a descoberto aberta: %s ações de %s.", views.FormatMoney(shares), targetCorp.Ticker)
 			}
 		} else if m.TradeStockIsBuy {
+			before := views.InspectControl(m.App.World, targetCorp)
+			beforeShares := targetCorp.CapTable[buyerID]
 			if err := m.App.ExecuteCommand(app.BuyStockCommand{
 				BuyerType:    buyerType,
 				TargetCorpID: targetCorpID,
@@ -800,10 +809,25 @@ func (m Model) updateModalTradeStock(key string) (tea.Model, tea.Cmd) {
 			}); err != nil {
 				m.FeedbackMessage = fmt.Sprintf("Ordem de compra rejeitada: %v", err)
 			} else {
-				m.FeedbackMessage = fmt.Sprintf("Ordem de compra executada! Adquiridas %s ações de %s (%s).",
-					views.FormatMoney(shares), targetCorp.Name, targetCorp.Ticker)
+				after := views.InspectControl(m.App.World, targetCorp)
+				actual := targetCorp.CapTable[buyerID] - beforeShares
+				msg := fmt.Sprintf("Compra executada: %s de %s. Sua fatia: %.1f%% → %.1f%% (%s).",
+					views.FormatShares(actual), targetCorp.Ticker, before.TotalPct, after.TotalPct, after.Status)
+				if !before.HasSeat && after.HasSeat {
+					msg += " Assento no conselho conquistado."
+				}
+				if !before.IsSubsidiary && after.IsSubsidiary {
+					msg += " Empresa agora é subsidiária."
+				}
+				if targetCorp.ID == m.App.World.PlayerCorpID {
+					msg = fmt.Sprintf("Compra na própria empresa: %s. Sua fatia: %.1f%% → %.1f%%.",
+						views.FormatShares(actual), before.TotalPct, after.TotalPct)
+				}
+				m.FeedbackMessage = msg
 			}
 		} else {
+			before := views.InspectControl(m.App.World, targetCorp)
+			beforeShares := targetCorp.CapTable[buyerID]
 			if err := m.App.ExecuteCommand(app.SellStockCommand{
 				SellerType:   buyerType,
 				TargetCorpID: targetCorpID,
@@ -811,8 +835,10 @@ func (m Model) updateModalTradeStock(key string) (tea.Model, tea.Cmd) {
 			}); err != nil {
 				m.FeedbackMessage = fmt.Sprintf("Ordem de venda rejeitada: %v", err)
 			} else {
-				m.FeedbackMessage = fmt.Sprintf("Ordem de venda liquidada! Alienadas %s ações de %s (%s).",
-					views.FormatMoney(shares), targetCorp.Name, targetCorp.Ticker)
+				after := views.InspectControl(m.App.World, targetCorp)
+				actual := beforeShares - targetCorp.CapTable[buyerID]
+				m.FeedbackMessage = fmt.Sprintf("Venda executada: %s de %s. Sua fatia: %.1f%% → %.1f%% (%s).",
+					views.FormatShares(actual), targetCorp.Ticker, before.TotalPct, after.TotalPct, after.Status)
 			}
 		}
 		m.State = StateInGame
@@ -924,9 +950,13 @@ func (m Model) updateModalEquityIssue(key string) (tea.Model, tea.Cmd) {
 		}); err != nil {
 			m.FeedbackMessage = fmt.Sprintf("Aumento de capital rejeitado: %v", err)
 		} else {
-			m.FeedbackMessage = fmt.Sprintf("Emissão primária concluída! Emitidas %s novas ações.", views.FormatMoney(shares))
+			m.FeedbackMessage = fmt.Sprintf("Emissão primária concluída! Emitidas %s novas ações.", views.FormatShares(shares))
 		}
-		m.State = StateInGame
+		if m.App.World != nil && m.App.World.PendingBoardVote != nil {
+			m.State = StateModalBoardVote
+		} else {
+			m.State = StateInGame
+		}
 	case "esc":
 		m.State = StateInGame
 	}
@@ -2370,7 +2400,7 @@ func (m Model) renderFooter() []string {
 		case views.TabDashboard:
 			context = key("e", "situações") + "  " + key("Y", "guia")
 		case views.TabCorporation:
-			context = key("V", "conselho") + "  " + key("I", "IPO") + "  " + key("D", "bancos")
+			context = key("V", "conselho") + "  " + key("I", "IPO") + "  " + key("D", "bancos") + "  " + key("R", "amortizar")
 		case views.TabDivisions:
 			context = key("C", "capex") + "  " + key("P", "preço") + "  " + key("I", "expansão")
 		case views.TabRD:

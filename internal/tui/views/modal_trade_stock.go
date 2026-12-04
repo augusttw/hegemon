@@ -39,7 +39,7 @@ func RenderModalTradeStock(w *domain.World, selectedCorpIdx int, isBuyMode bool,
 	if limitIdx < 0 || limitIdx >= len(limitOffsets) {
 		limitIdx = 2
 	}
-	quantities := []int64{10_000, 50_000, 100_000, 500_000, 1_000_000, 2_500_000, 5_000_000}
+	quantities := []int64{100_000, 500_000, 1_000_000, 5_000_000, 10_000_000, 25_000_000, 50_000_000}
 	if selectedQtyIdx < 0 || selectedQtyIdx >= len(quantities) {
 		selectedQtyIdx = 0
 	}
@@ -56,13 +56,15 @@ func RenderModalTradeStock(w *domain.World, selectedCorpIdx int, isBuyMode bool,
 	currentShares := target.CapTable[buyerID]
 	currentPct := target.GetOwnershipPercentage(buyerID)
 	floatShares := target.CapTable["Public Float"]
+	institutionalShares := target.CapTable["Institutional"]
+	availableShares := floatShares + institutionalShares
 	floatPct := target.GetOwnershipPercentage("Public Float")
 
 	var projectedShares, orderCost int64
 	var slippage float64
 	if isBuyMode {
-		if qty > floatShares {
-			qty = floatShares
+		if qty > availableShares {
+			qty = availableShares
 		}
 		pctOfFloat := float64(qty) / float64(target.TotalShares+1)
 		slippage = pctOfFloat * 35
@@ -102,7 +104,8 @@ func RenderModalTradeStock(w *domain.World, selectedCorpIdx int, isBuyMode bool,
 	}
 	body := []string{
 		fmt.Sprintf("%s  %s  %s", mode, StyleText.Bold(true).Render(target.Name), StyleFaint.Render(target.Ticker)),
-		fmt.Sprintf("%s %s  %s $%.2f  %s %s", StyleFaint.Render("valuation"), FormatMoney(target.Valuation), StyleFaint.Render("ação"), target.SharePrice, StyleFaint.Render("free float"), fmt.Sprintf("%s (%.1f%%)", FormatShares(floatShares), floatPct)),
+		fmt.Sprintf("%s %s  %s $%.2f  %s %s", StyleFaint.Render("valuation"), FormatMoney(target.Valuation), StyleFaint.Render("ação"), target.SharePrice, StyleFaint.Render("disponível"), FormatShares(availableShares)),
+		fmt.Sprintf("%s %s (%.1f%%)  %s %s", StyleFaint.Render("free float"), FormatShares(floatShares), floatPct, StyleFaint.Render("institucional"), FormatShares(institutionalShares)),
 		fmt.Sprintf("%s %s  %s %.1f%%", StyleFaint.Render("fundamento"), FormatMoney(target.FundamentalValue), StyleFaint.Render("volatilidade"), target.Volatility*100),
 		"",
 		StyleGold.Bold(true).Render("EMPRESAS NA BOLSA"),
@@ -134,12 +137,26 @@ func RenderModalTradeStock(w *domain.World, selectedCorpIdx int, isBuyMode bool,
 			qtyPills = append(qtyPills, StyleMuted.Render(" "+label+" "))
 		}
 	}
+	body = append(body, "", StyleGold.Bold(true).Render("QUANTIDADE"))
+	if width < 130 {
+		perLine := 3
+		if width >= 100 {
+			perLine = 4
+		}
+		for i := 0; i < len(qtyPills); i += perLine {
+			end := i + perLine
+			if end > len(qtyPills) {
+				end = len(qtyPills)
+			}
+			body = append(body, strings.Join(qtyPills[i:end], " "))
+		}
+	} else {
+		body = append(body, strings.Join(qtyPills, " "))
+	}
 	body = append(body,
-		"",
-		StyleGold.Bold(true).Render("QUANTIDADE"),
-		strings.Join(qtyPills, " "),
 		fmt.Sprintf("%s %s  %s +%.2f%%", StyleFaint.Render("custo estimado"), FormatMoney(orderCost), StyleFaint.Render("slippage"), slippage),
 		fmt.Sprintf("%s %s", StyleFaint.Render("tipo de ordem"), StyleGold.Render(orderModes[orderMode])),
+		StyleMuted.Render("10% garante assento no conselho · 50% assume o controle · compra usa free float e institucionais"),
 		"",
 		StyleMuted.Render("←/→ empresa   ↑/↓ quantidade   O tipo de ordem   G limite   Enter executar   Esc sair"),
 	)

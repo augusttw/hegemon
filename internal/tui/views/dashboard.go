@@ -103,6 +103,13 @@ func RenderDashboard(w *domain.World, cal calendar.Date, width int) string {
 		fmt.Sprintf("%s  %s  %s %d", StyleFaint.Render("Casa"), StyleText.Render(famName), StyleFaint.Render("prestígio"), famPrestige),
 		fmt.Sprintf("%s %s  %s %s", StyleFaint.Render("Fundo fiduciário"), FormatMoney(famTrust), StyleFaint.Render("gerações"), fmt.Sprintf("%d", famGens)),
 	)
+	monthWeeks := 4
+	if cal.Month%3 == 0 {
+		monthWeeks = 5
+	}
+	commandBody = append(commandBody,
+		StyleMuted.Render(fmt.Sprintf("Ciclo mensal: semana %d/%d · a receita entra no caixa no fechamento (N)", cal.Week, monthWeeks)),
+	)
 	if w.Tutorial.Enabled && !w.Tutorial.Completed {
 		title, lesson := tutorialLesson(w.Tutorial.Step)
 		commandBody = append(commandBody, "", StyleGold.Bold(true).Render("GUIA · "+title))
@@ -297,7 +304,7 @@ func formatCampaignRequirement(requirement campaign.Requirement) string {
 
 func tutorialLesson(step int) (string, string) {
 	lessons := [][2]string{
-		{"Leia o pulso antes de agir", "O painel reúne caixa, dívida, mandato e crises. Avance uma semana somente após revisar os alertas."},
+		{"Leia o pulso antes de agir", "A receita entra no caixa no fechamento mensal. Pressione N para avançar 4 semanas e ver o caixa crescer; n avança só uma semana."},
 		{"Construa um motor de caixa", "Abra Divisões, invista em capacidade, qualidade e distribuição. Fornecedores limitam a produção real."},
 		{"Proteja o controle", "Em Corporação, acompanhe cap table, dívida e conselho. Capital barato pode custar a companhia."},
 		{"Use a bolsa com tese", "Mercados têm fundamentos, volatilidade, ordens limitadas e short. Informação privilegiada cria risco regulatório."},

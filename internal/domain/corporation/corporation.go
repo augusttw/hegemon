@@ -369,24 +369,27 @@ type Corporation struct {
 	AnnualNetIncome int64  `json:"annual_net_income"`
 	// TrailingAnnualRevenue/TrailingAnnualNet are smoothed 12-month run-rates.
 	// They keep valuation and market power stable even early in the fiscal year.
-	TrailingAnnualRevenue   int64            `json:"trailing_annual_revenue"`
-	TrailingAnnualNet       int64            `json:"trailing_annual_net"`
-	QuarterRevenue          int64            `json:"quarter_revenue"`
-	QuarterNetIncome        int64            `json:"quarter_net_income"`
-	DividendsPaid           int64            `json:"dividends_paid"`
-	DividendPayoutPct       float64          `json:"dividend_payout_pct"` // 0.0, 0.10, 0.25, 0.50
-	PublicTrust             int              `json:"public_trust"`
-	GovAccess               int              `json:"gov_access"`
-	BrandRating             int              `json:"brand_rating"`
-	TechRating              int              `json:"tech_rating"`
-	SecurityRating          int              `json:"security_rating"`
-	CounterIntelRating      int              `json:"counter_intel_rating"`
-	CreditRating            string           `json:"credit_rating,omitempty"`
-	IsPubliclyTraded        bool             `json:"is_publicly_traded"`
-	IsBankrupt              bool             `json:"is_bankrupt"`
-	TotalShares             int64            `json:"total_shares"`
-	SharePrice              float64          `json:"share_price"`
-	FundamentalValue        int64            `json:"fundamental_value"`
+	TrailingAnnualRevenue int64   `json:"trailing_annual_revenue"`
+	TrailingAnnualNet     int64   `json:"trailing_annual_net"`
+	QuarterRevenue        int64   `json:"quarter_revenue"`
+	QuarterNetIncome      int64   `json:"quarter_net_income"`
+	DividendsPaid         int64   `json:"dividends_paid"`
+	DividendPayoutPct     float64 `json:"dividend_payout_pct"` // 0.0, 0.10, 0.25, 0.50
+	PublicTrust           int     `json:"public_trust"`
+	GovAccess             int     `json:"gov_access"`
+	BrandRating           int     `json:"brand_rating"`
+	TechRating            int     `json:"tech_rating"`
+	SecurityRating        int     `json:"security_rating"`
+	CounterIntelRating    int     `json:"counter_intel_rating"`
+	CreditRating          string  `json:"credit_rating,omitempty"`
+	IsPubliclyTraded      bool    `json:"is_publicly_traded"`
+	IsBankrupt            bool    `json:"is_bankrupt"`
+	TotalShares           int64   `json:"total_shares"`
+	SharePrice            float64 `json:"share_price"`
+	FundamentalValue      int64   `json:"fundamental_value"`
+	// InvestmentValue is the market value of minority/majority stakes held in
+	// other corporations. It is refreshed by the simulation before valuation.
+	InvestmentValue         int64            `json:"investment_value"`
 	PreviousClose           float64          `json:"previous_close"`
 	WeeklyVolume            int64            `json:"weekly_volume"`
 	Volatility              float64          `json:"volatility"`
@@ -518,7 +521,7 @@ func (c *Corporation) RecalculateValuation() {
 	}
 
 	rawVal := int64(float64(annualizedNet) * multiple)
-	bookValue := c.Cash - c.TotalDebt
+	bookValue := c.Cash - c.TotalDebt + c.InvestmentValue
 	for _, d := range c.Divisions {
 		scale := d.TrailingRevenue
 		if scale <= 0 {

@@ -998,14 +998,16 @@ func (c RepayDebtCommand) Execute(app *App) error {
 	if c.DebtIndex < 0 || c.DebtIndex >= len(corp.DebtFacilities) {
 		return fmt.Errorf("índice de dívida inválido")
 	}
-	if corp.Cash < c.Amount {
-		return fmt.Errorf("reservas de caixa insuficientes para amortizar dívida")
-	}
-
 	fac := &corp.DebtFacilities[c.DebtIndex]
 	actualRepay := c.Amount
 	if actualRepay > fac.Principal {
 		actualRepay = fac.Principal
+	}
+	if actualRepay <= 0 {
+		return fmt.Errorf("valor de amortização inválido")
+	}
+	if corp.Cash < actualRepay {
+		return fmt.Errorf("reservas de caixa insuficientes para amortizar dívida")
 	}
 	corp.Cash -= actualRepay
 	fac.Principal -= actualRepay
@@ -1067,7 +1069,9 @@ func (c ExpandInternationalDivisionCommand) Execute(app *App) error {
 		SectorID:          c.SectorID,
 		CountryID:         c.CountryID,
 		Revenue:           0,
-		OperatingExpense:  int64(float64(c.Capex) * 0.05),
+		OperatingExpense:  0,
+		AnnualCapacity:    c.Capex * 2,
+		TrailingRevenue:   c.Capex * 2,
 		ProfitMargin:      0.28,
 		QualityRating:     float64(corp.TechRating) * 0.9,
 		TechAdvantage:     float64(corp.TechRating),
@@ -1638,24 +1642,26 @@ func (c BuyStockCommand) Execute(app *App) error {
 		return fmt.Errorf("a empresa %s está em processo de falência", target.Name)
 	}
 	if !target.IsPubliclyTraded {
-		return fmt.Errorf("%s é uma empresa de capital fechado. Utilize negociação privada de participação", target.Name)
+		return fmt.Errorf("%s é uma empresa de capital fechado. Faça IPO na aba Corporação (I) ou use U para emitir ações", target.Name)
 	}
 	if c.Shares <= 0 {
 		return fmt.Errorf("quantidade de ações deve ser superior a zero")
 	}
 
 	floatShares := target.CapTable["Public Float"]
-	if floatShares <= 0 {
-		return fmt.Errorf("não há ações em circulação livre (Free Float) disponíveis para compra")
+	institutionalShares := target.CapTable["Institutional"]
+	availableShares := floatShares + institutionalShares
+	if availableShares <= 0 {
+		return fmt.Errorf("não há ações disponíveis para compra (free float e institucionais esgotados)")
 	}
 
 	sharesToBuy := c.Shares
-	if sharesToBuy > floatShares {
-		sharesToBuy = floatShares
+	if sharesToBuy > availableShares {
+		sharesToBuy = availableShares
 	}
 
-	pctOfFloat := float64(sharesToBuy) / float64(target.TotalShares+1)
-	effectivePrice := target.SharePrice * (1.0 + pctOfFloat*0.35)
+	pctOfTotal := float64(sharesToBuy) / float64(target.TotalShares+1)
+	effectivePrice := target.SharePrice * (1.0 + pctOfTotal*0.45)
 	if effectivePrice < 0.01 {
 		effectivePrice = 0.01
 	}
@@ -1684,8 +1690,19 @@ func (c BuyStockCommand) Execute(app *App) error {
 		player.Wealth -= totalCost
 	}
 
-	if err := target.TransferShares("Public Float", buyerID, sharesToBuy); err != nil {
-		return err
+	fromFloat := sharesToBuy
+	if fromFloat > floatShares {
+		fromFloat = floatShares
+	}
+	if fromFloat > 0 {
+		if err := target.TransferShares("Public Float", buyerID, fromFloat); err != nil {
+			return err
+		}
+	}
+	if remaining := sharesToBuy - fromFloat; remaining > 0 {
+		if err := target.TransferShares("Institutional", buyerID, remaining); err != nil {
+			return err
+		}
 	}
 
 	target.SharePrice = effectivePrice
@@ -1725,35 +1742,10 @@ func (c BuyStockCommand) Execute(app *App) error {
 		}
 	}
 
-	hasSeat := false
-	for _, m := range target.Board {
-		if m.PersonID == buyerID || m.RepresentingID == buyerID {
-			hasSeat = true
-			break
-		}
-	}
-	if !hasSeat && newPct >= 10.0 {
-		target.Board = append(target.Board, corporation.BoardMember{
-			PersonID:          buyerID,
-			SeatTitle:         "Conselheiro Representante de Bloco Acionário",
-			SharesOwned:       target.CapTable[buyerID],
-			Loyalty:           80,
-			Approval:          85,
-			IsPlayer:          (buyerID == player.ID),
-			Preference:        corporation.DirectorPrefGrowth,
-			Personality:       "Visionary",
-			Demands:           "Alinhamento estratégico com o bloco controlador.",
-			RepresentingID:    buyerID,
-			LastVoteRationale: "Assento conquistado por peso acionário relevante.",
-		})
-	}
-
-	if newPct >= 50.0 && target.CEO_ID != buyerID {
-		target.CEO_ID = buyerID
-		app.World.Archive.AddNews(app.Calendar.String(), "M&A e Controle Societário",
-			fmt.Sprintf("Nova Liderança: %s Assume Controle Majoritário de %s", player.FullName(), target.Name),
-			fmt.Sprintf("Aquisição acumulou %.1f%% do capital votante, consolidando o controle supremo da mesa diretora.", newPct),
-			"Global Financial Herald")
+	applyShareholderControl(app, target)
+	sim.RefreshCorporateInvestmentValues(app.World)
+	if playerCorp != nil {
+		playerCorp.RecalculateValuation()
 	}
 
 	app.World.Archive.AddChronicle(app.Calendar.Year, app.Calendar.Week, app.Calendar.String(),
@@ -1769,6 +1761,100 @@ func (c BuyStockCommand) Execute(app *App) error {
 	}
 
 	return nil
+}
+
+// applyShareholderControl keeps board seats, CEO control and subsidiary status
+// in sync with the player's combined personal + corporate stake.
+func applyShareholderControl(app *App, target *corporation.Corporation) {
+	if app == nil || app.World == nil || target == nil {
+		return
+	}
+	if target.ID == app.World.PlayerCorpID {
+		return
+	}
+	player := app.World.GetPlayer()
+	playerCorp := app.World.GetPlayerCorp()
+	if player == nil {
+		return
+	}
+	personalShares := target.CapTable[player.ID]
+	corpShares := int64(0)
+	if playerCorp != nil {
+		corpShares = target.CapTable[playerCorp.ID]
+	}
+	totalShares := personalShares + corpShares
+	totalPct := 0.0
+	if target.TotalShares > 0 {
+		totalPct = float64(totalShares) / float64(target.TotalShares) * 100
+	}
+	corpPct := 0.0
+	if playerCorp != nil && target.TotalShares > 0 {
+		corpPct = float64(corpShares) / float64(target.TotalShares) * 100
+	}
+
+	seatIndex := -1
+	for i := range target.Board {
+		member := &target.Board[i]
+		if member.PersonID == player.ID || member.RepresentingID == player.ID ||
+			(playerCorp != nil && member.RepresentingID == playerCorp.ID) {
+			seatIndex = i
+			break
+		}
+	}
+
+	if totalPct >= 10 {
+		title := "Conselheiro Representante do Investidor"
+		if totalPct >= 50 {
+			title = "Presidente do Conselho & Controlador"
+		}
+		if seatIndex == -1 {
+			target.Board = append(target.Board, corporation.BoardMember{
+				PersonID:          player.ID,
+				SeatTitle:         title,
+				SharesOwned:       totalShares,
+				Loyalty:           80,
+				Approval:          85,
+				IsPlayer:          true,
+				Preference:        corporation.DirectorPrefGrowth,
+				Personality:       "Visionary",
+				Demands:           "Alinhamento estratégico com o controlador.",
+				RepresentingID:    player.ID,
+				LastVoteRationale: "Assento conquistado por peso acionário relevante.",
+			})
+		} else {
+			member := &target.Board[seatIndex]
+			member.PersonID = player.ID
+			member.RepresentingID = player.ID
+			member.SharesOwned = totalShares
+			member.IsPlayer = true
+			member.SeatTitle = title
+			if member.Approval == 0 {
+				member.Approval = 80
+			}
+		}
+	} else if seatIndex != -1 {
+		target.Board = append(target.Board[:seatIndex], target.Board[seatIndex+1:]...)
+	}
+
+	if totalPct >= 50 {
+		previousCEO := target.CEO_ID
+		target.CEO_ID = player.ID
+		if corpPct >= 50 && playerCorp != nil {
+			target.ParentCorpID = playerCorp.ID
+		} else {
+			target.ParentCorpID = ""
+		}
+		if previousCEO != player.ID {
+			app.World.Archive.AddNews(app.Calendar.String(), "M&A e Controle Societário",
+				fmt.Sprintf("Nova Liderança: %s Assume Controle Majoritário de %s", player.FullName(), target.Name),
+				fmt.Sprintf("A posição combinada de %.1f%% do capital votante consolidou o controle da mesa diretora.", totalPct),
+				"Global Financial Herald")
+		}
+	} else {
+		if playerCorp != nil && target.ParentCorpID == playerCorp.ID {
+			target.ParentCorpID = ""
+		}
+	}
 }
 
 // SellStockCommand liquidates shares of an exchange-listed company back into the public float.
@@ -1839,19 +1925,10 @@ func (c SellStockCommand) Execute(app *App) error {
 
 	remainingShares := target.CapTable[sellerID]
 	remainingPct := target.GetOwnershipPercentage(sellerID)
-
-	if remainingPct < 10.0 {
-		var newBoard []corporation.BoardMember
-		for _, m := range target.Board {
-			if m.PersonID == sellerID || m.RepresentingID == sellerID {
-				if m.IsPlayer && target.ID == playerCorp.ID {
-					newBoard = append(newBoard, m)
-				}
-				continue
-			}
-			newBoard = append(newBoard, m)
-		}
-		target.Board = newBoard
+	applyShareholderControl(app, target)
+	sim.RefreshCorporateInvestmentValues(app.World)
+	if playerCorp != nil {
+		playerCorp.RecalculateValuation()
 	}
 
 	app.World.Archive.AddChronicle(app.Calendar.Year, app.Calendar.Week, app.Calendar.String(),

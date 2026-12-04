@@ -98,7 +98,7 @@ func situationEffects(e situation.SituationOptionEffects) []string {
 
 func renderCompactSituation(sit *situation.Situation, selectedOptionIdx, width, height int) string {
 	body := []string{
-		StyleMuted.Render(sit.Category + " · " + sit.Title),
+		StyleMuted.Render(sit.Category) + "  " + StyleText.Bold(true).Render(Truncate(sit.Title, width-14)),
 		fmt.Sprintf("%s %d/%d  %s %d semanas", StyleFaint.Render("etapa"), sit.Stage, sit.MaxStages, StyleFaint.Render("prazo"), sit.RemainingWeeks()),
 		"",
 	}

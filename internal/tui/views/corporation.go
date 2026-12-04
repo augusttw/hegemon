@@ -50,7 +50,7 @@ func RenderCorporation(w *domain.World, selectedDebtIdx int, width int) string {
 	}
 	head := []string{
 		fmt.Sprintf("%s  %s", StyleText.Bold(true).Render(corp.Name), StyleMuted.Render(corp.Ticker)),
-		fmt.Sprintf("%s  %s  %s", statusBadge, StyleFaint.Render("Rating "+corp.EvaluateCreditRating()), levBadge),
+		fmt.Sprintf("%s  ·  %s  ·  %s", statusBadge, StyleFaint.Render("rating "+corp.EvaluateCreditRating()), levBadge),
 		"",
 	}
 	head = append(head, StatGrid(width-4, statCols(width), [][2]string{

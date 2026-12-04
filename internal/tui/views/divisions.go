@@ -65,7 +65,7 @@ func RenderDivisions(w *domain.World, selectedIndex int, width int) string {
 				demandWeek = int64(float64(m.AnnualMarketSize) / 52 * (m.MarketShares[corp.ID] / 100))
 			}
 			body = append(body,
-				fmt.Sprintf("%s[%d] %s  %s  %s", cursor, i+1, name, StyleFaint.Render(country), strategy),
+				fmt.Sprintf("%s[%d] %s  ·  %s  ·  %s", cursor, i+1, name, StyleFaint.Render(country), strategy),
 				fmt.Sprintf("    %s %s  %s %s  %s %s  %s %s",
 					StyleFaint.Render("Qualidade"), MiniGauge(div.QualityRating, 7),
 					StyleFaint.Render("Tech"), MiniGauge(div.TechAdvantage, 7),

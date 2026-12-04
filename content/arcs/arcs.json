@@ -1,0 +1,839 @@
+[
+  {
+    "id": "arc_nemesis_ascension",
+    "title": "A Ascensão do Nêmesis",
+    "category": "Rivalidade",
+    "start_week": 26,
+    "requires_nemesis": true,
+    "chapters": [
+      {
+        "id": "ch1",
+        "title": "O Primeiro Aviso",
+        "context": "Um dossiê anônimo circula entre bancos de investimento acusando sua empresa de maquiar margens. A assinatura digital aponta para o grupo do seu arqui-rival, que nega envolvimento com um sorriso.",
+        "known_info": [
+          "O material foi distribuído a pelo menos quatro instituições financeiras.",
+          "O rival tem histórico de contratar ex-auditores e jornalistas investigativos."
+        ],
+        "uncertain_info": [
+          "Parte do dossiê pode ser verdadeira (Confiança: 45%)."
+        ],
+        "deadline_weeks": 5,
+        "options": [
+          {
+            "id": "arc_nemesis_ch1_counter",
+            "label": "Contra-atacar com um dossiê próprio ($8M)",
+            "description": "Mobiliza a inteligência corporativa para expor os passivos do rival antes que a narrativa se consolide.",
+            "risk_pct": 30,
+            "risk_consequence": "o contra-dossiê foi desmentido e reforçou a imagem de retaliação.",
+            "min_cash": 8000000,
+            "effects": {
+              "cost": 8000000,
+              "public_trust_delta": 3,
+              "counter_intel_gain": 5,
+              "board_approval_delta": 4
+            },
+            "narrative_outcome": "O contra-ataque mudou o foco do noticiário e comprou tempo para o conselho."
+          },
+          {
+            "id": "arc_nemesis_ch1_audit",
+            "label": "Abrir auditoria independente e transparency total",
+            "description": "Aceita o escrutínio e transforma a crise em prova de governança.",
+            "risk_pct": 10,
+            "risk_consequence": "a auditoria encontrou inconsistências menores que viraram manchete.",
+            "effects": {
+              "public_trust_delta": 6,
+              "board_approval_delta": 3,
+              "margin_delta": -0.01
+            },
+            "narrative_outcome": "A transparência desarmou o dossiê e fortaleceu sua reputação institucional."
+          }
+        ]
+      },
+      {
+        "id": "ch2",
+        "title": "A Guerra das Mesas",
+        "context": "O rival cortou preços no seu setor principal e está drenando clientes corporativos. A diretoria comercial quer resposta imediata; o conselho teme uma espiral de margem.",
+        "known_info": [
+          "O rival tem caixa para sustentar a guerra por até três trimestres.",
+          "Seus dois maiores clientes sinalizaram renegociação."
+        ],
+        "uncertain_info": [
+          "O rival pode estar alavancado e sem fôlego real (Confiança: 55%)."
+        ],
+        "deadline_weeks": 4,
+        "options": [
+          {
+            "id": "arc_nemesis_ch2_pricewar",
+            "label": "Entrar na guerra de preços e defender participação",
+            "description": "Iguala o corte rival para não perder clientes, aceitando margem menor.",
+            "risk_pct": 35,
+            "risk_consequence": "a guerra de preços virou uma sangria de margem nos dois lados.",
+            "effects": {
+              "margin_delta": -0.04,
+              "capacity_boost_pct": 0.03,
+              "board_approval_delta": 2
+            },
+            "narrative_outcome": "A defesa de participação segurou os clientes, mas o trimestre fechou com margem comprimida."
+          },
+          {
+            "id": "arc_nemesis_ch2_excellence",
+            "label": "Ignorar o preço e investir em qualidade e serviço ($15M)",
+            "description": "Compete por valor em vez de preço, apostando que o cliente corporativo não troca por centavos.",
+            "risk_pct": 25,
+            "risk_consequence": "parte da base migrou para o rival antes do diferencial ficar visível.",
+            "min_cash": 15000000,
+            "effects": {
+              "cost": 15000000,
+              "margin_delta": 0.02,
+              "board_approval_delta": -2
+            },
+            "narrative_outcome": "A aposta em valor preservou a margem e reposicionou a marca acima da guerra de preços."
+          },
+          {
+            "id": "arc_nemesis_ch2_supplier",
+            "label": "Comprar o fornecedor exclusivo do rival ($25M)",
+            "description": "Ataque à cadeia de suprimentos: quem controla o insumo dita o ritmo da guerra.",
+            "risk_pct": 30,
+            "risk_consequence": "a aquisição foi contestada e gerou custo jurídico e atraso de entrega.",
+            "min_cash": 25000000,
+            "effects": {
+              "cost": 25000000,
+              "supply_resilience_gain": 25,
+              "target_rivalry_delta": 20,
+              "board_approval_delta": 5
+            },
+            "narrative_outcome": "O fornecedor exclusivo passou ao seu controle e o rival perdeu previsibilidade de insumo."
+          }
+        ]
+      },
+      {
+        "id": "ch3",
+        "title": "O Confronto Final",
+        "context": "A disputa chegou ao conselho do rival. Um grupo de acionistas dissidentes oferece apoio para destituir o CEO que declarou guerra a você — em troca de concessões estratégicas.",
+        "known_info": [
+          "Os dissidentes controlam cerca de 18% das ações do rival.",
+          "O rival preparou uma defesa jurídica e uma cláusula de poison pill."
+        ],
+        "uncertain_info": [
+          "Os dissidentes podem estar negociando com os dois lados (Confiança: 50%)."
+        ],
+        "deadline_weeks": 6,
+        "options": [
+          {
+            "id": "arc_nemesis_ch3_coup",
+            "label": "Financiar a moção e destituir o CEO rival ($40M)",
+            "description": "Compra o conselho rival e encerra a guerra na origem.",
+            "risk_pct": 45,
+            "risk_consequence": "a moção falhou por pouco e o CEO rival saiu mais forte, prometendo vingança.",
+            "min_cash": 40000000,
+            "effects": {
+              "cost": 40000000,
+              "gov_access_delta": 5,
+              "prestige_delta": 8,
+              "target_rivalry_delta": 25,
+              "board_approval_delta": 6
+            },
+            "narrative_outcome": "A moção venceu por margem apertada. O CEO rival foi destituído e a guerra perdeu seu arquiteto."
+          },
+          {
+            "id": "arc_nemesis_ch3_settlement",
+            "label": "Negociar um armistício com divisão de mercados",
+            "description": "Encerra a guerra com um acordo que reconhece sua liderança em parte do setor.",
+            "risk_pct": 15,
+            "risk_consequence": "o rival usou o acordo para se reposicionar e violou a letra do tratado.",
+            "effects": {
+              "prestige_delta": 5,
+              "public_trust_delta": 4,
+              "margin_delta": 0.01
+            },
+            "narrative_outcome": "O armistício foi assinado. O mercado passou a operar com fronteiras claras entre os dois grupos."
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "arc_state_capture",
+    "title": "A Captura do Estado",
+    "category": "Política",
+    "start_week": 60,
+    "min_valuation": 150000000,
+    "chapters": [
+      {
+        "id": "ch1",
+        "title": "O Projeto de Lei",
+        "context": "Um projeto de lei sobre barreiras setoriais entrou na pauta. O relator é um velho conhecido seu — e um empresário rival já ofereceu financiamento de campanha para que a lei passe com emendas que o beneficiam.",
+        "known_info": [
+          "A lei pode elevar barreiras de entrada no seu setor.",
+          "O relator precisa de apoio público para sobreviver à comissão."
+        ],
+        "uncertain_info": [
+          "O rival pode estar blefando sobre o valor do financiamento (Confiança: 60%)."
+        ],
+        "deadline_weeks": 5,
+        "options": [
+          {
+            "id": "arc_state_ch1_lobby",
+            "label": "Financiar uma campanha de apoio à lei ($20M)",
+            "description": "Compra espaço na agenda do relator e garante emendas favoráveis.",
+            "risk_pct": 25,
+            "risk_consequence": "o financiamento vazou e virou escândalo de tráfico de influência.",
+            "min_cash": 20000000,
+            "effects": {
+              "cost": 20000000,
+              "gov_access_delta": 8,
+              "public_trust_delta": -4,
+              "board_approval_delta": 3
+            },
+            "narrative_outcome": "A lei avançou com sua marca: barreiras mais altas e um mercado mais previsível para quem já está dentro."
+          },
+          {
+            "id": "arc_state_ch1_public",
+            "label": "Mobilizar a opinião pública contra as emendas",
+            "description": "Aposta na transparência e na imprensa para desidratar o projeto.",
+            "risk_pct": 30,
+            "risk_consequence": "a opinião pública se voltou contra o setor inteiro, inclusive contra você.",
+            "effects": {
+              "public_trust_delta": 8,
+              "gov_access_delta": -5,
+              "prestige_delta": 4
+            },
+            "narrative_outcome": "A pressão pública desidratou o projeto, mas custou acesso ao relator."
+          }
+        ]
+      },
+      {
+        "id": "ch2",
+        "title": "A Comissão",
+        "context": "O projeto travou na comissão. O relator exige um cargo no conselho de uma estatal para destravar a votação. Do outro lado, um senador independente ameaça pedir investigação sobre o financiamento rival.",
+        "known_info": [
+          "O relator controla três votos decisivos.",
+          "O senador independente tem reputação de não se vender."
+        ],
+        "uncertain_info": [
+          "O rival pode ter comprado o senador antes de você (Confiança: 40%)."
+        ],
+        "deadline_weeks": 5,
+        "options": [
+          {
+            "id": "arc_state_ch2_deal",
+            "label": "Fechar o acordo e indicar um executivo ao conselho estatal",
+            "description": "Entrega poder formal em troca da votação favorável.",
+            "risk_pct": 35,
+            "risk_consequence": "o executivo indicado foi rejeitado publicamente e o acordo virou passivo.",
+            "effects": {
+              "gov_access_delta": 10,
+              "prestige_delta": -3,
+              "board_approval_delta": -4
+            },
+            "narrative_outcome": "O acordo destravou a comissão; sua influência formal no Estado deu um salto."
+          },
+          {
+            "id": "arc_state_ch2_whistle",
+            "label": "Vazar o financiamento rival e queimar o acordo",
+            "description": "Troca o acordo por uma vitória moral e uma investigação contra o adversário.",
+            "risk_pct": 40,
+            "risk_consequence": "o vazamento foi rastreado até sua empresa e gerou uma investigação própria.",
+            "effects": {
+              "public_trust_delta": 10,
+              "gov_access_delta": -4,
+              "counter_intel_gain": 6,
+              "prestige_delta": 6
+            },
+            "narrative_outcome": "O escândalo atingiu o rival e a lei foi reescrita sob nova correlação de forças."
+          }
+        ]
+      },
+      {
+        "id": "ch3",
+        "title": "O Voto",
+        "context": "É o dia da votação. Seu telefonema ainda pode mudar o resultado. O rival também está na linha, com um cheque maior e uma promessa de impunidade que você não pode igualar.",
+        "known_info": [
+          "A diferença é de dois votos.",
+          "Um parlamentar decisivo está indeciso e teme represálias do eleitorado."
+        ],
+        "uncertain_info": [
+          "O rival pode retirar a oferta no último minuto (Confiança: 35%)."
+        ],
+        "deadline_weeks": 3,
+        "options": [
+          {
+            "id": "arc_state_ch3_buy",
+            "label": "Garantir o voto com um pacote de investimentos locais ($30M)",
+            "description": "Compra o eleitorado do parlamentar com fábrica, empregos e infraestrutura.",
+            "risk_pct": 30,
+            "risk_consequence": "o pacote foi denunciado como compra de voto e manchou a vitória.",
+            "min_cash": 30000000,
+            "effects": {
+              "cost": 30000000,
+              "gov_access_delta": 12,
+              "public_trust_delta": 2,
+              "board_approval_delta": 5
+            },
+            "narrative_outcome": "A lei passou por dois votos. O Estado agora opera sob regras que você ajudou a escrever."
+          },
+          {
+            "id": "arc_state_ch3_principles",
+            "label": "Manter a posição e aceitar o resultado das urnas",
+            "description": "Recusa a compra de voto e joga a decisão para o processo democrático.",
+            "risk_pct": 50,
+            "risk_consequence": "a lei foi aprovada com emendas que prejudicam diretamente seu setor.",
+            "effects": {
+              "public_trust_delta": 8,
+              "prestige_delta": 5,
+              "gov_access_delta": -3
+            },
+            "narrative_outcome": "A lei passou sem suas emendas, mas sua recusa em comprar votos virou parte da sua lenda."
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "arc_bubble",
+    "title": "A Bolha",
+    "category": "Mercado",
+    "start_week": 85,
+    "requires_public": true,
+    "chapters": [
+      {
+        "id": "ch1",
+        "title": "Euforia",
+        "context": "Sua ação subiu 60% em um trimestre. Analistas inventam métricas novas para justificar o múltiplo, bancos oferecem crédito barato e o conselho quer emitir mais capital no pico.",
+        "known_info": [
+          "O múltiplo está 2,4x acima da média histórica do setor.",
+          "A emissão no pico diluiria sua participação, mas encheria o caixa."
+        ],
+        "uncertain_info": [
+          "O pico pode durar mais dois trimestres (Confiança: 40%)."
+        ],
+        "deadline_weeks": 4,
+        "options": [
+          {
+            "id": "arc_bubble_ch1_issue",
+            "label": "Emitir ações no pico e capitalizar barato",
+            "description": "Usa a euforia para levantar caixa antes que o mercado acorde.",
+            "risk_pct": 20,
+            "risk_consequence": "a emissão saiu com desconto e sinalizou que o controlador não acreditava no preço.",
+            "effects": {
+              "cash_gain": 80000000,
+              "dilute_player_pct": 0.08,
+              "board_approval_delta": 5
+            },
+            "narrative_outcome": "O caixa entrou antes do ajuste. O preço caiu depois, mas a empresa estava capitalizada."
+          },
+          {
+            "id": "arc_bubble_ch1_hold",
+            "label": "Manter o capital fechado e defender o múltiplo",
+            "description": "Aposta que a história de crescimento é real e não precisa de capital novo.",
+            "risk_pct": 30,
+            "risk_consequence": "o mercado leu a recusa como falta de confiança e iniciou a correção.",
+            "effects": {
+              "board_approval_delta": -3,
+              "public_trust_delta": 2
+            },
+            "narrative_outcome": "Você manteve o controle total e apostou no crescimento orgânico."
+          }
+        ]
+      },
+      {
+        "id": "ch2",
+        "title": "A Primeira Rachadura",
+        "context": "Um fundo ativista publicou um relatório questionando a receita recorrente. A ação caiu 18% em três dias. O conselho quer recomprar ações; os bancos querem garantias.",
+        "known_info": [
+          "O fundo tem histórico de acertar correções de múltiplo.",
+          "Sua dívida de curto prazo vence em dois trimestres."
+        ],
+        "uncertain_info": [
+          "O relatório pode conter erros factuais exploráveis (Confiança: 60%)."
+        ],
+        "deadline_weeks": 3,
+        "options": [
+          {
+            "id": "arc_bubble_ch2_buyback",
+            "label": "Recomprar ações e sinalizar confiança ($50M)",
+            "description": "Usa o caixa para sustentar o preço e reduzir a participação em circulação.",
+            "risk_pct": 35,
+            "risk_consequence": "o caixa foi consumido e a ação continuou caindo, deixando a empresa exposta.",
+            "min_cash": 50000000,
+            "effects": {
+              "cost": 50000000,
+              "player_shares_gain": 0.04,
+              "board_approval_delta": 4
+            },
+            "narrative_outcome": "A recompra sustentou o preço e aumentou sua fatia, mas reduziu o colchão de liquidez."
+          },
+          {
+            "id": "arc_bubble_ch2_refute",
+            "label": "Refutar o relatório com auditoria pública ($10M)",
+            "description": "Enfrenta o fundo com números e transparência.",
+            "risk_pct": 25,
+            "risk_consequence": "a auditoria confirmou parte das críticas e deu munição ao fundo.",
+            "min_cash": 10000000,
+            "effects": {
+              "cost": 10000000,
+              "public_trust_delta": 5,
+              "board_approval_delta": 2,
+              "margin_delta": -0.01
+            },
+            "narrative_outcome": "A auditoria desarmou o relatório e restaurou parte da credibilidade."
+          }
+        ]
+      },
+      {
+        "id": "ch3",
+        "title": "A Queda",
+        "context": "A correção virou crash. O mercado fechou a janela de crédito para o setor. Agora é hora de decidir o que salvar: a empresa, o controle ou a narrativa.",
+        "known_info": [
+          "O caixa cobre cerca de nove meses no ritmo atual.",
+          "Ativos estratégicos podem ser vendidos com desconto ou protegidos."
+        ],
+        "uncertain_info": [
+          "Um comprador soberano pode aparecer nos próximos meses (Confiança: 30%)."
+        ],
+        "deadline_weeks": 4,
+        "options": [
+          {
+            "id": "arc_bubble_ch3_survive",
+            "label": "Cortar custos e proteger o caixa",
+            "description": "Encolhe a operação para atravessar o inverno de crédito.",
+            "risk_pct": 20,
+            "risk_consequence": "os cortes atingiram a capacidade de recuperação quando o mercado voltou.",
+            "effects": {
+              "margin_delta": 0.03,
+              "public_trust_delta": -4,
+              "board_approval_delta": 3
+            },
+            "narrative_outcome": "A empresa encolheu, sobreviveu e saiu da bolha com o balanço intacto."
+          },
+          {
+            "id": "arc_bubble_ch3_sell",
+            "label": "Vender uma divisão estratégica para um soberano ($60M)",
+            "description": "Troca parte do império por liquidez imediata e um parceiro poderoso.",
+            "risk_pct": 35,
+            "risk_consequence": "o comprador impôs condições que limitaram sua autonomia futura.",
+            "effects": {
+              "cash_gain": 60000000,
+              "prestige_delta": -3,
+              "gov_access_delta": 6,
+              "capacity_boost_pct": -0.05
+            },
+            "narrative_outcome": "A venda garantiu liquidez e um aliado estatal, ao custo de parte do controle operacional."
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "arc_succession",
+    "title": "Guerra de Sucessão",
+    "category": "Dinastia",
+    "start_week": 120,
+    "chapters": [
+      {
+        "id": "ch1",
+        "title": "O Testamento",
+        "context": "Sua idade avançou e os herdeiros começaram a se posicionar. O conselho familiar exige clareza sobre quem comandará o império — e dois ramos já contrataram advogados.",
+        "known_info": [
+          "Uma disputa aberta pode fragmentar o controle acionário.",
+          "O ramo mais jovem tem apoio dos executivos; o mais velho controla os bancos."
+        ],
+        "uncertain_info": [
+          "Um dos herdeiros pode estar disposto a vender a parte dele (Confiança: 45%)."
+        ],
+        "deadline_weeks": 6,
+        "options": [
+          {
+            "id": "arc_succession_ch1_will",
+            "label": "Impor um herdeiro único e blindar o testamento ($10M)",
+            "description": "Centraliza o controle e paga por estrutura jurídica robusta.",
+            "risk_pct": 25,
+            "risk_consequence": "os outros herdeiros contestaram o testamento e abriram uma guerra judicial.",
+            "min_cash": 10000000,
+            "effects": {
+              "cost": 10000000,
+              "prestige_delta": 5,
+              "board_approval_delta": 4
+            },
+            "narrative_outcome": "O testamento foi blindado. O império teria um único comando, mas as feridas familiares ficaram abertas."
+          },
+          {
+            "id": "arc_succession_ch1_council",
+            "label": "Criar um conselho de herdeiros com voto ponderado",
+            "description": "Divide o poder formalmente e tenta preservar a coesão.",
+            "risk_pct": 30,
+            "risk_consequence": "o conselho virou um parlamento de vaidades e paralisou decisões.",
+            "effects": {
+              "prestige_delta": 3,
+              "board_approval_delta": 2,
+              "gov_access_delta": 2
+            },
+            "narrative_outcome": "O conselho de herdeiros foi instalado, trocando risco de ruptura por lentidão decisória."
+          }
+        ]
+      },
+      {
+        "id": "ch2",
+        "title": "O Ataque dos Ramos",
+        "context": "Um ramo da família vendeu parte das ações para um fundo hostil. O conselho da empresa agora tem um bloco que não responde à dinastia. Seu herdeiro favorito pede poder para reagir.",
+        "known_info": [
+          "O fundo comprou 9% do capital.",
+          "A holding familiar ainda controla 41%, mas precisa de aliados."
+        ],
+        "uncertain_info": [
+          "O fundo pode estar comprando para o seu arqui-rival (Confiança: 40%)."
+        ],
+        "deadline_weeks": 5,
+        "options": [
+          {
+            "id": "arc_succession_ch2_buyback",
+            "label": "Recomprar as ações do ramo dissidente ($35M)",
+            "description": "Paga para reunificar a família e isolar o fundo.",
+            "risk_pct": 20,
+            "risk_consequence": "o ramo aceitou o dinheiro e continuou articulando nos bastidores.",
+            "min_cash": 35000000,
+            "effects": {
+              "cost": 35000000,
+              "player_shares_gain": 0.05,
+              "prestige_delta": 4,
+              "board_approval_delta": 6
+            },
+            "narrative_outcome": "As ações voltaram para a família e o fundo perdeu o braço interno."
+          },
+          {
+            "id": "arc_succession_ch2_expose",
+            "label": "Expor o acordo do ramo com o fundo hostil",
+            "description": "Transforma a disputa societária em questão de lealdade familiar.",
+            "risk_pct": 35,
+            "risk_consequence": "a exposição pública humilhou a família e fortaleceu o discurso do fundo.",
+            "effects": {
+              "public_trust_delta": 3,
+              "prestige_delta": -5,
+              "board_approval_delta": -2,
+              "counter_intel_gain": 4
+            },
+            "narrative_outcome": "O ramo foi isolado, mas o nome da família saiu arranhado da disputa."
+          }
+        ]
+      },
+      {
+        "id": "ch3",
+        "title": "A Passagem",
+        "context": "O conselho familiar se reúne para a decisão final. Seu herdeiro favorito tem carisma, mas pouca experiência; o mais velho tem experiência, mas quer desmontar parte do império.",
+        "known_info": [
+          "A decisão precisa de maioria da holding.",
+          "O herdeiro favorito já tem plano de sucessão pronto."
+        ],
+        "uncertain_info": [
+          "O herdeiro experiente pode aceitar um papel subordinado (Confiança: 50%)."
+        ],
+        "deadline_weeks": 5,
+        "options": [
+          {
+            "id": "arc_succession_ch3_favorite",
+            "label": "Nomear o herdeiro favorito e dar a ele um conselho executivo",
+            "description": "Aposta na renovação com uma rede de proteção.",
+            "risk_pct": 30,
+            "risk_consequence": "o herdeiro se ressentiu da tutela e demitiu os conselheiros no primeiro ano.",
+            "effects": {
+              "prestige_delta": 6,
+              "board_approval_delta": 4,
+              "gov_access_delta": 3
+            },
+            "narrative_outcome": "O herdeiro assumiu com mandato claro e o império entrou na nova geração com continuidade."
+          },
+          {
+            "id": "arc_succession_ch3_veteran",
+            "label": "Entregar ao herdeiro experiente com poder para reestruturar",
+            "description": "Prioriza estabilidade e eficiência sobre renovação.",
+            "risk_pct": 25,
+            "risk_consequence": "a reestruturação cortou ativos estratégicos e enfraqueceu o grupo no longo prazo.",
+            "effects": {
+              "cost": 0,
+              "margin_delta": 0.02,
+              "board_approval_delta": 6,
+              "prestige_delta": -2
+            },
+            "narrative_outcome": "O herdeiro experiente assumiu e reorganizou o grupo em torno de eficiência."
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "arc_tech_race",
+    "title": "Corrida Tecnológica",
+    "category": "Tecnologia",
+    "start_week": 40,
+    "chapters": [
+      {
+        "id": "ch1",
+        "title": "O Anúncio",
+        "context": "Um laboratório rival anunciou um protótipo que pode tornar sua principal linha obsoleta em dois anos. A imprensa já chama de 'o novo padrão'. Seu CTO quer resposta imediata.",
+        "known_info": [
+          "O protótipo rival ainda não passou de escala laboratorial.",
+          "Sua equipe estima 18 meses para alcançar um resultado competitivo."
+        ],
+        "uncertain_info": [
+          "O anúncio pode ser um blefe para levantar capital (Confiança: 55%)."
+        ],
+        "deadline_weeks": 5,
+        "options": [
+          {
+            "id": "arc_tech_ch1_race",
+            "label": "Dobrar a aposta e financiar um programa acelerado ($25M)",
+            "description": "Compra tempo de laboratório, talentos e equipamentos para encurtar a corrida.",
+            "risk_pct": 30,
+            "risk_consequence": "o programa acelerado gastou o orçamento sem alcançar o marco prometido.",
+            "min_cash": 25000000,
+            "effects": {
+              "cost": 25000000,
+              "tech_bonus": 10,
+              "margin_delta": -0.01,
+              "board_approval_delta": 3
+            },
+            "narrative_outcome": "O programa acelerado colocou sua equipe de volta na fronteira tecnológica."
+          },
+          {
+            "id": "arc_tech_ch1_acquire",
+            "label": "Comprar o laboratório rival antes que ele escale ($40M)",
+            "description": "Elimina o concorrente e absorve a propriedade intelectual.",
+            "risk_pct": 40,
+            "risk_consequence": "o laboratório recusou a oferta e vazou a tentativa para a imprensa.",
+            "min_cash": 40000000,
+            "effects": {
+              "cost": 40000000,
+              "tech_bonus": 8,
+              "capacity_boost_pct": 0.04,
+              "prestige_delta": 4
+            },
+            "narrative_outcome": "A aquisição incorporou o protótipo e eliminou a ameaça na origem."
+          }
+        ]
+      },
+      {
+        "id": "ch2",
+        "title": "O Gargalo",
+        "context": "O programa enfrenta um gargalo de insumos críticos. O fornecedor global está priorizando outro cliente — possivelmente o rival. Sua produção pode parar em oito semanas.",
+        "known_info": [
+          "O insumo crítico tem apenas dois fornecedores viáveis no mundo.",
+          "Estoque atual cobre seis semanas."
+        ],
+        "uncertain_info": [
+          "Um fornecedor secundário pode aceitar contrato emergencial (Confiança: 60%)."
+        ],
+        "deadline_weeks": 4,
+        "options": [
+          {
+            "id": "arc_tech_ch2_secure",
+            "label": "Pagar prêmio de exclusividade ao fornecedor ($18M)",
+            "description": "Garante o insumo e tira o rival da fila.",
+            "risk_pct": 20,
+            "risk_consequence": "o fornecedor aceitou o prêmio e descumpriu parte do volume prometido.",
+            "min_cash": 18000000,
+            "effects": {
+              "cost": 18000000,
+              "supply_resilience_gain": 30,
+              "board_approval_delta": 3
+            },
+            "narrative_outcome": "A exclusividade garantiu o insumo e travou a produção rival."
+          },
+          {
+            "id": "arc_tech_ch2_redesign",
+            "label": "Redesenhar o produto para dispensar o insumo ($12M)",
+            "description": "Solução de engenharia que troca dependência por tempo de mercado.",
+            "risk_pct": 35,
+            "risk_consequence": "o redesenho atrasou o lançamento e abriu espaço para o rival.",
+            "min_cash": 12000000,
+            "effects": {
+              "cost": 12000000,
+              "tech_bonus": 6,
+              "margin_delta": 0.01,
+              "supply_resilience_gain": 15
+            },
+            "narrative_outcome": "O redesenho eliminou a dependência e criou uma arquitetura proprietária."
+          }
+        ]
+      },
+      {
+        "id": "ch3",
+        "title": "O Padrão",
+        "context": "Sua tecnologia está pronta para escala, mas o mercado ainda debate qual padrão adotar. Um consórcio internacional oferece certificação em troca de licenciamento aberto. O rival pressiona pelo padrão dele.",
+        "known_info": [
+          "A certificação abre mercados regulados e contratos públicos.",
+          "O licenciamento aberto reduz margem por unidade, mas acelera adoção."
+        ],
+        "uncertain_info": [
+          "O consórcio pode escolher o padrão rival se você recusar (Confiança: 65%)."
+        ],
+        "deadline_weeks": 5,
+        "options": [
+          {
+            "id": "arc_tech_ch3_open",
+            "label": "Aceitar o licenciamento aberto e virar o padrão",
+            "description": "Troca exclusividade por escala e influência regulatória.",
+            "risk_pct": 25,
+            "risk_consequence": "a adoção veio, mas a commoditização comprimiu sua margem mais que o previsto.",
+            "effects": {
+              "tech_bonus": 8,
+              "margin_delta": -0.03,
+              "gov_access_delta": 6,
+              "prestige_delta": 6
+            },
+            "narrative_outcome": "Seu padrão foi adotado internacionalmente e virou a base da próxima geração de produtos."
+          },
+          {
+            "id": "arc_tech_ch3_closed",
+            "label": "Manter proprietário e vender como premium",
+            "description": "Aposta na margem alta e no controle da cadeia.",
+            "risk_pct": 35,
+            "risk_consequence": "o consórcio adotou o padrão rival e seu produto virou nicho.",
+            "effects": {
+              "tech_bonus": 4,
+              "margin_delta": 0.04,
+              "board_approval_delta": 4
+            },
+            "narrative_outcome": "O produto permaneceu premium e proprietário, com margens altas em um mercado menor."
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "arc_foreign_shadow",
+    "title": "Sombra Estrangeira",
+    "category": "Geopolítica",
+    "start_week": 100,
+    "chapters": [
+      {
+        "id": "ch1",
+        "title": "O Fundo Soberano",
+        "context": "Um fundo soberano estrangeiro começou a comprar participações em empresas do seu setor. A inteligência suspeita que o objetivo não é financeiro, mas estratégico: controlar a cadeia de insumos críticos.",
+        "known_info": [
+          "O fundo já tem 6% de um fornecedor seu.",
+          "O país de origem tem histórico de usar empresas como instrumento de Estado."
+        ],
+        "uncertain_info": [
+          "O fundo pode estar agindo a pedido do seu arqui-rival (Confiança: 35%)."
+        ],
+        "deadline_weeks": 5,
+        "options": [
+          {
+            "id": "arc_foreign_ch1_counter",
+            "label": "Comprar participação no mesmo fornecedor ($20M)",
+            "description": "Entra no capital para bloquear o avanço silencioso.",
+            "risk_pct": 25,
+            "risk_consequence": "a compra iniciou uma disputa de controle que elevou o preço do ativo.",
+            "min_cash": 20000000,
+            "effects": {
+              "cost": 20000000,
+              "supply_resilience_gain": 20,
+              "gov_access_delta": 3
+            },
+            "narrative_outcome": "Sua participação bloqueou o avanço do fundo e preservou o acesso ao insumo."
+          },
+          {
+            "id": "arc_foreign_ch1_lobby",
+            "label": "Pedir revisão de investimento estrangeiro ao governo",
+            "description": "Usa o Estado para barrar a aquisição por segurança nacional.",
+            "risk_pct": 30,
+            "risk_consequence": "a revisão foi arquivada e o governo sinalizou que não quer conflito diplomático.",
+            "effects": {
+              "gov_access_delta": 6,
+              "public_trust_delta": 4,
+              "target_rivalry_delta": 10
+            },
+            "narrative_outcome": "O governo abriu revisão e o fundo foi obrigado a reduzir o ritmo de compra."
+          }
+        ]
+      },
+      {
+        "id": "ch2",
+        "title": "A Sanção",
+        "context": "O país do fundo sofreu sanções internacionais. Fornecedores ligados a ele estão congelados. Sua cadeia depende parcialmente desses insumos e o preço spot disparou.",
+        "known_info": [
+          "Sanções podem cortar até 30% da sua oferta de insumos.",
+          "Existe um fornecedor alternativo em outro país, com prêmio de 25%."
+        ],
+        "uncertain_info": [
+          "As sanções podem ser suspensas em 90 dias (Confiança: 40%)."
+        ],
+        "deadline_weeks": 4,
+        "options": [
+          {
+            "id": "arc_foreign_ch2_alternative",
+            "label": "Contratar o fornecedor alternativo mesmo com prêmio ($22M)",
+            "description": "Paga mais para manter a produção e reduzir exposição geopolítica.",
+            "risk_pct": 20,
+            "risk_consequence": "o fornecedor alternativo não conseguiu escalar e entregou abaixo do contrato.",
+            "min_cash": 22000000,
+            "effects": {
+              "cost": 22000000,
+              "supply_resilience_gain": 35,
+              "margin_delta": -0.02
+            },
+            "narrative_outcome": "A cadeia foi diversificada e a produção atravessou a crise sem parar."
+          },
+          {
+            "id": "arc_foreign_ch2_hoard",
+            "label": "Comprar estoque no mercado spot e especular",
+            "description": "Aposta na alta dos preços e estoca o insumo crítico.",
+            "risk_pct": 45,
+            "risk_consequence": "as sanções foram suspensas e o estoque perdeu valor.",
+            "effects": {
+              "cash_gain": 5000000,
+              "margin_delta": -0.01,
+              "supply_resilience_gain": 15,
+              "board_approval_delta": -2
+            },
+            "narrative_outcome": "O estoque garantiu a produção, mas a aposta especulativa dividiu o conselho."
+          }
+        ]
+      },
+      {
+        "id": "ch3",
+        "title": "O Ultimato",
+        "context": "O fundo soberano, agora sob pressão, oferece uma parceria: acesso garantido a insumos em troca de uma joint venture com controle compartilhado. Recusar pode significar retaliação comercial.",
+        "known_info": [
+          "A joint venture daria ao fundo acesso à sua tecnologia.",
+          "Recusar pode fechar o mercado do país deles para seus produtos."
+        ],
+        "uncertain_info": [
+          "O fundo está mais fragilizado do que aparenta (Confiança: 50%)."
+        ],
+        "deadline_weeks": 6,
+        "options": [
+          {
+            "id": "arc_foreign_ch3_accept",
+            "label": "Aceitar a joint venture com salvaguardas",
+            "description": "Garante insumo e acesso, mas compartilha parte do controle tecnológico.",
+            "risk_pct": 35,
+            "risk_consequence": "a transferência de tecnologia ocorreu mais rápido que o previsto.",
+            "effects": {
+              "tech_bonus": 5,
+              "capacity_boost_pct": 0.06,
+              "gov_access_delta": -3,
+              "board_approval_delta": 3
+            },
+            "narrative_outcome": "A parceria abriu mercados e garantiu insumos, ao custo de parte da soberania tecnológica."
+          },
+          {
+            "id": "arc_foreign_ch3_refuse",
+            "label": "Recusar e construir uma cadeia nacional independente ($35M)",
+            "description": "Aposta na autonomia estratégica e no apoio do governo local.",
+            "risk_pct": 45,
+            "risk_consequence": "a cadeia nacional não ficou pronta a tempo e a produção sofreu.",
+            "min_cash": 35000000,
+            "effects": {
+              "cost": 35000000,
+              "supply_resilience_gain": 30,
+              "gov_access_delta": 8,
+              "prestige_delta": 5
+            },
+            "narrative_outcome": "A cadeia nacional foi erguida e o país passou a vê-lo como ativo estratégico."
+          }
+        ]
+      }
+    ]
+  }
+]

@@ -17,7 +17,10 @@
         "cash_gain": 25000000,
         "prestige_gain": 15,
         "network_gain": 20,
-        "marry": true
+        "marry": true,
+        "narrative_outcome": "A união foi celebrada e as duas redes de capital passaram a operar em coordenação.",
+        "risk_pct": 10,
+        "risk_consequence": "a união gerou atritos patrimoniais e a rede prometida não se materializou."
       },
       {
         "id": "decline_diplomatically",
@@ -26,7 +29,10 @@
         "cash_gain": 0,
         "prestige_gain": 0,
         "network_gain": 0,
-        "marry": false
+        "marry": false,
+        "narrative_outcome": "A recusa foi feita com elegância e a porta ficou aberta para uma futura aliança.",
+        "risk_pct": 5,
+        "risk_consequence": "a família proponente se sentiu humilhada e passou a apoiar um rival."
       }
     ]
   },
@@ -46,7 +52,10 @@
         "cash_gain": 0,
         "prestige_gain": 5,
         "network_gain": 10,
-        "board_tension": 15
+        "board_tension": 15,
+        "narrative_outcome": "O herdeiro assumiu a diretoria e trouxe energia nova, ao custo de tensão no conselho.",
+        "risk_pct": 25,
+        "risk_consequence": "a nomeação foi contestada por executivos seniores e o herdeiro pediu para sair."
       },
       {
         "id": "demand_merit",
@@ -55,7 +64,10 @@
         "cash_gain": 0,
         "prestige_gain": 10,
         "network_gain": 0,
-        "board_tension": -5
+        "board_tension": -5,
+        "narrative_outcome": "O herdeiro foi enviado à linha de frente para provar valor antes de qualquer promoção.",
+        "risk_pct": 10,
+        "risk_consequence": "o herdeiro se ressentiu do teste e se afastou da família."
       }
     ]
   },
@@ -66,7 +78,7 @@
     "description": "Seu médico particular emite um alerta grave sobre estresse cardiovascular agudo decorrente de semanas ininterruptas de 80 horas de trabalho executivo. Manter este ritmo oferece riscos severos à sua saúde.",
     "condition_min_age": 50,
     "cooldown_weeks": 208,
-    "base_probability": 0.10,
+    "base_probability": 0.1,
     "choices": [
       {
         "id": "experimental_biotech",
@@ -82,7 +94,10 @@
         "cost": 0,
         "cash_gain": 0,
         "health_gain": 15,
-        "operational_penalty": 0.05
+        "operational_penalty": 0.05,
+        "narrative_outcome": "Parte da operação foi delegada e sua saúde respondeu ao descanso.",
+        "risk_pct": 15,
+        "risk_consequence": "a delegação criou um vácuo de comando e decisões erráticas no trimestre."
       }
     ]
   },
@@ -93,7 +108,7 @@
     "description": "A Sinfônica Nacional e o Museu Metropolitano convidam você para presidir a Grande Gala do Século e doar $10M para inaugurar a ala cultural da sua dinastia.",
     "condition_min_cash": 20000000,
     "cooldown_weeks": 156,
-    "base_probability": 0.10,
+    "base_probability": 0.1,
     "choices": [
       {
         "id": "endow_foundation",

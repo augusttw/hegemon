@@ -13,7 +13,10 @@
         "label": "Injetar plantas falsas através do infiltrado para sabotar o P&D do concorrente",
         "cost": 5000000,
         "rival_rd_sabotage": 25,
-        "counter_intel_gain": 15
+        "counter_intel_gain": 15,
+        "narrative_outcome": "O mole passou a receber informação falsa e o rival tomou decisões erradas.",
+        "risk_pct": 30,
+        "risk_consequence": "o rival percebeu a manobra e usou o mole para plantar informação falsa de volta."
       },
       {
         "id": "public_prosecution",
@@ -39,13 +42,19 @@
         "label": "Deflagrar guerra de preços no setor principal deles para exaurir o caixa restante",
         "cost": 30000000,
         "market_share_offensive": 0.08,
-        "rival_cash_damage": 80000000
+        "rival_cash_damage": 80000000,
+        "narrative_outcome": "O ataque predatório capturou clientes do rival e acelerou sua crise de caixa.",
+        "risk_pct": 35,
+        "risk_consequence": "o rival reagiu com corte ainda maior e a guerra de preços atingiu sua margem."
       },
       {
         "id": "prepare_creeping_acquisition",
         "label": "Acumular debêntures do rival no mercado secundário para tomada hostil",
         "cost": 50000000,
-        "ma_leverage_gain": 25
+        "ma_leverage_gain": 25,
+        "narrative_outcome": "A inteligência mapeou o cap table rival e preparou uma aquisição silenciosa.",
+        "risk_pct": 20,
+        "risk_consequence": "a preparação vazou e o rival adotou defesas antecipadas."
       }
     ]
   }

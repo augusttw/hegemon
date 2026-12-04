@@ -1,0 +1,928 @@
+[
+  {
+    "id": "evt_corp_data_breach",
+    "title": "Vazamento Massivo de Dados",
+    "category": "Corporativo",
+    "description": "Um grupo criminoso afirma ter exfiltrado dados de clientes e engenharia. A imprensa já tem amostras e os reguladores aguardam seu posicionamento nas próximas horas.",
+    "condition_has_corp": true,
+    "cooldown_weeks": 104,
+    "base_probability": 0.12,
+    "choices": [
+      {
+        "id": "breach_transparency",
+        "label": "Divulgar o incidente e financiar proteção aos clientes ($12M)",
+        "cost": 12000000,
+        "public_trust_gain": 6,
+        "board_tension": 4,
+        "narrative_outcome": "A resposta transparente conteve o dano reputacional e os reguladores reconheceram a cooperação.",
+        "risk_pct": 15,
+        "risk_consequence": "o comunicado admitiu mais exposição do que o necessário e ampliou a crise."
+      },
+      {
+        "id": "breach_coverup",
+        "label": "Negar publicamente e contratar uma firma de crisis management ($4M)",
+        "cost": 4000000,
+        "public_trust_gain": -8,
+        "intel_risk": 15,
+        "narrative_outcome": "A negação comprou tempo, mas deixou a empresa exposta a uma bomba-relógio regulatória.",
+        "risk_pct": 45,
+        "risk_consequence": "a farsa foi desmontada por um vazamento interno e virou caso criminal."
+      }
+    ]
+  },
+  {
+    "id": "evt_corp_activist_fund",
+    "title": "Fundo Ativista Exige Mudanças",
+    "category": "Corporativo",
+    "description": "Um fundo ativista comprou 9% e publicou uma carta exigindo corte de custos, venda de divisões e assento no conselho. A ação subiu com a notícia — o mercado quer a briga.",
+    "condition_has_corp": true,
+    "condition_publicly_traded": true,
+    "cooldown_weeks": 130,
+    "base_probability": 0.12,
+    "choices": [
+      {
+        "id": "activist_buyback",
+        "label": "Recomprar ações e reduzir o float ($30M)",
+        "cost": 30000000,
+        "player_shares_gain": 0.03,
+        "board_loyalty_gain": 5,
+        "narrative_outcome": "A recompra elevou seu controle e retirou parte do combustível da campanha ativista.",
+        "risk_pct": 20,
+        "risk_consequence": "a recompra consumiu caixa e o fundo classificou o movimento como desespero."
+      },
+      {
+        "id": "activist_board_seat",
+        "label": "Conceder um assento no conselho e negociar a agenda",
+        "board_approval_delta": -4,
+        "gov_access_gain": 3,
+        "narrative_outcome": "O fundo entrou no conselho e a disputa virou negociação interna — mais lenta, porém menos destrutiva.",
+        "risk_pct": 25,
+        "risk_consequence": "o fundo usou o assento para vazar informações e articular uma maioria contra você."
+      },
+      {
+        "id": "activist_public_campaign",
+        "label": "Campanha pública contra o fundo ($5M)",
+        "cost": 5000000,
+        "public_trust_gain": 4,
+        "board_tension": 5,
+        "narrative_outcome": "A campanha pintou o fundo como especulador e reduziu sua base de apoio entre acionistas.",
+        "risk_pct": 30,
+        "risk_consequence": "a campanha saiu do controle e a imprensa passou a investigar suas próprias práticas."
+      }
+    ]
+  },
+  {
+    "id": "evt_corp_supplier_cartel",
+    "title": "Cartel de Fornecedores Detectado",
+    "category": "Corporativo",
+    "description": "Três fornecedores globais parecem coordenar preços e prazos. Seu diretor de compras suspeita de cartel e o custo dos insumos subiu 18% em um trimestre.",
+    "condition_has_corp": true,
+    "cooldown_weeks": 120,
+    "base_probability": 0.13,
+    "choices": [
+      {
+        "id": "cartel_pay",
+        "label": "Aceitar o prêmio e garantir entregas",
+        "margin_delta": -0.02,
+        "supply_resilience_gain": 20,
+        "narrative_outcome": "A produção seguiu estável, mas a margem passou a financiar o cartel.",
+        "risk_pct": 10,
+        "risk_consequence": "o prêmio subiu novamente e o contrato ficou insustentável."
+      },
+      {
+        "id": "cartel_report",
+        "label": "Denunciar o cartel ao regulador e cooperar com a investigação",
+        "gov_access_gain": 5,
+        "public_trust_gain": 4,
+        "narrative_outcome": "A denúncia abriu uma investigação e você ganhou acesso preferencial ao regulador.",
+        "risk_pct": 30,
+        "risk_consequence": "os fornecedores retaliaram com corte de entregas antes da investigação produzir efeito."
+      },
+      {
+        "id": "cartel_stockpile",
+        "label": "Estocar insumos no mercado spot antes do próximo reajuste ($10M)",
+        "cost": 10000000,
+        "supply_resilience_gain": 15,
+        "margin_delta": -0.01,
+        "narrative_outcome": "O estoque antecipou o reajuste e preservou a produção por dois trimestres.",
+        "risk_pct": 25,
+        "risk_consequence": "o estoque foi comprado no pico e perdeu valor com a queda do mercado."
+      }
+    ]
+  },
+  {
+    "id": "evt_corp_factory_fire",
+    "title": "Incêndio em Complexo Industrial",
+    "category": "Corporativo",
+    "description": "Um incêndio atingiu sua principal planta. Não há vítimas fatais, mas a linha ficou parada e os clientes já estão sendo contatados por concorrentes.",
+    "condition_has_corp": true,
+    "cooldown_weeks": 130,
+    "base_probability": 0.09,
+    "choices": [
+      {
+        "id": "fire_rebuild",
+        "label": "Reconstruir em tempo recorde com fornecedores emergenciais ($25M)",
+        "cost": 25000000,
+        "capacity_boost_pct": 0.05,
+        "board_approval_delta": 4,
+        "narrative_outcome": "A reconstrução acelerada surpreendeu o mercado e a planta voltou antes do prazo.",
+        "risk_pct": 20,
+        "risk_consequence": "a pressa comprometeu a segurança e um novo incidente interditou a linha."
+      },
+      {
+        "id": "fire_insurance",
+        "label": "Acionar o seguro e aguardar a indenização",
+        "cash_gain": 10000000,
+        "capacity_boost_pct": -0.05,
+        "margin_delta": -0.01,
+        "narrative_outcome": "O seguro cobriu parte do prejuízo, mas a capacidade perdida abriu espaço para o rival.",
+        "risk_pct": 20,
+        "risk_consequence": "a seguradora contestou a cobertura e o caixa ficou travado por meses."
+      },
+      {
+        "id": "fire_relocate",
+        "label": "Transferir a produção para outra unidade ($15M)",
+        "cost": 15000000,
+        "supply_resilience_gain": 10,
+        "narrative_outcome": "A realocação manteve o fornecimento e diversificou o risco geográfico.",
+        "risk_pct": 25,
+        "risk_consequence": "a unidade alternativa não absorveu o volume e os clientes migraram."
+      }
+    ]
+  },
+  {
+    "id": "evt_corp_patent_troll",
+    "title": "Troll de Patentes Move Ação",
+    "category": "Corporativo",
+    "description": "Uma entidade sem operação real alega que sua linha de produtos viola patentes antigas e pede royalties retroativos. O prazo para responder é curto.",
+    "condition_has_corp": true,
+    "cooldown_weeks": 140,
+    "base_probability": 0.1,
+    "choices": [
+      {
+        "id": "patent_settle",
+        "label": "Fechar acordo e pagar royalties ($8M)",
+        "cost": 8000000,
+        "margin_delta": -0.01,
+        "narrative_outcome": "O acordo encerrou a ação e liberou a equipe para voltar ao produto.",
+        "risk_pct": 10,
+        "risk_consequence": "o acordo abriu precedente e outros trolls apareceram."
+      },
+      {
+        "id": "patent_fight",
+        "label": "Litigar e invalidar a patente",
+        "cost": 2000000,
+        "tech_bonus": 3,
+        "narrative_outcome": "A defesa técnica derrubou a patente e criou jurisprudência a seu favor.",
+        "risk_pct": 40,
+        "risk_consequence": "o tribunal manteve a patente e impôs royalties maiores com custas."
+      },
+      {
+        "id": "patent_countersue",
+        "label": "Contra-atacar com seu próprio portfólio",
+        "intel_risk": 10,
+        "prestige_gain": 2,
+        "narrative_outcome": "O contra-ataque assustou o troll e o acordo saiu em termos favoráveis.",
+        "risk_pct": 30,
+        "risk_consequence": "a contra-ação foi vista como abuso de litigância e atraiu escrutínio."
+      }
+    ]
+  },
+  {
+    "id": "evt_corp_talent_exodus",
+    "title": "Fuga de Cérebros",
+    "category": "Corporativo",
+    "description": "Um headhunter montou um pacote para levar metade do seu time de engenharia sênior. Três aceitaram; cinco estão pensando. O rival já reservou escritórios.",
+    "condition_has_corp": true,
+    "cooldown_weeks": 110,
+    "base_probability": 0.13,
+    "choices": [
+      {
+        "id": "exodus_retain",
+        "label": "Pacote de retenção e equity para o time crítico ($15M)",
+        "cost": 15000000,
+        "executive_loyalty_gain": 12,
+        "tech_bonus": 2,
+        "narrative_outcome": "O pacote de retenção manteve o núcleo técnico unido e frustrou o headhunter.",
+        "risk_pct": 15,
+        "risk_consequence": "o pacote criou ressentimento entre os não contemplados e gerou novas saídas."
+      },
+      {
+        "id": "exodus_let_go",
+        "label": "Deixar sair e apostar na renovação",
+        "tech_bonus": -4,
+        "capacity_boost_pct": -0.03,
+        "margin_delta": 0.01,
+        "narrative_outcome": "A saída reduziu custos e abriu espaço para uma geração mais barata e faminta.",
+        "risk_pct": 35,
+        "risk_consequence": "a perda de memória técnica atrasou o roadmap em dois trimestres."
+      },
+      {
+        "id": "exodus_counterhire",
+        "label": "Contratar o time rival de volta e montar um novo laboratório ($8M)",
+        "cost": 8000000,
+        "tech_bonus": 4,
+        "counter_intel_gain": 4,
+        "narrative_outcome": "A contra-contratação trouxe experiência rival e reorganizou o laboratório em torno de você.",
+        "risk_pct": 25,
+        "risk_consequence": "os contratados não se adaptaram à cultura e saíram em seis meses."
+      }
+    ]
+  },
+  {
+    "id": "evt_personal_estrangement",
+    "title": "Ruído no Casamento",
+    "category": "Pessoal",
+    "description": "O casamento virou uma negociação de patrimônio e ausência. Seu cônjuge contratou advogados e quer definir a partilha antes que a imprensa descubra.",
+    "condition_min_age": 30,
+    "cooldown_weeks": 160,
+    "base_probability": 0.09,
+    "choices": [
+      {
+        "id": "marriage_settlement",
+        "label": "Fechar um acordo patrimonial generoso ($20M)",
+        "cost": 20000000,
+        "prestige_gain": -3,
+        "health_gain": 5,
+        "narrative_outcome": "O acordo encerrou o conflito, preservou parte do patrimônio e trouxe alguma paz.",
+        "risk_pct": 10,
+        "risk_consequence": "o acordo vazou e virou espetáculo público de divisão de bens."
+      },
+      {
+        "id": "marriage_therapy",
+        "label": "Tentar reconciliar com terapia e tempo ($3M)",
+        "cost": 3000000,
+        "public_trust_gain": 3,
+        "health_gain": 4,
+        "narrative_outcome": "A tentativa de reconciliação reduziu o ruído público e abriu uma conversa real.",
+        "risk_pct": 25,
+        "risk_consequence": "a reconciliação não avançou e o casamento virou um acordo frio de aparências."
+      },
+      {
+        "id": "marriage_ignore",
+        "label": "Ignorar e seguir focado no império",
+        "prestige_gain": -8,
+        "health_gain": -4,
+        "narrative_outcome": "O silêncio preservou seu tempo no curto prazo e terceirizou o conflito para os advogados.",
+        "risk_pct": 45,
+        "risk_consequence": "a imprensa expôs a crise familiar e o conselho questionou sua estabilidade."
+      }
+    ]
+  },
+  {
+    "id": "evt_personal_burnout",
+    "title": "Sinais de Esgotamento",
+    "category": "Pessoal",
+    "description": "Seu médico particular recomendou uma pausa. Você dorme cinco horas, cancela férias há três anos e o conselho começa a notar decisões erráticas.",
+    "condition_min_age": 35,
+    "cooldown_weeks": 140,
+    "base_probability": 0.11,
+    "choices": [
+      {
+        "id": "burnout_sabbatical",
+        "label": "Tirar um mês sabático e delegar o comando",
+        "health_gain": 12,
+        "board_approval_delta": -3,
+        "narrative_outcome": "A pausa restaurou sua energia e expôs quais decisões dependiam demais de você.",
+        "risk_pct": 15,
+        "risk_consequence": "a ausência foi lida como perda de controle e o conselho articulou contra você."
+      },
+      {
+        "id": "burnout_push",
+        "label": "Seguir em frente e ignorar o corpo",
+        "health_gain": -8,
+        "prestige_gain": 1,
+        "narrative_outcome": "Você manteve o ritmo e o império não parou — mas o corpo registrou a conta.",
+        "risk_pct": 40,
+        "risk_consequence": "um colapso exigiu internação e afastamento forçado no pior momento."
+      },
+      {
+        "id": "burnout_delegate",
+        "label": "Delegar a operação a um COO de confiança",
+        "operational_penalty": 0.02,
+        "health_gain": 6,
+        "board_approval_delta": 3,
+        "narrative_outcome": "A delegação criou uma camada de comando e devolveu parte da sua energia.",
+        "risk_pct": 20,
+        "risk_consequence": "o COO se fortaleceu demais e passou a disputar sua autoridade."
+      }
+    ]
+  },
+  {
+    "id": "evt_personal_philanthropy",
+    "title": "Convite para o Legado",
+    "category": "Pessoal",
+    "description": "Uma universidade de elite oferece nomear uma cátedra em sua homenagem. O convite vem com a expectativa de um endowment e com acesso a uma rede de líderes globais.",
+    "condition_min_cash": 30000000,
+    "cooldown_weeks": 180,
+    "base_probability": 0.1,
+    "choices": [
+      {
+        "id": "philanthropy_endow",
+        "label": "Financiar a cátedra e entrar para o conselho da universidade ($15M)",
+        "cost": 15000000,
+        "prestige_gain": 8,
+        "public_trust_gain": 5,
+        "narrative_outcome": "A cátedra levou seu nome ao circuito acadêmico e abriu portas em três países.",
+        "risk_pct": 10,
+        "risk_consequence": "a doação foi criticada como compra de prestígio e não gerou a rede prometida."
+      },
+      {
+        "id": "philanthropy_chair",
+        "label": "Criar um programa de bolsas com seu nome ($5M)",
+        "cost": 5000000,
+        "network_gain": 10,
+        "public_trust_gain": 3,
+        "narrative_outcome": "O programa de bolsas gerou boa imprensa e uma rede de jovens talentos leais ao seu nome.",
+        "risk_pct": 5,
+        "risk_consequence": "a execução do programa foi capturada por intermediários e virou ruído."
+      },
+      {
+        "id": "philanthropy_decline",
+        "label": "Recusar com elegância",
+        "prestige_gain": -2,
+        "narrative_outcome": "Você manteve o capital no império, mas a ausência foi notada no circuito de poder.",
+        "risk_pct": 5,
+        "risk_consequence": "a recusa foi interpretada como falta de visão de legado e enfraqueceu sua imagem."
+      }
+    ]
+  },
+  {
+    "id": "evt_personal_old_friend",
+    "title": "O Amigo de Antes do Império",
+    "category": "Pessoal",
+    "description": "Um velho amigo de faculdade procurou você. A empresa dele está quase quebrando e ele precisa de capital ou de um emprego. Ele conhece segredos da sua primeira década.",
+    "condition_min_age": 32,
+    "cooldown_weeks": 150,
+    "base_probability": 0.1,
+    "choices": [
+      {
+        "id": "friend_bailout",
+        "label": "Emprestar capital e dar uma segunda chance ($5M)",
+        "cost": 5000000,
+        "network_gain": 10,
+        "public_trust_gain": 2,
+        "narrative_outcome": "O empréstimo salvou o amigo e reativou uma rede antiga de lealdades.",
+        "risk_pct": 30,
+        "risk_consequence": "o negócio quebrou e o empréstimo virou um passivo silencioso."
+      },
+      {
+        "id": "friend_hire",
+        "label": "Contratá-lo para um cargo executivo ($2M)",
+        "cost": 2000000,
+        "board_tension": 5,
+        "executive_loyalty_gain": 5,
+        "narrative_outcome": "O amigo entrou na diretoria e trouxe lealdade, mas o conselho questionou o critério.",
+        "risk_pct": 25,
+        "risk_consequence": "a inexperiência do amigo custou caro e o conselho exigiu sua saída."
+      },
+      {
+        "id": "friend_refuse",
+        "label": "Recusar e preservar a distância",
+        "prestige_gain": -2,
+        "health_gain": -2,
+        "narrative_outcome": "Você protegeu o império de um risco pessoal, mas pagou com uma parte da sua história.",
+        "risk_pct": 10,
+        "risk_consequence": "o amigo se tornou uma fonte anônima contra você na imprensa."
+      }
+    ]
+  },
+  {
+    "id": "evt_econ_rate_cut",
+    "title": "Corte de Juros Surpresa",
+    "category": "Econômico",
+    "description": "O banco central cortou a taxa básica em 150 pontos-base para conter a desaceleração. O crédito ficou barato da noite para o dia e os concorrentes já estão se movendo.",
+    "cooldown_weeks": 110,
+    "base_probability": 0.11,
+    "choices": [
+      {
+        "id": "rate_cut_refinance",
+        "label": "Refinanciar toda a dívida a taxas menores",
+        "credit_rating_boost": true,
+        "margin_delta": 0.01,
+        "narrative_outcome": "O refinanciamento reduziu o custo da dívida e liberou caixa para o próximo ciclo.",
+        "risk_pct": 10,
+        "risk_consequence": "o mercado precificou novo aperto e o refinanciamento ficou defasado."
+      },
+      {
+        "id": "rate_cut_expand",
+        "label": "Capturar a janela e expandir capacidade ($20M)",
+        "cost": 20000000,
+        "capacity_boost_pct": 0.05,
+        "narrative_outcome": "A expansão chegou antes da concorrência e capturou demanda do ciclo de crédito.",
+        "risk_pct": 25,
+        "risk_consequence": "a demanda não se recuperou como esperado e a capacidade ficou ociosa."
+      },
+      {
+        "id": "rate_cut_hold",
+        "label": "Manter a disciplina de capital e observar",
+        "cash_gain": 5000000,
+        "board_approval_delta": 3,
+        "narrative_outcome": "A disciplina preservou o caixa e deixou munição para uma oportunidade melhor.",
+        "risk_pct": 5,
+        "risk_consequence": "o concorrente ocupou o espaço e você perdeu a janela."
+      }
+    ]
+  },
+  {
+    "id": "evt_econ_currency_crisis",
+    "title": "Crise Cambial",
+    "category": "Econômico",
+    "description": "A moeda do país onde opera sua maior divisão perdeu 22% em duas semanas. Custos de insumo dolarizados explodiram e o governo discute controles de capital.",
+    "cooldown_weeks": 130,
+    "base_probability": 0.1,
+    "choices": [
+      {
+        "id": "currency_hedge",
+        "label": "Contratar hedge cambial e proteger margem ($8M)",
+        "cost": 8000000,
+        "margin_delta": 0.01,
+        "supply_resilience_gain": 10,
+        "narrative_outcome": "O hedge neutralizou o choque cambial e preservou a margem da operação.",
+        "risk_pct": 15,
+        "risk_consequence": "o hedge foi mal calibrado e gerou perda financeira no derivativo."
+      },
+      {
+        "id": "currency_pass",
+        "label": "Repassar o custo aos preços locais",
+        "public_trust_gain": -5,
+        "margin_delta": 0.02,
+        "narrative_outcome": "O repasse protegeu a margem e transferiu o custo para o consumidor.",
+        "risk_pct": 25,
+        "risk_consequence": "o repasse virou crise política e o governo abriu investigação de preços."
+      },
+      {
+        "id": "currency_absorb",
+        "label": "Absorver o choque e manter preços",
+        "margin_delta": -0.02,
+        "public_trust_gain": 5,
+        "narrative_outcome": "A empresa absorveu o choque e ganhou capital político com o governo local.",
+        "risk_pct": 20,
+        "risk_consequence": "a margem comprimida não se recuperou e o conselho exigiu cortes."
+      }
+    ]
+  },
+  {
+    "id": "evt_econ_commodity_crash",
+    "title": "Colapso de Commodities",
+    "category": "Econômico",
+    "description": "O preço do insumo crítico do seu setor caiu 30% em um mês. Produtores locais estão vendendo estoque no desespero e ativos de produção estão baratos.",
+    "cooldown_weeks": 140,
+    "base_probability": 0.1,
+    "choices": [
+      {
+        "id": "commodity_buy",
+        "label": "Comprar estoque e contratos futuros ($12M)",
+        "cost": 12000000,
+        "supply_resilience_gain": 20,
+        "margin_delta": 0.01,
+        "narrative_outcome": "A compra na baixa garantiu insumo barato e travou a margem de dois trimestres.",
+        "risk_pct": 25,
+        "risk_consequence": "o preço caiu ainda mais e o estoque virou prejuízo contábil."
+      },
+      {
+        "id": "commodity_sell_assets",
+        "label": "Vender ativos não estratégicos e reforçar o caixa",
+        "cash_gain": 15000000,
+        "capacity_boost_pct": -0.04,
+        "narrative_outcome": "A venda de ativos reforçou o caixa e enxugou a estrutura no fundo do ciclo.",
+        "risk_pct": 20,
+        "risk_consequence": "os ativos vendidos eram mais estratégicos do que pareciam e o rival os comprou."
+      },
+      {
+        "id": "commodity_wait",
+        "label": "Esperar a poeira assentar",
+        "board_approval_delta": 2,
+        "narrative_outcome": "A paciência preservou capital e evitou comprar no meio da queda.",
+        "risk_pct": 15,
+        "risk_consequence": "o ciclo virou mais rápido que o esperado e você perdeu a janela de compra."
+      }
+    ]
+  },
+  {
+    "id": "evt_econ_credit_boom",
+    "title": "Boom de Crédito",
+    "category": "Econômico",
+    "description": "Bancos estão oferecendo linhas agressivas a empresas do seu setor. O spread caiu e os concorrentes estão alavancando para crescer. Seu CFO pede uma decisão.",
+    "cooldown_weeks": 120,
+    "base_probability": 0.11,
+    "choices": [
+      {
+        "id": "credit_boom_lever",
+        "label": "Alavancar e expandir agressivamente",
+        "debt_reduction": -30000000,
+        "capacity_boost_pct": 0.06,
+        "narrative_outcome": "A alavancagem financiou uma expansão que capturou o boom antes dos concorrentes.",
+        "risk_pct": 35,
+        "risk_consequence": "o ciclo virou antes da receita chegar e a alavancagem virou armadilha."
+      },
+      {
+        "id": "credit_boom_bond",
+        "label": "Emitir dívida longa e alongar o perfil ($20M)",
+        "cash_gain": 20000000,
+        "credit_rating_boost": true,
+        "narrative_outcome": "A emissão alongou o perfil da dívida e criou um colchão de liquidez.",
+        "risk_pct": 10,
+        "risk_consequence": "a emissão foi precificada com prêmio alto e o custo superou o benefício."
+      },
+      {
+        "id": "credit_boom_discipline",
+        "label": "Manter a disciplina e não entrar no ciclo",
+        "board_approval_delta": 3,
+        "narrative_outcome": "A disciplina manteve o balanço limpo e deixou você pronto para comprar na correção.",
+        "risk_pct": 10,
+        "risk_consequence": "os concorrentes cresceram e ganharam escala enquanto você assistia."
+      }
+    ]
+  },
+  {
+    "id": "evt_pol_anticorruption",
+    "title": "Operação Anticorrupção",
+    "category": "Político",
+    "description": "Uma operação investiga contratos públicos do seu setor. Seu nome aparece em uma planilha apreendida. A imprensa acampou na porta da sede.",
+    "condition_has_corp": true,
+    "cooldown_weeks": 130,
+    "base_probability": 0.1,
+    "choices": [
+      {
+        "id": "anticorruption_cooperate",
+        "label": "Cooperar integralmente e abrir os livros",
+        "regulatory_risk_reduction": 0.2,
+        "public_trust_gain": 5,
+        "narrative_outcome": "A cooperação encurtou a investigação e separou a empresa de intermediários corruptos.",
+        "risk_pct": 15,
+        "risk_consequence": "a abertura dos livros revelou pagamentos irregulares que você não conhecia."
+      },
+      {
+        "id": "anticorruption_fight",
+        "label": "Contra-atacar juridicamente e negar tudo",
+        "gov_access_gain": -5,
+        "prestige_gain": 2,
+        "narrative_outcome": "A defesa agressiva ganhou tempo e desgastou a acusação na mídia.",
+        "risk_pct": 45,
+        "risk_consequence": "a estratégia foi vista como obstrução e a investigação ganhou reforço."
+      },
+      {
+        "id": "anticorruption_settle",
+        "label": "Fechar acordo de leniência e pagar multa ($12M)",
+        "cost": 12000000,
+        "intel_risk": 10,
+        "board_approval_delta": 3,
+        "narrative_outcome": "O acordo encerrou o processo e permitiu seguir operando com mitigação de risco.",
+        "risk_pct": 20,
+        "risk_consequence": "a multa foi lida como confissão e atraiu ações de acionistas."
+      }
+    ]
+  },
+  {
+    "id": "evt_pol_infrastructure_bill",
+    "title": "Pacote de Infraestrutura Nacional",
+    "category": "Político",
+    "description": "O governo anunciou um programa de infraestrutura de cinco anos. Há licitações abertas em três setores e uma disputa política sobre quem vai supervisionar os contratos.",
+    "condition_has_corp": true,
+    "cooldown_weeks": 150,
+    "base_probability": 0.12,
+    "choices": [
+      {
+        "id": "infra_bid",
+        "label": "Montar consórcio e disputar o contrato principal ($10M)",
+        "cost": 10000000,
+        "contract_revenue_gain": 150000000,
+        "board_approval_delta": 5,
+        "narrative_outcome": "O consórcio venceu uma fatia do pacote e garantiu receita plurianual.",
+        "risk_pct": 30,
+        "risk_consequence": "a proposta foi desclassificada e o custo de preparação virou perda seca."
+      },
+      {
+        "id": "infra_lobby",
+        "label": "Lobby pela supervisão favorável das licitações ($5M)",
+        "cost": 5000000,
+        "gov_access_gain": 6,
+        "public_trust_gain": -2,
+        "narrative_outcome": "A articulação colocou aliados na comissão e abriu acesso às melhores fatias.",
+        "risk_pct": 25,
+        "risk_consequence": "a articulação foi exposta e a comissão foi suspensa."
+      },
+      {
+        "id": "infra_supply",
+        "label": "Fornecer insumos para os vencedores",
+        "margin_delta": 0.02,
+        "supply_resilience_gain": 10,
+        "narrative_outcome": "Você evitou a disputa política e vendeu para quem ganhou, com margem estável.",
+        "risk_pct": 15,
+        "risk_consequence": "os vencedores atrasaram pagamentos e o contrato de fornecimento virou risco de caixa."
+      }
+    ]
+  },
+  {
+    "id": "evt_pol_tax_amnesty",
+    "title": "Anistia Fiscal e Janela de Regularização",
+    "category": "Político",
+    "description": "O parlamento aprovou uma anistia parcial para regularização de ativos no exterior. A janela fecha em 60 dias e as penalidades para quem ficar fora dobraram.",
+    "condition_has_corp": true,
+    "cooldown_weeks": 180,
+    "base_probability": 0.09,
+    "choices": [
+      {
+        "id": "amnesty_declare",
+        "label": "Regularizar tudo e pagar a alíquota reduzida ($15M)",
+        "cost": 15000000,
+        "regulatory_risk_reduction": 0.25,
+        "public_trust_gain": 3,
+        "narrative_outcome": "A regularização encerrou o passivo e deixou a estrutura limpa para auditorias futuras.",
+        "risk_pct": 10,
+        "risk_consequence": "a declaração expôs estruturas que você preferia manter discretas."
+      },
+      {
+        "id": "amnesty_hide",
+        "label": "Manter a estrutura offshore e não declarar",
+        "intel_risk": 20,
+        "cash_gain": 10000000,
+        "narrative_outcome": "Você preservou os ativos e ganhou tempo, mas ampliou a exposição regulatória.",
+        "risk_pct": 45,
+        "risk_consequence": "um vazamento expôs a estrutura e a multa superou em muito a economia."
+      },
+      {
+        "id": "amnesty_negotiate",
+        "label": "Negociar um parcelamento com o fisco ($8M)",
+        "cost": 8000000,
+        "gov_access_gain": 3,
+        "regulatory_risk_reduction": 0.1,
+        "narrative_outcome": "O parcelamento reduziu o impacto no caixa e manteve a estrutura dentro do radar.",
+        "risk_pct": 20,
+        "risk_consequence": "o fisco reabriu o caso com base em critérios discricionários."
+      }
+    ]
+  },
+  {
+    "id": "evt_pol_foreign_lobby",
+    "title": "Oferta de um Governo Estrangeiro",
+    "category": "Político",
+    "description": "Um embaixador oferece um contrato de consultoria generoso em troca de apoio a uma posição comercial do país dele. O acordo é legal, mas politicamente explosivo.",
+    "condition_has_corp": true,
+    "cooldown_weeks": 160,
+    "base_probability": 0.09,
+    "choices": [
+      {
+        "id": "foreign_lobby_accept",
+        "label": "Aceitar o contrato e defender a posição no país",
+        "cash_gain": 10000000,
+        "gov_access_gain": 5,
+        "intel_risk": 10,
+        "narrative_outcome": "O contrato reforçou o caixa e abriu uma linha diplomática valiosa.",
+        "risk_pct": 35,
+        "risk_consequence": "o acordo vazou e você foi acusado de defender interesse estrangeiro."
+      },
+      {
+        "id": "foreign_lobby_refuse",
+        "label": "Recusar e manter independência",
+        "prestige_gain": 2,
+        "public_trust_gain": 3,
+        "narrative_outcome": "A recusa preservou sua independência e evitou um passivo político.",
+        "risk_pct": 10,
+        "risk_consequence": "o governo estrangeiro retaliou com barreiras a seus produtos."
+      },
+      {
+        "id": "foreign_lobby_expose",
+        "label": "Expor a oferta e posar de defensor da soberania",
+        "gov_access_gain": -3,
+        "public_trust_gain": 5,
+        "prestige_gain": 3,
+        "narrative_outcome": "A exposição virou capital político e isolou o embaixador.",
+        "risk_pct": 25,
+        "risk_consequence": "a exposição criou uma crise diplomática que atingiu suas operações externas."
+      }
+    ]
+  },
+  {
+    "id": "evt_intel_double_agent",
+    "title": "Toupeira na Inteligência",
+    "category": "Inteligência",
+    "description": "Sua contrainteligência identificou um agente duplo dentro da agência. Ele recebeu dinheiro do seu arqui-rival e pode ter comprometido três operações.",
+    "condition_has_corp": true,
+    "cooldown_weeks": 120,
+    "base_probability": 0.1,
+    "choices": [
+      {
+        "id": "double_flip",
+        "label": "Virar o agente e alimentá-lo com desinformação ($5M)",
+        "cost": 5000000,
+        "counter_intel_gain": 10,
+        "narrative_outcome": "O agente foi virado e passou a alimentar o rival com informações falsas.",
+        "risk_pct": 30,
+        "risk_consequence": "o agente entregou a manobra ao rival e sua rede foi queimada."
+      },
+      {
+        "id": "double_arrest",
+        "label": "Prender e abrir processo interno",
+        "public_trust_gain": 3,
+        "counter_intel_gain": 5,
+        "narrative_outcome": "A prisão encerrou o vazamento e sinalizou rigor interno.",
+        "risk_pct": 10,
+        "risk_consequence": "o processo expôs métodos da agência e gerou escrutínio regulatório."
+      },
+      {
+        "id": "double_disinfo",
+        "label": "Usar o agente para sabotar o P&D rival",
+        "intel_risk": 10,
+        "rival_rd_sabotage": 15,
+        "narrative_outcome": "O agente plantou dados falsos no laboratório rival e atrasou o roadmap deles.",
+        "risk_pct": 40,
+        "risk_consequence": "a sabotagem foi rastreada e o rival escalou a guerra de inteligência."
+      }
+    ]
+  },
+  {
+    "id": "evt_intel_rival_merger",
+    "title": "Vazamento de Fusão Rival",
+    "category": "Inteligência",
+    "description": "Sua agência interceptou negociações de fusão entre dois concorrentes. A operação pode criar um gigante do setor — e ninguém no mercado sabe ainda.",
+    "condition_has_corp": true,
+    "cooldown_weeks": 140,
+    "base_probability": 0.09,
+    "choices": [
+      {
+        "id": "merger_frontrun",
+        "label": "Comprar posição nos alvos antes do anúncio ($15M)",
+        "cost": 15000000,
+        "ma_leverage_gain": 20,
+        "narrative_outcome": "A posição antecipada rendeu influência e lucro quando o mercado descobriu a fusão.",
+        "risk_pct": 35,
+        "risk_consequence": "a compra foi rastreada como insider trading e virou investigação."
+      },
+      {
+        "id": "merger_leak",
+        "label": "Vazar a operação para a imprensa",
+        "public_trust_gain": 3,
+        "target_rivalry_delta": 10,
+        "narrative_outcome": "O vazamento esfriou a fusão e enfraqueceu os dois concorrentes.",
+        "risk_pct": 25,
+        "risk_consequence": "a fonte foi identificada e sua agência perdeu acesso ao círculo rival."
+      },
+      {
+        "id": "merger_ignore",
+        "label": "Guardar a informação e se preparar",
+        "counter_intel_gain": 4,
+        "narrative_outcome": "Você manteve a informação reservada e preparou uma resposta competitiva.",
+        "risk_pct": 5,
+        "risk_consequence": "a fusão se concretizou antes da sua preparação e criou um rival maior."
+      }
+    ]
+  },
+  {
+    "id": "evt_intel_blackmail_offer",
+    "title": "Dossiê à Venda",
+    "category": "Inteligência",
+    "description": "Um intermediário oferece um dossiê sobre o CEO rival: dívidas pessoais, um caso extraconjugal e uma disputa societária escondida. O preço é alto e a origem é duvidosa.",
+    "condition_has_corp": true,
+    "cooldown_weeks": 130,
+    "base_probability": 0.1,
+    "choices": [
+      {
+        "id": "blackmail_buy",
+        "label": "Comprar o dossiê e usar como alavancagem ($8M)",
+        "cost": 8000000,
+        "gov_access_gain": 5,
+        "narrative_outcome": "O dossiê deu a você uma alavanca silenciosa sobre o rival.",
+        "risk_pct": 30,
+        "risk_consequence": "o material era forjado e o uso virou um escândalo de chantagem."
+      },
+      {
+        "id": "blackmail_refuse",
+        "label": "Recusar e manter as mãos limpas",
+        "prestige_gain": 2,
+        "public_trust_gain": 2,
+        "narrative_outcome": "A recusa preservou sua reputação e evitou uma arma que poderia explodir na sua mão.",
+        "risk_pct": 5,
+        "risk_consequence": "o intermediário vendeu o dossiê ao rival e ele se antecipou."
+      },
+      {
+        "id": "blackmail_counter",
+        "label": "Contra-investigar o intermediário e virar o jogo",
+        "intel_risk": 10,
+        "rival_cash_damage": 15000000,
+        "counter_intel_gain": 5,
+        "narrative_outcome": "A contra-investigação expôs a rede do intermediário e atingiu o caixa rival.",
+        "risk_pct": 40,
+        "risk_consequence": "a contra-operação foi detectada e o rival usou o episódio para atacar sua reputação."
+      }
+    ]
+  },
+  {
+    "id": "evt_intl_trade_war",
+    "title": "Guerra Comercial Declarada",
+    "category": "Internacional",
+    "description": "Dois blocos econômicos subiram tarifas mutuamente. Sua operação internacional está no meio do fogo cruzado e os contratos de supply chain foram congelados.",
+    "cooldown_weeks": 120,
+    "base_probability": 0.11,
+    "choices": [
+      {
+        "id": "tradewar_localize",
+        "label": "Localizar a produção no bloco de destino ($20M)",
+        "cost": 20000000,
+        "supply_resilience_gain": 20,
+        "capacity_boost_pct": 0.03,
+        "narrative_outcome": "A localização contornou as tarifas e criou uma base operacional no bloco.",
+        "risk_pct": 25,
+        "risk_consequence": "a unidade local não atingiu escala e virou um centro de custo."
+      },
+      {
+        "id": "tradewar_exemption",
+        "label": "Lobby por exceção tarifária ($10M)",
+        "cost": 10000000,
+        "gov_access_gain": 5,
+        "supply_resilience_gain": 10,
+        "narrative_outcome": "A exceção foi concedida e seus produtos ficaram fora da tarifa.",
+        "risk_pct": 30,
+        "risk_consequence": "a exceção foi revogada sob pressão do bloco rival."
+      },
+      {
+        "id": "tradewar_exit",
+        "label": "Sair do mercado afetado e repatriar capital",
+        "cash_gain": 10000000,
+        "capacity_boost_pct": -0.05,
+        "narrative_outcome": "A saída preservou capital e reduziu exposição a um conflito fora do seu controle.",
+        "risk_pct": 15,
+        "risk_consequence": "o mercado foi ocupado por concorrentes locais e a reentrada ficou caríssima."
+      }
+    ]
+  },
+  {
+    "id": "evt_intl_sovereign_offer",
+    "title": "Oferta de Fundo Soberano",
+    "category": "Internacional",
+    "description": "Um fundo soberano oferece comprar uma participação relevante com prêmio de 30%. O dinheiro resolveria seu caixa, mas o comprador quer assento no conselho e acesso a tecnologia.",
+    "condition_has_corp": true,
+    "condition_publicly_traded": true,
+    "cooldown_weeks": 170,
+    "base_probability": 0.09,
+    "choices": [
+      {
+        "id": "sovereign_accept",
+        "label": "Aceitar a oferta e vender 12% do capital",
+        "cash_gain": 50000000,
+        "dilute_player_pct": 0.05,
+        "gov_access_gain": 4,
+        "narrative_outcome": "O fundo entrou no capital e o caixa reforçado abriu uma nova fase de investimentos.",
+        "risk_pct": 30,
+        "risk_consequence": "o fundo usou o assento para redirecionar a estratégia e limitar sua autonomia."
+      },
+      {
+        "id": "sovereign_refuse",
+        "label": "Recusar e preservar o controle",
+        "prestige_gain": 3,
+        "public_trust_gain": 2,
+        "narrative_outcome": "A recusa preservou o controle e reforçou sua imagem de independência.",
+        "risk_pct": 10,
+        "risk_consequence": "o fundo comprou posição no rival e criou um concorrente capitalizado."
+      },
+      {
+        "id": "sovereign_counter",
+        "label": "Contrapropor uma parceria minoritária sem assento",
+        "cash_gain": 30000000,
+        "gov_access_gain": 3,
+        "board_approval_delta": 3,
+        "narrative_outcome": "A contraproposta limitou o poder do fundo e ainda trouxe capital.",
+        "risk_pct": 30,
+        "risk_consequence": "o fundo recusou a contraproposta e vazou a negociação para pressionar o preço."
+      }
+    ]
+  },
+  {
+    "id": "evt_intl_border_dispute",
+    "title": "Disputa de Fronteira Comercial",
+    "category": "Internacional",
+    "description": "Uma disputa de fronteira entre dois países vizinhos fechou uma rota logística que responde por 40% das suas entregas na região. A situação pode durar meses.",
+    "cooldown_weeks": 140,
+    "base_probability": 0.1,
+    "choices": [
+      {
+        "id": "border_insure",
+        "label": "Contratar seguro e manter a rota alternativa ($5M)",
+        "cost": 5000000,
+        "supply_resilience_gain": 10,
+        "narrative_outcome": "O seguro cobriu o desvio e a operação seguiu com custo previsível.",
+        "risk_pct": 15,
+        "risk_consequence": "a seguradora negou cobertura por força maior e o custo ficou com você."
+      },
+      {
+        "id": "border_reroute",
+        "label": "Redesenhar a malha logística ($12M)",
+        "cost": 12000000,
+        "supply_resilience_gain": 20,
+        "margin_delta": -0.01,
+        "narrative_outcome": "A nova malha reduziu a dependência da rota disputada e criou resiliência duradoura.",
+        "risk_pct": 20,
+        "risk_consequence": "a nova rota não ficou pronta a tempo e as entregas atrasaram."
+      },
+      {
+        "id": "border_ignore",
+        "label": "Esperar a normalização diplomática",
+        "margin_delta": -0.03,
+        "narrative_outcome": "Você apostou na diplomacia e evitou novos custos fixos.",
+        "risk_pct": 40,
+        "risk_consequence": "a disputa se arrastou por um ano e a margem regional entrou em colapso."
+      }
+    ]
+  }
+]

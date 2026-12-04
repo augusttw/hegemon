@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"hegemon/internal/app"
 	"hegemon/internal/data/save"
+	"hegemon/internal/domain/ai"
 	"hegemon/internal/domain/corporation"
 	"hegemon/internal/domain/family"
 	"hegemon/internal/domain/intelligence"
@@ -108,6 +109,8 @@ type Model struct {
 	TakeoverPremiumIdx int
 	HeistTargetCorpIdx int
 	HeistTechIdx       int
+	NemesisCounterSel  int
+	IntelAllocIdx      int
 	DynastyActionMode  int // 0: Marriage, 1: Mentorship, 2: Scandal
 	DynastyActionIdx   int
 }
@@ -135,6 +138,7 @@ func NewModel(application *app.App) Model {
 		IntlSectorIdx:     0,
 		IntelTargetIdx:    0,
 		IntelOpTypeIdx:    0,
+		NemesisCounterSel: -1,
 	}
 }
 
@@ -315,12 +319,25 @@ func (m Model) updateModalEvent(key string) (tea.Model, tea.Cmd) {
 			m.SelectedChoice++
 		}
 	case "enter":
+		chosenLabel := ev.Choices[m.SelectedChoice].Label
+		chosenOutcome := ev.Choices[m.SelectedChoice].NarrativeOutcome
 		if err := m.App.ExecuteCommand(app.ResolveEventCommand{ChoiceIndex: m.SelectedChoice}); err != nil {
 			m.FeedbackMessage = fmt.Sprintf("Erro ao resolver evento: %v", err)
 		} else {
-			m.FeedbackMessage = fmt.Sprintf("Decisão estratégica executada: %s", ev.Choices[m.SelectedChoice].Label)
+			if chosenOutcome != "" {
+				m.FeedbackMessage = chosenOutcome
+			} else {
+				m.FeedbackMessage = fmt.Sprintf("Decisão estratégica executada: %s", chosenLabel)
+			}
+			m.syncLatestNews()
 		}
 		m.SelectedChoice = 0
+		m.State = StateInGame
+	case "esc":
+		// Defer: clear the pending copy. The content event's cooldown (now
+		// tracked per event) decides when it may surface again.
+		m.App.World.PendingEvent = nil
+		m.FeedbackMessage = "Evento adiado. A conjuntura decidirá quando ele retornar."
 		m.State = StateInGame
 	}
 	return m, nil
@@ -364,12 +381,22 @@ func (m Model) updateModalSituation(key string) (tea.Model, tea.Cmd) {
 			}); err != nil {
 				m.FeedbackMessage = fmt.Sprintf("Decisão rejeitada: %v", err)
 			} else {
-				m.FeedbackMessage = fmt.Sprintf("Situação resolvida: %s", opt.Label)
+				summary := sit.ResolutionSummary
+				if summary == "" {
+					summary = opt.Label
+				}
+				m.FeedbackMessage = summary
+				m.syncLatestNews()
 			}
 		}
 		m.SelectedSituationOpt = 0
 		m.State = StateInGame
 	case "esc":
+		// Defer the situation: it stays active and continues to age in the
+		// panel instead of immediately re-opening on the next keypress.
+		if m.App.World.PendingSituation != nil {
+			m.App.World.PendingSituation = nil
+		}
 		m.State = StateInGame
 		m.FeedbackMessage = "Decisão de situação adiada. Ela permanece ativa no painel."
 	}
@@ -570,6 +597,7 @@ func (m Model) updateModalIntelOp(key string) (tea.Model, tea.Cmd) {
 		intelligence.OpFinancialForensics,
 		intelligence.OpCounterIntelAudit,
 		intelligence.OpRegulatorySurveillance,
+		intelligence.OpDisinformation,
 	}
 
 	switch key {
@@ -1380,14 +1408,15 @@ func (m *Model) advanceTime(weeks int) {
 		return
 	}
 	label := "Semana"
+	labelDone := "concluída"
 	if weeks > 1 {
 		label = "Mês"
+		labelDone = "concluído"
 	}
-	parts := []string{fmt.Sprintf("%s concluído · %s", label, m.App.Calendar.String())}
+	parts := []string{fmt.Sprintf("%s %s · %s", label, labelDone, m.App.Calendar.String())}
 	if corp != nil {
 		parts = append(parts, "caixa "+views.FormatMoney(corp.Cash)+" (Δ "+views.FormatDelta(corp.Cash-beforeCash)+")")
-		parts = append(parts, "valuation "+views.FormatMoney(corp.Valuation))
-		_ = beforeVal
+		parts = append(parts, "valuation "+views.FormatMoney(corp.Valuation)+" (Δ "+views.FormatDelta(corp.Valuation-beforeVal)+")")
 	}
 	if m.App.World.PendingEvent != nil {
 		parts = append(parts, "evento crítico aguardando decisão")
@@ -1434,10 +1463,30 @@ func (m *Model) handleTabAction(key string) {
 				m.DynastyActionIdx = 0
 				m.State = StateModalDynastyAction
 			} else if m.App.World.Nemesis != nil {
-				if err := m.App.ExecuteCommand(app.CounterNemesisCommand{CounterActionType: "IntelligenceAudit"}); err != nil {
-					m.FeedbackMessage = fmt.Sprintf("Contra-ataque falhou: %v", err)
+				counters := []struct {
+					id   string
+					name string
+				}{
+					{"PriceWar", "guerra comercial"},
+					{"IntelligenceAudit", "auditoria de contrainteligência"},
+					{"MediaSmear", "contra-campanha de mídia"},
+					{"RetentionBonus", "bônus de retenção"},
+					{"LobbyCounter", "contra-lobby"},
+					{"FinancialDefense", "defesa financeira"},
+				}
+				if key == "X" {
+					m.NemesisCounterSel = (m.NemesisCounterSel + 1) % len(counters)
+					m.FeedbackMessage = fmt.Sprintf("Contra-medida selecionada: %s (%d/%d). Pressione x para executar.", counters[m.NemesisCounterSel].name, m.NemesisCounterSel+1, len(counters))
 				} else {
-					m.FeedbackMessage = "Contra-medida executada! Esquema do rival desestabilizado."
+					counterID := ai.RecommendedCounter(m.App.World.Nemesis.CurrentSchemeID)
+					if m.NemesisCounterSel >= 0 {
+						counterID = counters[m.NemesisCounterSel].id
+					}
+					if err := m.App.ExecuteCommand(app.CounterNemesisCommand{CounterActionType: counterID}); err != nil {
+						m.FeedbackMessage = fmt.Sprintf("Contra-ataque falhou: %v", err)
+					} else {
+						m.FeedbackMessage = m.App.World.Nemesis.RecentPlayerCounterAction
+					}
 				}
 			}
 		} else if key == "v" || key == "V" {
@@ -1510,8 +1559,13 @@ func (m *Model) handleTabAction(key string) {
 				m.FeedbackMessage = fmt.Sprintf("Política de dividendos atualizada para %.0f%% do lucro líquido trimestral.", nextPayout*100)
 			}
 		case "c", "C":
-			dirIdx := 1
-			if len(corp.Board) > 1 {
+			if len(corp.Board) > 0 {
+				dirIdx, lowest := 0, corp.Board[0].Loyalty
+				for i := 1; i < len(corp.Board); i++ {
+					if corp.Board[i].Loyalty < lowest {
+						dirIdx, lowest = i, corp.Board[i].Loyalty
+					}
+				}
 				if err := m.App.ExecuteCommand(app.CourtBoardDirectorCommand{
 					DirectorIndex: dirIdx,
 					Amount:        5000000,
@@ -1520,6 +1574,18 @@ func (m *Model) handleTabAction(key string) {
 				} else {
 					m.FeedbackMessage = fmt.Sprintf("Bônus de alinhamento de $5M concedido ao conselheiro %s (+Aprovação & Lealdade).", corp.Board[dirIdx].SeatTitle)
 				}
+			}
+		case "z", "Z":
+			if err := m.App.ExecuteCommand(app.HardenCorporateSecurityCommand{Amount: 10_000_000}); err != nil {
+				m.FeedbackMessage = fmt.Sprintf("Programa de segurança não aprovado: %v", err)
+			} else {
+				m.FeedbackMessage = fmt.Sprintf("Programa de segurança concluído. Rating de segurança agora em %d/100.", corp.SecurityRating)
+			}
+		case "m", "M":
+			if err := m.App.ExecuteCommand(app.BuildCorporateBrandCommand{Amount: 10_000_000}); err != nil {
+				m.FeedbackMessage = fmt.Sprintf("Campanha de marca não aprovada: %v", err)
+			} else {
+				m.FeedbackMessage = fmt.Sprintf("Campanha global de marca concluída. Brand rating agora em %d/100.", corp.BrandRating)
 			}
 		case "h", "H":
 			bestID, bestScore := "", -1
@@ -1598,15 +1664,21 @@ func (m *Model) handleTabAction(key string) {
 		case "p", "P":
 			if len(corp.Divisions) > m.SelectedDivision {
 				div := &corp.Divisions[m.SelectedDivision]
+				next := corporation.PricingPremium
 				switch div.PricingStrategy {
 				case corporation.PricingPremium:
-					div.PricingStrategy = corporation.PricingCompetitive
+					next = corporation.PricingCompetitive
 				case corporation.PricingCompetitive:
-					div.PricingStrategy = corporation.PricingPredatory
-				default:
-					div.PricingStrategy = corporation.PricingPremium
+					next = corporation.PricingPredatory
 				}
-				m.FeedbackMessage = fmt.Sprintf("Estratégia de preço da filial ajustada para: %s", div.PricingStrategy)
+				if err := m.App.ExecuteCommand(app.SetPricingStrategyCommand{
+					DivisionIndex: m.SelectedDivision,
+					Strategy:      next,
+				}); err != nil {
+					m.FeedbackMessage = fmt.Sprintf("Estratégia de preço não alterada: %v", err)
+				} else {
+					m.FeedbackMessage = fmt.Sprintf("Estratégia de preço da filial ajustada para: %s", next)
+				}
 			}
 		case "s", "S":
 			if err := m.App.ExecuteCommand(app.SecureSupplyContractCommand{DivisionIndex: m.SelectedDivision}); err != nil {
@@ -1638,20 +1710,26 @@ func (m *Model) handleTabAction(key string) {
 	case views.TabRD:
 		switch key {
 		case "up", "k":
+			avail := availableTechIndices(m.App)
 			if m.SelectedTechIdx > 0 {
 				m.SelectedTechIdx--
 			} else if m.ScrollOffsets[m.CurrentTab] > 0 {
 				m.ScrollOffsets[m.CurrentTab]--
 			}
+			if m.SelectedTechIdx >= len(avail) && len(avail) > 0 {
+				m.SelectedTechIdx = len(avail) - 1
+			}
 		case "down", "j":
-			if m.SelectedTechIdx < len(m.App.Content.Technologies)-1 {
+			avail := availableTechIndices(m.App)
+			if m.SelectedTechIdx < len(avail)-1 {
 				m.SelectedTechIdx++
 			} else {
 				m.ScrollOffsets[m.CurrentTab]++
 			}
 		case "enter":
-			if len(m.App.Content.Technologies) > m.SelectedTechIdx {
-				targetTech := m.App.Content.Technologies[m.SelectedTechIdx]
+			avail := availableTechIndices(m.App)
+			if m.SelectedTechIdx < len(avail) {
+				targetTech := m.App.Content.Technologies[avail[m.SelectedTechIdx]]
 				if err := m.App.ExecuteCommand(app.StartRDProjectCommand{
 					TechID: targetTech.ID,
 				}); err != nil {
@@ -1692,15 +1770,21 @@ func (m *Model) handleTabAction(key string) {
 			m.SelectedMarketSectorIdx++
 			m.ScrollOffsets[m.CurrentTab]++
 		case "g", "G":
-			// Toggle Price War / Predatory Pricing
+			// Toggle Price War / Predatory Pricing through the command layer.
 			if len(corp.Divisions) > 0 {
-				div := &corp.Divisions[0]
-				if div.PricingStrategy == corporation.PricingPredatory {
-					div.PricingStrategy = corporation.PricingCompetitive
-					m.FeedbackMessage = fmt.Sprintf("Estratégia da divisão %s normalizada para Preço Competitivo.", div.Name)
+				next := corporation.PricingPredatory
+				if corp.Divisions[0].PricingStrategy == corporation.PricingPredatory {
+					next = corporation.PricingCompetitive
+				}
+				if err := m.App.ExecuteCommand(app.SetPricingStrategyCommand{
+					DivisionIndex: 0,
+					Strategy:      next,
+				}); err != nil {
+					m.FeedbackMessage = fmt.Sprintf("Estratégia não alterada: %v", err)
+				} else if next == corporation.PricingPredatory {
+					m.FeedbackMessage = fmt.Sprintf("Guerra de preços deflagrada na divisão %s (Preço Predatório -25%%).", corp.Divisions[0].Name)
 				} else {
-					div.PricingStrategy = corporation.PricingPredatory
-					m.FeedbackMessage = fmt.Sprintf("Guerra de preços deflagrada na divisão %s (Preço Predatório -25%%).", div.Name)
+					m.FeedbackMessage = fmt.Sprintf("Estratégia da divisão %s normalizada para Preço Competitivo.", corp.Divisions[0].Name)
 				}
 			}
 		case "b", "B":
@@ -1810,8 +1894,13 @@ func (m *Model) handleTabAction(key string) {
 		case "p", "P":
 			if fam != nil && len(fam.MemberIDs) > m.SelectedFamilyIdx {
 				targetHeirID := fam.MemberIDs[m.SelectedFamilyIdx]
-				fam.Will.PrimaryHeirID = targetHeirID
-				m.FeedbackMessage = fmt.Sprintf("Herdeiro %s nomeado como sucessor primário do testamento.", targetHeirID)
+				will := fam.Will
+				will.PrimaryHeirID = targetHeirID
+				if err := m.App.ExecuteCommand(app.UpdateSuccessionWillCommand{Will: will}); err != nil {
+					m.FeedbackMessage = fmt.Sprintf("Testamento não atualizado: %v", err)
+				} else {
+					m.FeedbackMessage = fmt.Sprintf("Herdeiro %s nomeado como sucessor primário do testamento.", targetHeirID)
+				}
 			}
 		case "h", "H":
 			if err := m.App.ExecuteCommand(app.EstablishFamilyHoldingCommand{TransferPct: 0.35, VotingPolicy: "Controle de Longo Prazo"}); err != nil {
@@ -1829,6 +1918,26 @@ func (m *Model) handleTabAction(key string) {
 
 	case views.TabIntel:
 		agency := m.App.World.GetPlayerIntel()
+		// Deterministic rival target list shared by the quick actions.
+		intelTargets := make([]string, 0)
+		for id, c := range m.App.World.Corporations {
+			if c != nil && id != corp.ID && !c.IsBankrupt {
+				intelTargets = append(intelTargets, id)
+			}
+		}
+		sort.Strings(intelTargets)
+		if len(intelTargets) > 0 {
+			if m.IntelTargetIdx < 0 || m.IntelTargetIdx >= len(intelTargets) {
+				m.IntelTargetIdx = 0
+			}
+		}
+		targetID, targetName := "", ""
+		if len(intelTargets) > 0 {
+			targetID = intelTargets[m.IntelTargetIdx]
+			if tc := m.App.World.Corporations[targetID]; tc != nil {
+				targetName = tc.Name
+			}
+		}
 		switch key {
 		case "h", "H":
 			m.HeistTargetCorpIdx = 0
@@ -1838,7 +1947,10 @@ func (m *Model) handleTabAction(key string) {
 			m.State = StateModalIntelOp
 		case "i", "I":
 			if len(m.App.World.Rumors) > 0 {
-				targetRumor := m.App.World.Rumors[0]
+				if m.SelectedRumorIdx < 0 || m.SelectedRumorIdx >= len(m.App.World.Rumors) {
+					m.SelectedRumorIdx = 0
+				}
+				targetRumor := m.App.World.Rumors[m.SelectedRumorIdx]
 				if err := m.App.ExecuteCommand(app.InvestigateRumorCommand{
 					RumorID: targetRumor.ID,
 				}); err != nil {
@@ -1849,16 +1961,38 @@ func (m *Model) handleTabAction(key string) {
 			} else {
 				m.FeedbackMessage = "Nenhum rumor ativo para investigar."
 			}
+		case "r", "R":
+			if len(m.App.World.Rumors) > 0 {
+				m.SelectedRumorIdx = (m.SelectedRumorIdx + 1) % len(m.App.World.Rumors)
+				m.FeedbackMessage = fmt.Sprintf("Rumor selecionado [%d/%d]: %s", m.SelectedRumorIdx+1, len(m.App.World.Rumors), m.App.World.Rumors[m.SelectedRumorIdx].Headline)
+			}
+		case "t", "T":
+			if len(intelTargets) > 0 {
+				m.IntelTargetIdx = (m.IntelTargetIdx + 1) % len(intelTargets)
+				m.FeedbackMessage = fmt.Sprintf("Alvo de inteligência selecionado: %s", intelTargets[m.IntelTargetIdx])
+			}
+		case "p", "P":
+			presets := []string{"balanced", "political", "market", "tech", "counter"}
+			m.IntelAllocIdx = (m.IntelAllocIdx + 1) % len(presets)
+			if err := m.App.ExecuteCommand(app.SetIntelAllocationCommand{Preset: presets[m.IntelAllocIdx]}); err != nil {
+				m.FeedbackMessage = fmt.Sprintf("Alocação não alterada: %v", err)
+			} else {
+				m.FeedbackMessage = fmt.Sprintf("Pilar de inteligência priorizado: %s.", presets[m.IntelAllocIdx])
+			}
 		case "d", "D":
+			if targetID == "" {
+				m.FeedbackMessage = "Nenhum alvo corporativo disponível para desinformação."
+				break
+			}
 			if err := m.App.ExecuteCommand(app.PlantDisinformationCommand{
 				Category: "Mercado",
-				Headline: "Vazamentos apontam crise de liquidez e fuga de cérebros na concorrência",
-				Details:  "Campanha orquestrada em blogs e mesas financeiras desestabiliza a cotação dos concorrentes.",
-				TargetID: "corp_aegis_dynamics",
+				Headline: fmt.Sprintf("Vazamentos apontam crise de liquidez e fuga de cérebros na %s", targetName),
+				Details:  "Campanha orquestrada em blogs e mesas financeiras desestabiliza a cotação do concorrente.",
+				TargetID: targetID,
 			}); err != nil {
 				m.FeedbackMessage = fmt.Sprintf("Campanha de desinformação falhou: %v", err)
 			} else {
-				m.FeedbackMessage = "Campanha de desinformação de $2M plantada na imprensa e mesas de operações."
+				m.FeedbackMessage = fmt.Sprintf("Campanha de desinformação de $2M plantada contra %s.", targetName)
 			}
 		case "up", "k":
 			if m.SelectedDossier > 0 {
@@ -1873,14 +2007,18 @@ func (m *Model) handleTabAction(key string) {
 				m.ScrollOffsets[m.CurrentTab]++
 			}
 		case "e", "E":
+			if targetID == "" {
+				m.FeedbackMessage = "Nenhum alvo corporativo disponível para espionagem."
+				break
+			}
 			if err := m.App.ExecuteCommand(app.LaunchIntelOpCommand{
 				Type:       intelligence.OpIndustrialEspionage,
-				TargetID:   "corp_aegis_dynamics",
-				TargetName: "Aegis Dynamics Group",
+				TargetID:   targetID,
+				TargetName: targetName,
 			}); err != nil {
 				m.FeedbackMessage = fmt.Sprintf("Operação cancelada: %v", err)
 			} else {
-				m.FeedbackMessage = "Missão de Espionagem Industrial deflagrada contra Aegis Dynamics."
+				m.FeedbackMessage = fmt.Sprintf("Missão de Espionagem Industrial deflagrada contra %s.", targetName)
 			}
 		case "a", "A":
 			if err := m.App.ExecuteCommand(app.LaunchIntelOpCommand{
@@ -1894,13 +2032,19 @@ func (m *Model) handleTabAction(key string) {
 			}
 		case "+", "=":
 			if agency != nil {
-				agency.WeeklyBudget += 1000000
-				m.FeedbackMessage = fmt.Sprintf("Orçamento semanal de inteligência elevado para %s", views.FormatMoney(agency.WeeklyBudget))
+				if err := m.App.ExecuteCommand(app.SetIntelBudgetCommand{WeeklyBudget: agency.WeeklyBudget + 1000000}); err != nil {
+					m.FeedbackMessage = fmt.Sprintf("Orçamento não alterado: %v", err)
+				} else {
+					m.FeedbackMessage = fmt.Sprintf("Orçamento semanal de inteligência elevado para %s", views.FormatMoney(agency.WeeklyBudget))
+				}
 			}
 		case "-", "_":
 			if agency != nil && agency.WeeklyBudget > 500000 {
-				agency.WeeklyBudget -= 500000
-				m.FeedbackMessage = fmt.Sprintf("Orçamento semanal de inteligência reduzido para %s", views.FormatMoney(agency.WeeklyBudget))
+				if err := m.App.ExecuteCommand(app.SetIntelBudgetCommand{WeeklyBudget: agency.WeeklyBudget - 500000}); err != nil {
+					m.FeedbackMessage = fmt.Sprintf("Orçamento não alterado: %v", err)
+				} else {
+					m.FeedbackMessage = fmt.Sprintf("Orçamento semanal de inteligência reduzido para %s", views.FormatMoney(agency.WeeklyBudget))
+				}
 			}
 		}
 
@@ -1932,15 +2076,10 @@ func (m *Model) handleTabAction(key string) {
 				m.FeedbackMessage = "Primeiro-Ministro indisponível para audiência nesta semana."
 			}
 		case "l", "L":
-			if corp.Cash < 25000000 {
-				m.FeedbackMessage = "Recursos de caixa insuficientes para banca de lobbying ($25M necessários)."
+			if err := m.App.ExecuteCommand(app.LobbyGovernmentCommand{Amount: 25000000}); err != nil {
+				m.FeedbackMessage = fmt.Sprintf("Lobbying não contratado: %v", err)
 			} else {
-				corp.Cash -= 25000000
-				corp.GovAccess += 15
-				if corp.GovAccess > 100 {
-					corp.GovAccess = 100
-				}
-				m.FeedbackMessage = "Banca sênior de lobbying contratada por $25M (+15 Acesso Governamental)."
+				m.FeedbackMessage = fmt.Sprintf("Banca sênior de lobbying contratada por $25M (acesso governamental agora em %d).", corp.GovAccess)
 			}
 		case "m", "M":
 			mediaIDs := make([]string, 0)
@@ -2391,7 +2530,6 @@ func (m Model) renderFooter() []string {
 	if m.FeedbackMessage == "" {
 		feedback = " " + views.StyleGold.Bold(true).Render("SISTEMA") + " " + views.StyleMuted.Render("Pronto. Pressione n para avançar uma semana, ? para ajuda.")
 	}
-
 	key := func(k, label string) string {
 		return views.StyleKey.Render(k) + views.StyleMuted.Render(" "+label)
 	}
@@ -2407,9 +2545,9 @@ func (m Model) renderFooter() []string {
 		context := ""
 		switch m.CurrentTab {
 		case views.TabDashboard:
-			context = key("e", "situações") + "  " + key("Y", "guia")
+			context = key("e", "situações") + "  " + key("Y", "guia") + "  " + key("x/X", "contra-rival")
 		case views.TabCorporation:
-			context = key("V", "conselho") + "  " + key("K", "golpe") + "  " + key("I", "IPO") + "  " + key("D", "bancos") + "  " + key("R", "amortizar")
+			context = key("V", "conselho") + "  " + key("K", "golpe") + "  " + key("I", "IPO") + "  " + key("D", "bancos") + "  " + key("Z", "segurança") + "  " + key("M", "marca")
 		case views.TabDivisions:
 			context = key("C", "capex") + "  " + key("P", "preço") + "  " + key("I", "expansão")
 		case views.TabRD:
@@ -2419,7 +2557,7 @@ func (m Model) renderFooter() []string {
 		case views.TabDynasty:
 			context = key("M", "casamento") + "  " + key("T", "mentoria") + "  " + key("H", "holding")
 		case views.TabIntel:
-			context = key("I", "investigar") + "  " + key("O", "operações") + "  " + key("D", "desinformação")
+			context = key("I", "investigar") + "  " + key("R", "rumor") + "  " + key("T", "alvo") + "  " + key("P", "pilar") + "  " + key("O", "operações")
 		case views.TabPolitics:
 			context = key("B", "licitação") + "  " + key("L", "lobby") + "  " + key("M", "mídia")
 		}
@@ -2428,8 +2566,29 @@ func (m Model) renderFooter() []string {
 		}
 	}
 
-	return []string{
-		views.Fit(feedback, m.Width),
-		views.Fit(" "+strings.Join(hints, "   "), m.Width),
+	lines := []string{views.Fit(feedback, m.Width)}
+	if m.LastBreakingNews != "" {
+		lines = append(lines, views.Fit(" "+views.StyleGold.Render("◆")+" "+views.StyleMuted.Render(m.LastBreakingNews), m.Width))
 	}
+	lines = append(lines, views.Fit(" "+strings.Join(hints, "   "), m.Width))
+	return lines
+}
+
+// availableTechIndices returns content indices of technologies the player has
+// not unlocked yet, matching exactly what the R&D view lists as selectable.
+func availableTechIndices(a *app.App) []int {
+	indices := []int{}
+	if a == nil || a.World == nil {
+		return indices
+	}
+	corp := a.World.GetPlayerCorp()
+	if corp == nil {
+		return indices
+	}
+	for i, tech := range a.Content.Technologies {
+		if !corp.HasUnlockedTech(tech.ID) {
+			indices = append(indices, i)
+		}
+	}
+	return indices
 }

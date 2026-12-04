@@ -250,7 +250,7 @@ func scenarioLoreFor(w *domain.World) scenarioLore {
 			},
 			UncertainInfo: []string{"O consórcio pode renovar por mais três anos se a entrega for impecável (Confiança: 50%)."},
 			Options: []situation.SituationOption{
-				{ID: "opt_sandbox_accept", Label: "Aceitar o contrato âncora ($80M/ano)", Description: "Receita imediata e escala, com margem comprimida.", RiskPct: 15, Effects: situation.SituationOptionEffects{CashGain: 20_000_000, MarginDelta: -0.03, BoardApprovalDelta: 5, MarketShareDelta: 1.5}, NarrativeOutcome: "O contrato colocou sua empresa no mapa e encheu a fábrica."},
+				{ID: "opt_sandbox_accept", Label: "Aceitar o contrato âncora ($80M/ano)", Description: "Receita imediata e escala, com margem comprimida.", RiskPct: 15, Effects: situation.SituationOptionEffects{CashGain: 20_000_000, MarginDelta: -0.03, BoardApprovalDelta: 5, CapacityBoostPct: 0.04}, NarrativeOutcome: "O contrato colocou sua empresa no mapa e encheu a fábrica."},
 				{ID: "opt_sandbox_research", Label: "Recusar e investir em P&D ($10M)", Description: "Mantém a margem e a liberdade, mas adia a escala.", RiskPct: 30, Effects: situation.SituationOptionEffects{Cost: 10_000_000, TechBonus: 8, MarginDelta: 0.02}, NarrativeOutcome: "A empresa manteve o foco no produto e ganhou uma vantagem técnica."},
 				{ID: "opt_sandbox_balance", Label: "Negociar um contrato equilibrado ($5M)", Description: "Preparação cara, mas prazo e margem realistas.", RiskPct: 10, Effects: situation.SituationOptionEffects{Cost: 5_000_000, CashGain: 10_000_000, MarginDelta: 0.01, BoardApprovalDelta: 2}, NarrativeOutcome: "O acordo equilibrado virou a base de uma relação de longo prazo."},
 			},

@@ -22,6 +22,14 @@ func CheckProceduralCorporateCrises(w *domain.World, cal *calendar.Date, prng *r
 				return true
 			}
 		}
+		// State-driven crises may recur while the underlying weakness persists,
+		// but not every few weeks. One fiscal year between repeats keeps the
+		// pressure legible without turning it into the same modal on a loop.
+		for _, record := range w.SituationHistory {
+			if record.Type == string(kind) && int(cal.TotalWeeks)-record.ResolvedWeek < 52 {
+				return true
+			}
+		}
 		return false
 	}
 

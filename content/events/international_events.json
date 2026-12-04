@@ -5,20 +5,26 @@
     "category": "Internacional",
     "description": "Tensões na Liga Oryxiana resultaram em quotas de exportação sobre terras raras refinadas, elevando os preços internacionais de matéria-prima em 45%.",
     "cooldown_weeks": 156,
-    "base_probability": 0.10,
+    "base_probability": 0.1,
     "choices": [
       {
         "id": "lobby_trade_exemption",
         "label": "Mobilizar diplomatas e lobistas comerciais para obter isenção soberana ($15M)",
         "cost": 15000000,
-        "supply_resilience_gain": 20
+        "supply_resilience_gain": 20,
+        "narrative_outcome": "Uma exceção comercial foi negociada e os insumos voltaram a fluir.",
+        "risk_pct": 25,
+        "risk_consequence": "a exceção foi negada e o embargo atingiu sua cadeia."
       },
       {
         "id": "domestic_recycling_pivot",
         "label": "Investir $45M em reciclagem sintética e laboratórios nacionais de extração",
         "cost": 45000000,
         "tech_bonus": 10,
-        "supply_resilience_gain": 35
+        "supply_resilience_gain": 35,
+        "narrative_outcome": "A cadeia doméstica foi reconfigurada e a dependência externa caiu.",
+        "risk_pct": 20,
+        "risk_consequence": "a reconversão atrasou e a produção ficou abaixo do plano."
       }
     ]
   },
@@ -34,13 +40,19 @@
         "id": "establish_foreign_hub",
         "label": "Estabelecer centro de distribuição subsidiário direto na nação parceira ($25M)",
         "cost": 25000000,
-        "international_revenue_boost": 0.15
+        "international_revenue_boost": 0.15,
+        "narrative_outcome": "O hub estrangeiro foi inaugurado e abriu acesso direto ao mercado.",
+        "risk_pct": 20,
+        "risk_consequence": "o hub enfrentou barreiras locais e não entregou o crescimento esperado."
       },
       {
         "id": "maintain_status_quo",
         "label": "Manter o foco fabril e de distribuição exclusivamente doméstico",
         "cost": 0,
-        "international_revenue_boost": 0.0
+        "international_revenue_boost": 0.0,
+        "narrative_outcome": "Você manteve a operação atual e preservou capital para outras frentes.",
+        "risk_pct": 5,
+        "risk_consequence": "o concorrente ocupou o mercado que você deixou aberto."
       }
     ]
   }

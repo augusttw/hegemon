@@ -11,7 +11,10 @@ import (
 	"time"
 )
 
-const CurrentSaveVersion = 4
+// CurrentSaveVersion 5 adds narrative state: situation/event history,
+// scheduled consequence chains and active arcs. Older saves load with zero
+// values for these additive fields.
+const CurrentSaveVersion = 5
 
 // SaveMetadata provides basic header information for save slot lists.
 type SaveMetadata struct {

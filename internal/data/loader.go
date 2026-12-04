@@ -8,6 +8,7 @@ import (
 	"hegemon/internal/domain/events"
 	"hegemon/internal/domain/international"
 	"hegemon/internal/domain/market"
+	"hegemon/internal/domain/narrative"
 	"hegemon/internal/domain/politics"
 	"hegemon/internal/domain/research"
 )
@@ -76,6 +77,7 @@ type ContentBundle struct {
 	StartingCorps []StartingCorpDef
 	Scenarios     []ScenarioDefinition
 	CultureNames  map[string]CultureNamesDef
+	Arcs          []narrative.ArcDefinition
 }
 
 // LoadAllContent parses all embedded content files.
@@ -155,6 +157,7 @@ func LoadAllContent() (*ContentBundle, error) {
 		"events/political_events.json",
 		"events/intel_events.json",
 		"events/international_events.json",
+		"events/expansion_events.json",
 	}
 
 	for _, file := range eventFiles {
@@ -167,6 +170,15 @@ func LoadAllContent() (*ContentBundle, error) {
 			return nil, fmt.Errorf("failed to parse %s: %w", file, err)
 		}
 		bundle.Events = append(bundle.Events, evList...)
+	}
+
+	// 9. Narrative arcs
+	arcData, err := content.FS.ReadFile("arcs/arcs.json")
+	if err != nil {
+		return nil, fmt.Errorf("failed to read arcs.json: %w", err)
+	}
+	if err := json.Unmarshal(arcData, &bundle.Arcs); err != nil {
+		return nil, fmt.Errorf("failed to parse arcs.json: %w", err)
 	}
 
 	return bundle, nil

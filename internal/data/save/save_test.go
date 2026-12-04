@@ -1,6 +1,7 @@
 package save_test
 
 import (
+	"encoding/json"
 	"hegemon/internal/data"
 	"hegemon/internal/data/save"
 	"hegemon/internal/rng"
@@ -82,5 +83,17 @@ func TestSaveAndLoadRoundtrip(t *testing.T) {
 
 	if loadedWorld.GetPlayerCorp().Cash != w.GetPlayerCorp().Cash {
 		t.Fatalf("divergence after load step: %d != %d", loadedWorld.GetPlayerCorp().Cash, w.GetPlayerCorp().Cash)
+	}
+
+	rawOrig, err := json.Marshal(w)
+	if err != nil {
+		t.Fatalf("marshal original world: %v", err)
+	}
+	rawLoaded, err := json.Marshal(loadedWorld)
+	if err != nil {
+		t.Fatalf("marshal loaded world: %v", err)
+	}
+	if string(rawOrig) != string(rawLoaded) {
+		t.Fatalf("full world diverged after save/load + 10 weeks (%d vs %d bytes)", len(rawOrig), len(rawLoaded))
 	}
 }

@@ -72,8 +72,9 @@ func RenderDashboard(w *domain.World, cal calendar.Date, width int) string {
 
 	// ---- Left column -----------------------------------------------------
 	leftWidth := width
-	rightWidth := 0
-	if width >= 112 {
+	rightWidth := width
+	stacked := width < 112
+	if !stacked {
 		gap := 2
 		leftWidth = (width - gap) * 58 / 100
 		rightWidth = width - gap - leftWidth
@@ -155,9 +156,6 @@ func RenderDashboard(w *domain.World, cal calendar.Date, width int) string {
 	left = append(left, Panel("LABORATÓRIO & P&D", leftWidth, rdBody...)...)
 
 	// ---- Right column ----------------------------------------------------
-	if rightWidth == 0 {
-		return strings.Join(left, "\n")
-	}
 	right := []string{}
 	powerBody := []string{
 		StyleText.Bold(true).Render(tierLine),
@@ -195,9 +193,16 @@ func RenderDashboard(w *domain.World, cal calendar.Date, width int) string {
 		nem := w.Nemesis
 		riskBody = append(riskBody,
 			StyleRed.Bold(true).Render("⚔ ARQUI-RIVAL  ")+StyleText.Render(nem.CEO_Name)+StyleMuted.Render("  ·  "+nem.ArchRivalCorpName),
+			fmt.Sprintf("%s %s  %s %s", StyleFaint.Render("hostilidade"), StyleRed.Render(string(nem.HostilityLevel)), StyleFaint.Render("rivalidade"), StyleText.Render(fmt.Sprintf("%d/100", nem.RivalryScore))),
 			fmt.Sprintf("%s %s", StyleFaint.Render("Esquema:"), StyleText.Render(Truncate(nem.CurrentScheme, rightWidth-14))),
 			Bar(float64(nem.SchemeProgressWeeks)/float64(maxInt(nem.SchemeTotalWeeks, 1))*100, 20, fmt.Sprintf("%d/%d sem", nem.SchemeProgressWeeks, nem.SchemeTotalWeeks)),
 		)
+		if nem.RecentHostileAction != "" {
+			riskBody = append(riskBody, StyleRed.Render("→ ")+StyleMuted.Render(Truncate(nem.RecentHostileAction, rightWidth-8)))
+		}
+		if nem.RecentPlayerCounterAction != "" {
+			riskBody = append(riskBody, StyleGreen.Render("← ")+StyleMuted.Render(Truncate(nem.RecentPlayerCounterAction, rightWidth-8)))
+		}
 		if nem.TauntQuote != "" {
 			riskBody = append(riskBody, StyleMuted.Render("“"+Truncate(nem.TauntQuote, rightWidth-6)+"”"))
 		}
@@ -209,8 +214,15 @@ func RenderDashboard(w *domain.World, cal calendar.Date, width int) string {
 		)
 	}
 	for _, alert := range w.StrategicAlerts {
-		riskBody = append(riskBody, StyleMuted.Render("· ")+StyleFaint.Render(Truncate(alert.Message, rightWidth-8)))
-		if len(riskBody) > 12 {
+		alertStyle := StyleFaint
+		switch alert.Severity {
+		case "crítico":
+			alertStyle = StyleRed
+		case "alto":
+			alertStyle = StyleGold
+		}
+		riskBody = append(riskBody, StyleMuted.Render("· ")+alertStyle.Render(Truncate(alert.Message, rightWidth-8)))
+		if len(riskBody) > 16 {
 			break
 		}
 	}
@@ -245,6 +257,9 @@ func RenderDashboard(w *domain.World, cal calendar.Date, width int) string {
 	}
 	right = append(right, Panel("BASTIDORES", rightWidth, rumorBody...)...)
 
+	if stacked {
+		return strings.Join(append(left, right...), "\n")
+	}
 	return strings.Join(JoinColumns(2, left, right), "\n")
 }
 

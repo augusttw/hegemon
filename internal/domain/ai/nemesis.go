@@ -20,6 +20,8 @@ type NemesisProfile struct {
 	HostilityLevel            HostilityLevel `json:"hostility_level"`
 	Archetype                 string         `json:"archetype"`
 	CurrentScheme             string         `json:"current_scheme"`
+	CurrentSchemeID           string         `json:"current_scheme_id"`
+	SchemeDisrupted           bool           `json:"scheme_disrupted"`
 	SchemeProgressWeeks       int            `json:"scheme_progress_weeks"`
 	SchemeTotalWeeks          int            `json:"scheme_total_weeks"`
 	RecentHostileAction       string         `json:"recent_hostile_action"`
@@ -41,4 +43,28 @@ func GetHostilityLevel(score int) HostilityLevel {
 		return HostilityAggressive
 	}
 	return HostilityCompetitive
+}
+
+// RecommendedCounter returns the counter-action that disrupts a given scheme.
+// Mismatched counters still have an effect but do not stop the scheme.
+func RecommendedCounter(schemeID string) string {
+	switch schemeID {
+	case "price_war":
+		return "PriceWar"
+	case "bear_raid", "blitz":
+		return "MediaSmear"
+	case "poach_cto", "talent_war":
+		return "RetentionBonus"
+	case "lobbying", "regulatory_capture":
+		return "LobbyCounter"
+	case "espionage":
+		return "IntelligenceAudit"
+	case "hostile_opa", "short_attack":
+		return "FinancialDefense"
+	case "supply_squeeze":
+		return "PriceWar"
+	case "board_infiltration":
+		return "MediaSmear"
+	}
+	return "IntelligenceAudit"
 }

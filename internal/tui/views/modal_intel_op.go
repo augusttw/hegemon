@@ -45,6 +45,7 @@ func RenderModalIntelOp(w *domain.World, selectedTargetIdx int, selectedOpTypeId
 		intelligence.OpFinancialForensics,
 		intelligence.OpCounterIntelAudit,
 		intelligence.OpRegulatorySurveillance,
+		intelligence.OpDisinformation,
 	}
 	body = append(body, "", StyleGold.Bold(true).Render("2. TIPO DE OPERAÇÃO"))
 	for i, op := range opTypes {
@@ -58,7 +59,7 @@ func RenderModalIntelOp(w *domain.World, selectedTargetIdx int, selectedOpTypeId
 	}
 	body = append(body,
 		"",
-		StyleFaint.Render("Duração 12 semanas · orçamento $250K/semana · sucesso estimado 75%"),
+		StyleFaint.Render("Custo, duração, sucesso e exposição variam por tipo de operação e pelos 5 pilares de alocação."),
 		"",
 		StyleMuted.Render("↑/↓ selecionar   Tab alternar alvo/missão   Enter autorizar   Esc cancelar"),
 	)

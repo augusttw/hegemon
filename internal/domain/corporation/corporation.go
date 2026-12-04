@@ -381,6 +381,7 @@ type Corporation struct {
 	TechRating            int     `json:"tech_rating"`
 	SecurityRating        int     `json:"security_rating"`
 	CounterIntelRating    int     `json:"counter_intel_rating"`
+	MAEdge                int     `json:"ma_edge"`
 	CreditRating          string  `json:"credit_rating,omitempty"`
 	IsPubliclyTraded      bool    `json:"is_publicly_traded"`
 	IsBankrupt            bool    `json:"is_bankrupt"`
@@ -423,6 +424,20 @@ func (c *Corporation) AddDivision(d Division) {
 		d.PricingStrategy = PricingCompetitive
 	}
 	c.Divisions = append(c.Divisions, d)
+}
+
+// RemoveDivisionByID detaches a division from this corporation and returns it.
+// The division is physically unique: it must never remain in the seller's
+// portfolio after an acquisition.
+func (c *Corporation) RemoveDivisionByID(divisionID string) (Division, bool) {
+	for i := range c.Divisions {
+		if c.Divisions[i].ID == divisionID {
+			div := c.Divisions[i]
+			c.Divisions = append(c.Divisions[:i], c.Divisions[i+1:]...)
+			return div, true
+		}
+	}
+	return Division{}, false
 }
 
 // FindDivisionBySector finds a division matching sector and country.
@@ -523,14 +538,15 @@ func (c *Corporation) RecalculateValuation() {
 	rawVal := int64(float64(annualizedNet) * multiple)
 	bookValue := c.Cash - c.TotalDebt + c.InvestmentValue
 	for _, d := range c.Divisions {
+		// Operating book value follows realized commerce, not capacity that has
+		// never produced revenue. This prevents capex from minting valuation.
 		scale := d.TrailingRevenue
 		if scale <= 0 {
-			scale = d.AnnualCapacity
+			scale = d.AnnualCapacity / 4
 		}
-		if scale <= 0 {
-			scale = d.Revenue
+		if scale > 0 {
+			bookValue += scale
 		}
-		bookValue += int64(float64(scale) * 1.5)
 	}
 
 	finalVal := rawVal

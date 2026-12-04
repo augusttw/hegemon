@@ -63,14 +63,43 @@ func RenderModalSituation(sit *situation.Situation, selectedOptionIdx int, width
 		}
 		effects := situationEffects(opt.Effects)
 		if opt.RiskPct > 0 {
-			effects = append(effects, StyleRed.Render(fmt.Sprintf("risco %d%%", opt.RiskPct)))
+			riskLabel := fmt.Sprintf("risco %d%%", opt.RiskPct)
+			if opt.RiskConsequence != "" {
+				riskLabel += ": " + Truncate(opt.RiskConsequence, 48)
+			}
+			effects = append(effects, StyleRed.Render(riskLabel))
 		}
 		if len(effects) > 0 {
 			body = append(body, "    "+strings.Join(effects, " · "))
 		}
+		if req := requirementChips(opt); req != "" {
+			body = append(body, "    "+StyleFaint.Render("requer "+req))
+		}
 	}
 	body = append(body, "", StyleMuted.Render("↑/↓ selecionar   Enter decidir   Esc adiar"))
 	return Modal("SITUAÇÃO ESTRATÉGICA", width, body...)
+}
+
+// requirementChips describes the hard gates of an option so the player can
+// see why a choice is unavailable before committing to it.
+func requirementChips(opt situation.SituationOption) string {
+	parts := []string{}
+	if opt.MinCash > 0 {
+		parts = append(parts, "caixa "+FormatMoney(opt.MinCash))
+	}
+	if opt.MinGovAccess > 0 {
+		parts = append(parts, fmt.Sprintf("acesso %d", opt.MinGovAccess))
+	}
+	if opt.MinPrestige > 0 {
+		parts = append(parts, fmt.Sprintf("prestígio %d", opt.MinPrestige))
+	}
+	if opt.MinCounterIntel > 0 {
+		parts = append(parts, fmt.Sprintf("contrainteligência %d", opt.MinCounterIntel))
+	}
+	if opt.RequirementsText != "" && len(parts) == 0 {
+		parts = append(parts, opt.RequirementsText)
+	}
+	return strings.Join(parts, " · ")
 }
 
 func situationEffects(e situation.SituationOptionEffects) []string {
@@ -93,11 +122,44 @@ func situationEffects(e situation.SituationOptionEffects) []string {
 	if e.MarginDelta != 0 {
 		out = append(out, StyleGreen.Render(fmt.Sprintf("margem %+.1f%%", e.MarginDelta*100)))
 	}
+	if e.CapacityBoostPct != 0 {
+		out = append(out, StyleGreen.Render(fmt.Sprintf("capacidade +%.0f%%", e.CapacityBoostPct*100)))
+	}
+	if e.PublicTrustDelta != 0 {
+		out = append(out, StyleGold.Render(fmt.Sprintf("confiança %+d", e.PublicTrustDelta)))
+	}
+	if e.PrestigeDelta != 0 {
+		out = append(out, StyleGold.Render(fmt.Sprintf("prestígio %+d", e.PrestigeDelta)))
+	}
+	if e.CounterIntelGain != 0 {
+		out = append(out, StyleGold.Render(fmt.Sprintf("contraintel %+d", e.CounterIntelGain)))
+	}
+	if e.TargetTrustDelta != 0 {
+		out = append(out, StyleGold.Render(fmt.Sprintf("confiança do ator %+d", e.TargetTrustDelta)))
+	}
+	if e.TargetRivalryDelta != 0 {
+		out = append(out, StyleRed.Render(fmt.Sprintf("rivalidade %+d", e.TargetRivalryDelta)))
+	}
+	if e.HealthDelta != 0 {
+		out = append(out, StyleGold.Render(fmt.Sprintf("saúde %+d", e.HealthDelta)))
+	}
 	if e.DilutePlayerPct > 0 {
 		out = append(out, StyleRed.Render(fmt.Sprintf("diluição %.0f%%", e.DilutePlayerPct*100)))
 	}
+	if e.DiluteRivalPct > 0 {
+		out = append(out, StyleGreen.Render(fmt.Sprintf("dilui rival %.0f%%", e.DiluteRivalPct*100)))
+	}
 	if e.DebtDelta != 0 {
 		out = append(out, StyleGreen.Render("dívida "+FormatMoney(e.DebtDelta)))
+	}
+	if e.AcquireDivisionID != "" {
+		out = append(out, StyleGreen.Render("adquire divisão"))
+	}
+	if e.StartupName != "" {
+		out = append(out, StyleGreen.Render("incorpora "+Truncate(e.StartupName, 24)))
+	}
+	if e.OustCEO {
+		out = append(out, StyleRed.Render("afasta o CEO"))
 	}
 	return out
 }
@@ -131,10 +193,17 @@ func renderCompactSituation(sit *situation.Situation, selectedOptionIdx, width, 
 		body = append(body, cursor+label)
 		effects := situationEffects(opt.Effects)
 		if opt.RiskPct > 0 {
-			effects = append(effects, StyleRed.Render(fmt.Sprintf("risco %d%%", opt.RiskPct)))
+			riskLabel := fmt.Sprintf("risco %d%%", opt.RiskPct)
+			if opt.RiskConsequence != "" {
+				riskLabel += ": " + Truncate(opt.RiskConsequence, 40)
+			}
+			effects = append(effects, StyleRed.Render(riskLabel))
 		}
 		if len(effects) > 0 {
 			body = append(body, "    "+StyleMuted.Render(Truncate(strings.Join(effects, " · "), width-10)))
+		}
+		if req := requirementChips(opt); req != "" {
+			body = append(body, "    "+StyleFaint.Render(Truncate("requer "+req, width-10)))
 		}
 	}
 	body = append(body, "", StyleMuted.Render("↑/↓ selecionar   Enter decidir   Esc adiar"))

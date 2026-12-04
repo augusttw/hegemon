@@ -71,12 +71,21 @@ func ProcessNemesisAndRivalries(w *domain.World, cal *calendar.Date, prng *rng.P
 	}
 
 	// 3. Autonomous Nemesis Hostile Schemes
-	if nemesis.SchemeProgressWeeks < nemesis.SchemeTotalWeeks {
+	if nemesis.SchemeDisrupted {
+		nemesis.SchemeDisrupted = false
+		nemesis.SchemeProgressWeeks = 0
+		planNextNemesisScheme(nemesis, playerCorp, rivalCorp, prng)
+	} else if nemesis.SchemeProgressWeeks < nemesis.SchemeTotalWeeks {
 		nemesis.SchemeProgressWeeks++
 	} else {
 		// Scheme completes or rolls a new offensive action
 		executeNemesisScheme(w, nemesis, playerCorp, rivalCorp, cal, prng)
 		planNextNemesisScheme(nemesis, playerCorp, rivalCorp, prng)
+	}
+
+	// The taunt is part of the character: rotate it as hostility evolves.
+	if nemesis.WeeksActive%12 == 1 {
+		nemesis.TauntQuote = tauntForHostility(nemesis.HostilityLevel, prng)
 	}
 }
 
@@ -122,10 +131,10 @@ func findOrSpawnNemesis(w *domain.World, playerCorp *corporation.Corporation, pr
 	}
 
 	taunts := []string{
-		"\"O mercado não tem espaço para diletantes. Seu império será absorvido.\"",
-		"\"Seus balanços são castelos de cartas. Nós dominaremos seus setores.\"",
-		"\"Você pode ter ambição, mas nós controlamos o capital e a influência política.\"",
-		"\"Cada cliente que você perde é uma vitória da nossa hegemonia industrial.\"",
+		"O mercado não tem espaço para diletantes. Seu império será absorvido.",
+		"Seus balanços são castelos de cartas. Nós dominaremos seus setores.",
+		"Você pode ter ambição, mas nós controlamos o capital e a influência política.",
+		"Cada cliente que você perde é uma vitória da nossa hegemonia industrial.",
 	}
 
 	taunt := taunts[prng.Intn(len(taunts))]
@@ -150,28 +159,66 @@ func findOrSpawnNemesis(w *domain.World, playerCorp *corporation.Corporation, pr
 
 func planNextNemesisScheme(nemesis *ai.NemesisProfile, playerCorp, rivalCorp *corporation.Corporation, prng *rng.PRNG) {
 	schemes := []struct {
+		id    string
 		desc  string
 		weeks int
 	}{
-		{"Guerra de Preços Predatória no Setor Principal", 6},
-		{"Campanha de Desinformação & Bear Raid na Bolsa", 8},
-		{"Assédio e Tentativa de Poaching do seu Diretor de Tecnologia", 5},
-		{"Lobbying Parlamentar para Imposição de Barreiras Regulatórias", 10},
-		{"Infiltração de Espionagem para Roubo de Segredos Industriais", 7},
-		{"Preparando OPA Hostil para Tomada de Controle Societário", 12},
+		{"price_war", "Guerra de Preços Predatória no Setor Principal", 6},
+		{"bear_raid", "Campanha de Desinformação & Bear Raid na Bolsa", 8},
+		{"poach_cto", "Assédio e Tentativa de Poaching do seu Diretor de Tecnologia", 5},
+		{"lobbying", "Lobbying Parlamentar para Imposição de Barreiras Regulatórias", 10},
+		{"espionage", "Infiltração de Espionagem para Roubo de Segredos Industriais", 7},
+		{"hostile_opa", "Preparando OPA Hostil para Tomada de Controle Societário", 12},
+		{"talent_war", "Operação de Caça Generalizada aos Seus Executivos", 6},
+		{"supply_squeeze", "Bloqueio de Insumos via Compra de Capacidade de Fornecedores", 8},
+		{"short_attack", "Ataque Coordenado de Vendas a Descoberto e Pressão na Bolsa", 5},
+		{"board_infiltration", "Infiltração no Seu Conselho para Bloquear Decisões", 9},
 	}
 
 	if nemesis.RivalryScore >= 85 {
 		schemes = append(schemes, struct {
+			id    string
 			desc  string
 			weeks int
-		}{"Confronto Final de Hegemonia: Blitz Total de Mercado", 4})
+		}{"blitz", "Confronto Final de Hegemonia: Blitz Total de Mercado", 4})
 	}
 
 	choice := schemes[prng.Intn(len(schemes))]
 	nemesis.CurrentScheme = choice.desc
+	nemesis.CurrentSchemeID = choice.id
 	nemesis.SchemeProgressWeeks = 0
 	nemesis.SchemeTotalWeeks = choice.weeks
+}
+
+// tauntForHostility rotates the rival's voice as the relationship escalates.
+func tauntForHostility(level ai.HostilityLevel, prng *rng.PRNG) string {
+	quotes := map[ai.HostilityLevel][]string{
+		ai.HostilityCompetitive: {
+			"Você é um adversário interessante. Não se acostume.",
+			"O mercado aplaude sua audácia. Nós cobramos por ela.",
+			"Aproveite o momento; ele não vai durar.",
+		},
+		ai.HostilityAggressive: {
+			"Já deixei claro que seu espaço aqui é alugado. O aluguel venceu.",
+			"Cada movimento seu está sendo precificado por gente que não torce por você.",
+			"Você confunde sorte com capacidade. Nós corrigimos esse erro.",
+		},
+		ai.HostilityVendetta: {
+			"Seu império é uma anedota contada em mesas que eu controlo.",
+			"Eu não quero vencer você. Quero que seu nome seja um aviso.",
+			"Ainda tem gente disposta a trabalhar com você? Isso será resolvido.",
+		},
+		ai.HostilityTotalWar: {
+			"Não há mais mercado para os dois. Só vai sobrar um.",
+			"Você declarou guerra ao capital. O capital aceitou.",
+			"Seu conselho já está negociando a rendição. Você ainda não sabe.",
+		},
+	}
+	options := quotes[level]
+	if len(options) == 0 {
+		options = quotes[ai.HostilityCompetitive]
+	}
+	return options[prng.Intn(len(options))]
 }
 
 func executeNemesisScheme(w *domain.World, nemesis *ai.NemesisProfile, playerCorp, rivalCorp *corporation.Corporation, cal *calendar.Date, prng *rng.PRNG) {
@@ -294,6 +341,68 @@ func executeNemesisScheme(w *domain.World, nemesis *ai.NemesisProfile, playerCor
 				"Financial Times Wire")
 		} else {
 			nemesis.RecentHostileAction = "OPA hostil abortada devido a defesas societárias e controle acionário sólido."
+		}
+
+	case nemesis.CurrentScheme == "Operação de Caça Generalizada aos Seus Executivos":
+		poached := 0
+		for _, execID := range []string{playerCorp.CFO_ID, playerCorp.COO_ID, playerCorp.CTO_ID} {
+			if exec := w.People[execID]; exec != nil && exec.Contract != nil && prng.Chance(0.45) {
+				exec.Contract.Morale -= 18
+				if exec.Contract.Morale < 0 {
+					exec.Contract.Morale = 0
+				}
+				poached++
+			}
+		}
+		nemesis.RecentHostileAction = fmt.Sprintf("Caça generalizada a executivos: %d diretores receberam propostas agressivas.", poached)
+		w.Archive.AddNews(cal.String(), "Executivos", fmt.Sprintf("%s Tenta Desmontar a Diretoria de %s", rivalCorp.Name, playerCorp.Name),
+			"Headhunters ligados ao rival abordaram múltiplos diretores na mesma semana.", "Executive Wire")
+
+	case nemesis.CurrentScheme == "Bloqueio de Insumos via Compra de Capacidade de Fornecedores":
+		edges := 0
+		for _, node := range w.SupplyChains {
+			if node != nil && node.GlobalSupplyIndex > 0.6 {
+				node.GlobalSupplyIndex *= 0.94
+				edges++
+			}
+		}
+		if edges > 0 {
+			nemesis.RecentHostileAction = "O rival travou capacidade de fornecedores e elevou seu risco de insumo."
+			w.Archive.AddNews(cal.String(), "Supply Chain", fmt.Sprintf("%s Compra Capacidade e Sufoca Fornecedores", rivalCorp.Name),
+				"Contratos de exclusividade e compras antecipadas reduziram a oferta disponível para concorrentes.", "Logistics Daily")
+		}
+
+	case nemesis.CurrentScheme == "Ataque Coordenado de Vendas a Descoberto e Pressão na Bolsa":
+		if playerCorp.IsPubliclyTraded && playerCorp.SharePrice > 2 {
+			drop := prng.Float64Range(0.03, 0.08)
+			playerCorp.SharePrice *= (1 - drop)
+			playerCorp.ShortInterestShares += int64(float64(playerCorp.TotalShares) * 0.01)
+			if playerCorp.ShortInterestShares > playerCorp.TotalShares {
+				playerCorp.ShortInterestShares = playerCorp.TotalShares
+			}
+			playerCorp.MarketSentiment -= 8
+			if playerCorp.MarketSentiment < 0 {
+				playerCorp.MarketSentiment = 0
+			}
+			nemesis.RecentHostileAction = fmt.Sprintf("Ataque de shorts derrubou a ação em %.1f%% e elevou o interesse vendido.", drop*100)
+			w.Archive.AddNews(cal.String(), "Mercado", fmt.Sprintf("Pressão Baixista Coordenada Atinge %s", playerCorp.Ticker),
+				"Fundos ligados ao rival ampliaram posições vendidas e forçaram realização de lucros.", "Market Wire")
+		}
+
+	case nemesis.CurrentScheme == "Infiltração no Seu Conselho para Bloquear Decisões":
+		if len(playerCorp.Board) > 0 {
+			target := &playerCorp.Board[prng.Intn(len(playerCorp.Board))]
+			target.Loyalty -= 15
+			if target.Loyalty < 0 {
+				target.Loyalty = 0
+			}
+			target.Approval -= 10
+			if target.Approval < 0 {
+				target.Approval = 0
+			}
+			nemesis.RecentHostileAction = fmt.Sprintf("Conselheiro %s foi cortejado pelo rival e passou a bloquear pautas.", target.SeatTitle)
+			w.Archive.AddNews(cal.String(), "Governança", fmt.Sprintf("Ruído no Conselho de %s", playerCorp.Name),
+				"Votos dissonantes e vazamentos internos indicam infiltração de interesse rival na governança.", "Corporate Governance Review")
 		}
 	}
 }

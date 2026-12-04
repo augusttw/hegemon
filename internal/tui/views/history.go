@@ -36,7 +36,9 @@ func RenderHistory(w *domain.World, width int) string {
 		news = append(news, StyleMuted.Render("Nenhuma notícia no momento."))
 	} else {
 		count := 0
-		for i := len(w.Archive.NewsFeed) - 1; i >= 0 && count < 10; i-- {
+		// AddNews prepends, so index 0 is the newest headline. The panel must
+		// show the most recent items, not the oldest retained ones.
+		for i := 0; i < len(w.Archive.NewsFeed) && count < 10; i++ {
 			item := w.Archive.NewsFeed[i]
 			news = append(news,
 				fmt.Sprintf("%s  %s  %s", RenderBadge(item.Category, "dark"), StyleFaint.Render(item.DateStr), StyleText.Bold(true).Render(Truncate(item.Headline, width-30))),

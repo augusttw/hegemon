@@ -96,6 +96,23 @@ func ValidateInvariants(w *domain.World) error {
 		}
 	}
 
+	// 2b. Validate division uniqueness: a division belongs to exactly one corp.
+	divisionOwners := make(map[string]string)
+	for id, c := range w.Corporations {
+		if c == nil {
+			continue
+		}
+		for _, d := range c.Divisions {
+			if d.CorpID != "" && d.CorpID != id {
+				return fmt.Errorf("invariant violation: division %s of %s claims owner %s", d.ID, c.Name, d.CorpID)
+			}
+			if owner, seen := divisionOwners[d.ID]; seen && d.ID != "" {
+				return fmt.Errorf("invariant violation: division %s duplicated in %s and %s", d.ID, owner, c.Name)
+			}
+			divisionOwners[d.ID] = c.Name
+		}
+	}
+
 	// 3. Validate finite institutional portfolios and exchange liabilities.
 	for fundID, fund := range w.InstitutionalFunds {
 		if fund == nil || fund.Cash < 0 {

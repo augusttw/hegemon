@@ -13,7 +13,7 @@ import (
 // incorporateStartup adds an acquired startup's lab as a real, controllable
 // division of the player's corporation. The founder stays as the division
 // manager, so the asset can be managed in the Divisões screen.
-func incorporateStartup(app *App, name, sectorID string, capacity int64) {
+func incorporateStartup(app *App, name, sectorID string, capacity int64, founderName string) {
 	if app == nil || app.World == nil || name == "" {
 		return
 	}
@@ -36,11 +36,20 @@ func incorporateStartup(app *App, name, sectorID string, capacity int64) {
 	founderID := fmt.Sprintf("person_startup_founder_%d", app.Calendar.TotalWeeks)
 	founder := app.World.People[founderID]
 	if founder == nil {
+		firstName, lastName := "Elena", "Rostova"
+		if parts := strings.Fields(founderName); len(parts) > 1 {
+			firstName = parts[0]
+			lastName = parts[len(parts)-1]
+		}
+		gender := "Feminino"
+		if strings.HasSuffix(firstName, "o") {
+			gender = "Masculino"
+		}
 		founder = &person.Person{
 			ID:             founderID,
-			FirstName:      "Elena",
-			LastName:       "Rostova",
-			Gender:         "Female",
+			FirstName:      firstName,
+			LastName:       lastName,
+			Gender:         gender,
 			BirthYear:      app.Calendar.Year - 38,
 			Age:            38,
 			CountryID:      corp.CountryID,
@@ -57,10 +66,10 @@ func incorporateStartup(app *App, name, sectorID string, capacity int64) {
 			Attributes: person.AttributeSet{
 				Intelligence: 94, Technology: 96, Creativity: 95, Leadership: 74, Finance: 66, Network: 72,
 			},
-			Biography: "Fundadora e pesquisadora-chefe da startup incorporada; lidera o novo laboratório de IA.",
+			Biography: fmt.Sprintf("Fundador(a) e pesquisador(a)-chefe da startup %s; lidera o novo laboratório do grupo.", name),
 			Goal: person.PersonalGoal{
 				Type:        person.GoalDevelopTech,
-				Description: "Transformar o laboratório em referência mundial em arquiteturas neurais.",
+				Description: "Transformar o laboratório em referência mundial em sua área.",
 				Urgency:     8,
 			},
 		}
@@ -70,7 +79,7 @@ func incorporateStartup(app *App, name, sectorID string, capacity int64) {
 	division := corporation.Division{
 		ID:                fmt.Sprintf("div_startup_%d", app.Calendar.TotalWeeks),
 		CorpID:            corp.ID,
-		Name:              name + " — Laboratório de IA",
+		Name:              name + " — Laboratório de " + sectorID,
 		SectorID:          sectorID,
 		CountryID:         corp.CountryID,
 		Revenue:           0,
@@ -89,7 +98,7 @@ func incorporateStartup(app *App, name, sectorID string, capacity int64) {
 			{
 				ID:            fmt.Sprintf("prod_startup_%d", app.Calendar.TotalWeeks),
 				DivisionID:    fmt.Sprintf("div_startup_%d", app.Calendar.TotalWeeks),
-				Name:          "Arquitetura Neural de Baixa Latência",
+				Name:          "Plataforma proprietária de " + sectorID,
 				Category:      sectorID,
 				Quality:       minFloat(100, float64(corp.TechRating)*0.95+8),
 				UnitCost:      700,
@@ -107,7 +116,7 @@ func incorporateStartup(app *App, name, sectorID string, capacity int64) {
 
 	app.World.Archive.AddChronicle(app.Calendar.Year, app.Calendar.Week, app.Calendar.String(),
 		"Startup Incorporada",
-		fmt.Sprintf("%s foi integrada como divisão de %s. A fundadora Dra. Elena Rostova assume o laboratório.", name, corp.Name),
+		fmt.Sprintf("%s foi integrada como divisão de %s. %s assume o laboratório.", name, corp.Name, founder.FullName()),
 		"Corporativo")
 	app.World.Archive.AddNews(app.Calendar.String(), "Empresas",
 		fmt.Sprintf("%s Incorpora a Startup %s", corp.Name, name),
@@ -133,7 +142,7 @@ func (app *App) ensureStartupAssets() {
 			continue
 		}
 		if sit.SelectedOptionID == "opt_buyout_controlling" {
-			incorporateStartup(app, "Aetheria Synapse Labs", "ai", 12_000_000)
+			incorporateStartup(app, "Aetheria Synapse Labs", "ai", 12_000_000, "")
 		}
 	}
 }

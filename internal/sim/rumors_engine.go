@@ -65,7 +65,7 @@ func ProcessRumorsAndIntel(w *domain.World, cal *calendar.Date, prng *rng.PRNG) 
 	}
 	w.Rumors = validRumors
 
-	// 2. Procedurally Generate Periodic Rumors (if below cap of 6)
+	// 2. Procedurally Generate Referential Rumors (if below cap of 6)
 	if len(w.Rumors) < 6 && (turn%6 == 1 || len(w.Rumors) == 0) {
 		rivalIDs := make([]string, 0)
 		for id, c := range w.Corporations {
@@ -74,84 +74,304 @@ func ProcessRumorsAndIntel(w *domain.World, cal *calendar.Date, prng *rng.PRNG) 
 			}
 		}
 		sort.Strings(rivalIDs)
+		if len(rivalIDs) == 0 {
+			return
+		}
+		rCorp := w.Corporations[rivalIDs[prng.Intn(len(rivalIDs))]]
+		playerCorp := w.GetPlayerCorp()
 
-		if len(rivalIDs) > 0 {
-			rCorp := w.Corporations[rivalIDs[prng.Intn(len(rivalIDs))]]
-			rumorType := prng.IntRange(0, 4)
+		type rumorSpec struct {
+			category string
+			kind     string // rival, player, bank, ministry, supply, media
+			headline string
+			details  string
+			expires  int
+			trueFn   func() bool
+		}
+		specs := []rumorSpec{
+			{
+				"Corporativo", "rival",
+				"%s estaria montando posição para uma aquisição hostil",
+				"Mesas de operações relatam acumulação atípica de ações intermediada por veículos offshore.",
+				16,
+				func() bool { return rCorp.Cash > 150_000_000 && len(rCorp.Divisions) >= 2 },
+			},
+			{
+				"Tecnologia", "rival",
+				"Laboratórios de %s teriam alcançado um marco tecnológico",
+				"Vazamento em conferência acadêmica sugere um salto de eficiência que o rival tenta manter em segredo.",
+				16,
+				func() bool { return len(rCorp.ActiveRDProjects) > 0 },
+			},
+			{
+				"Bancário", "bank",
+				"Bancos estariam revisando linhas de crédito do setor industrial",
+				"Analistas preveem spreads maiores e exigência de garantias reais adicionais.",
+				14,
+				func() bool {
+					for _, economy := range w.Economies {
+						if economy != nil && (economy.CentralBankRate > 0.08 || economy.InflationRate > 0.05) {
+							return true
+						}
+					}
+					return false
+				},
+			},
+			{
+				"Político", "ministry",
+				"Marco regulatório mais rígido estaria sendo redigido para o setor",
+				"Reuniões reservadas entre lideranças governistas e reguladores indicam novas salvaguardas.",
+				18,
+				func() bool {
+					for _, parliament := range w.Parliaments {
+						if parliament == nil {
+							continue
+						}
+						for _, law := range parliament.ActiveBills {
+							if law.MarketBarrierDelta > 0.03 {
+								return true
+							}
+						}
+					}
+					return false
+				},
+			},
+			{
+				"Corporativo", "rival",
+				"%s estaria com problemas de liquidez e negociando dívida em sigilo",
+				"Credores teriam contratado assessores para reestruturar vencimentos fora do radar do mercado.",
+				15,
+				func() bool { return rCorp.TotalDebt > rCorp.FundamentalValue/2 || rCorp.Cash < 20_000_000 },
+			},
+			{
+				"Corporativo", "rival",
+				"%s estaria tentando roubar executivos do seu time",
+				"Headhunters ligados ao rival sondaram diretores de tecnologia e operações com pacotes agressivos.",
+				12,
+				func() bool { return rCorp.Cash > 100_000_000 },
+			},
+			{
+				"Supply Chain", "supply",
+				"Insumo crítico de %s estaria prestes a entrar em escassez",
+				"Estoques globais caíram e compradores estão pagando prêmio no mercado spot.",
+				14,
+				func() bool {
+					for _, node := range w.SupplyChains {
+						if node != nil && (node.GlobalSupplyIndex < 0.85 || node.DisruptionWeeks > 0) {
+							return true
+						}
+					}
+					return false
+				},
+			},
+			{
+				"Mídia", "media",
+				"%s estaria preparando uma investigação contra o setor",
+				"Fontes na redação falam em dossiês e entrevistas reservadas com ex-funcionários.",
+				14,
+				func() bool {
+					for _, house := range w.MediaHouses {
+						if house != nil && house.ScandalRisk > 50 && house.InvestigativePower > 60 {
+							return true
+						}
+					}
+					return false
+				},
+			},
+			{
+				"Bolsa", "rival",
+				"%s estaria sendo alvo de acúmulo hostil por um fundo estrangeiro",
+				"Participações cruzadas em subsidiárias offshore sugerem uma posição coordenada acima de 5%.",
+				16,
+				func() bool {
+					for _, c := range w.Corporations {
+						if c != nil && c.ID != rCorp.ID {
+							if c.CapTable[rCorp.ID] > 0 {
+								return true
+							}
+						}
+					}
+					return false
+				},
+			},
+			{
+				"Bolsa", "rival",
+				"%s pode cortar dividendos para preservar caixa",
+				"Analistas apontam deterioração de fluxo livre e pressão de credores sobre a política de distribuição.",
+				12,
+				func() bool { return rCorp.Cash < 25_000_000 && rCorp.TotalDebt > 50_000_000 },
+			},
+			{
+				"M&A", "rival",
+				"%s estaria em negociações avançadas para adquirir um concorrente",
+				"Banqueiros de M&A foram vistos em reuniões com o conselho do alvo; due diligence já teria começado.",
+				14,
+				func() bool {
+					for _, deal := range w.MergerDeals {
+						if deal != nil && deal.AcquirerCorpID == rCorp.ID {
+							return true
+						}
+					}
+					return false
+				},
+			},
+			{
+				"Dinastia", "player",
+				"Ramos da sua família estariam insatisfeitos com a sucessão",
+				"Conversas reservadas em jantares de família indicam disputa sobre o testamento e o veículo de controle.",
+				18,
+				func() bool {
+					fam := w.GetPlayerFamily()
+					if fam == nil {
+						return false
+					}
+					for _, branch := range fam.Branches {
+						if branch.Loyalty < 45 {
+							return true
+						}
+					}
+					return false
+				},
+			},
+			{
+				"Macro", "bank",
+				"Banco central estaria inclinado a um aperto monetário surpresa",
+				"Comitê de política monetária vê inflação de serviços acima do teto e discute antecipar a alta de juros.",
+				14,
+				func() bool {
+					for _, economy := range w.Economies {
+						if economy != nil && economy.InflationRate > 0.045 {
+							return true
+						}
+					}
+					return false
+				},
+			},
+			{
+				"Político", "ministry",
+				"Uma eleição antecipada estaria sendo articulada nos bastidores",
+				"Lideranças partidárias discutem dissolução do parlamento após queda de popularidade da coalizão.",
+				18,
+				func() bool {
+					for _, parliament := range w.Parliaments {
+						if parliament != nil && parliament.WeeksUntilElection < 30 {
+							return true
+						}
+					}
+					return false
+				},
+			},
+			{
+				"Executivos", "rival",
+				"CEO de %s estaria de saída por conflito com o conselho",
+				"Fontes próximas à diretoria relatam negociação de saída e disputa sobre bônus e vesting.",
+				14,
+				func() bool {
+					ceo := w.People[rCorp.CEO_ID]
+					return ceo != nil && ceo.Contract != nil && ceo.Contract.Morale < 45
+				},
+			},
+			{
+				"Tecnologia", "rival",
+				"Patentes de %s estariam bloqueando o lançamento de concorrentes",
+				"Pedidos de licenciamento e notificações extrajudiciais teriam sido enviados a três empresas do setor.",
+				16,
+				func() bool {
+					return playerCorp != nil && len(rCorp.UnlockedTechIDs) > len(playerCorp.UnlockedTechIDs)
+				},
+			},
+			{
+				"Commodities", "supply",
+				"Preço de insumo crítico de %s pode disparar nas próximas semanas",
+				"Contratos futuros e estoques de segurança mostram pressão incomum de compradores asiáticos.",
+				12,
+				func() bool {
+					for _, node := range w.SupplyChains {
+						if node != nil && node.DisruptionWeeks > 0 && node.PriceVolatility > 0.12 {
+							return true
+						}
+					}
+					return false
+				},
+			},
+			{
+				"Regulatório", "player",
+				"Órgãos de controle estariam cruzando dados sobre negociações suspeitas",
+				"Relatórios de inteligência apontam monitoramento de trades corporativos e vínculos com dossiês privados.",
+				15,
+				func() bool { return w.InsiderTradingRisk > 35 },
+			},
+			{
+				"Corporativo", "rival",
+				"%s estaria perto de uma onda de demissões para proteger margem",
+				"Sindicatos e executivos regionais relatam plano de reestruturação com corte de turnos e fechamento de unidades.",
+				14,
+				func() bool {
+					employees := 0
+					for _, div := range rCorp.Divisions {
+						employees += div.EmployeeCount
+					}
+					return employees > 5000 && rCorp.TrailingAnnualNet < 0
+				},
+			},
+		}
 
-			var r intelligence.Rumor
-			switch rumorType {
-			case 0:
-				// Rival Takeover Rumor
-				isTrue := prng.Chance(0.60)
-				conf := prng.IntRange(30, 65)
-				r = intelligence.Rumor{
-					ID:             fmt.Sprintf("rumor_%d_%s", turn, rCorp.Ticker),
-					Category:       "Corporativo",
-					Headline:       fmt.Sprintf("%s pode estar preparando aquisição hostil no mercado", rCorp.Name),
-					Details:        fmt.Sprintf("Fontes em mesas de operações reportam acumulação atípica de ações intermediadas por %s.", rCorp.Name),
-					ConfidencePct:  conf,
-					TrueFact:       isTrue,
-					TargetEntityID: rCorp.ID,
-					TargetName:     rCorp.Name,
-					WeekGenerated:  turn,
-					ExpiresWeeks:   16,
-					Status:         intelligence.RumorUnverified,
-				}
-			case 1:
-				// Tech Breakthrough Rumor
-				isTrue := prng.Chance(0.50)
-				conf := prng.IntRange(25, 55)
-				r = intelligence.Rumor{
-					ID:             fmt.Sprintf("rumor_tech_%d", turn),
-					Category:       "Tecnologia",
-					Headline:       fmt.Sprintf("Laboratórios de %s teriam alcançado marco de eficiência em computação", rCorp.Name),
-					Details:        "Vazamento em conferência acadêmica sugere ganhos de 30% em densidade computacional.",
-					ConfidencePct:  conf,
-					TrueFact:       isTrue,
-					TargetEntityID: rCorp.ID,
-					TargetName:     rCorp.Name,
-					WeekGenerated:  turn,
-					ExpiresWeeks:   16,
-					Status:         intelligence.RumorUnverified,
-				}
-			case 2:
-				// Bank Credit Distress Rumor
-				isTrue := prng.Chance(0.55)
-				conf := prng.IntRange(35, 70)
-				r = intelligence.Rumor{
-					ID:             fmt.Sprintf("rumor_bank_%d", turn),
-					Category:       "Bancário",
-					Headline:       "Comitê de risco de bancos estaria revisando linhas de crédito do setor industrial",
-					Details:        "Analistas preveem elevação de spreads e exigência de garantias reais adicionais.",
-					ConfidencePct:  conf,
-					TrueFact:       isTrue,
-					TargetEntityID: "bank_vanguard",
-					TargetName:     "Vanguard Sovereign Bancorp",
-					WeekGenerated:  turn,
-					ExpiresWeeks:   14,
-					Status:         intelligence.RumorUnverified,
-				}
-			default:
-				// Political / Legislative Rumor
-				isTrue := prng.Chance(0.65)
-				conf := prng.IntRange(40, 75)
-				r = intelligence.Rumor{
-					ID:             fmt.Sprintf("rumor_pol_%d", turn),
-					Category:       "Político",
-					Headline:       "Ministro de Estado estaria preparando marco regulatório mais rígido para IA e Defesa",
-					Details:        "Reuniões reservadas entre lideranças governistas e reguladores indicam texto com novas salvaguardas.",
-					ConfidencePct:  conf,
-					TrueFact:       isTrue,
-					TargetEntityID: "ministry_tech",
-					TargetName:     "Ministério da Tecnologia & Inovação",
-					WeekGenerated:  turn,
-					ExpiresWeeks:   18,
-					Status:         intelligence.RumorUnverified,
+		spec := specs[prng.Intn(len(specs))]
+		targetID, targetName := rCorp.ID, rCorp.Name
+		switch spec.kind {
+		case "player":
+			if playerCorp != nil {
+				targetID, targetName = playerCorp.ID, playerCorp.Name
+			}
+		case "bank":
+			targetID, targetName = "bank_vanguard", "Vanguard Sovereign Bancorp"
+		case "ministry":
+			targetID, targetName = "ministry_tech", "Ministério da Tecnologia & Inovação"
+		case "supply":
+			nodeIDs := make([]string, 0, len(w.SupplyChains))
+			for id := range w.SupplyChains {
+				nodeIDs = append(nodeIDs, id)
+			}
+			sort.Strings(nodeIDs)
+			if len(nodeIDs) > 0 {
+				targetID = nodeIDs[prng.Intn(len(nodeIDs))]
+				targetName = targetID
+			}
+		case "media":
+			houseIDs := make([]string, 0, len(w.MediaHouses))
+			for id := range w.MediaHouses {
+				houseIDs = append(houseIDs, id)
+			}
+			sort.Strings(houseIDs)
+			if len(houseIDs) > 0 {
+				targetID = houseIDs[prng.Intn(len(houseIDs))]
+				if house := w.MediaHouses[targetID]; house != nil {
+					targetName = house.Name
 				}
 			}
-
-			w.Rumors = append(w.Rumors, r)
 		}
+
+		truth := spec.trueFn()
+		confidence := prng.IntRange(25, 75)
+		if truth {
+			confidence += 10
+		}
+		if confidence > 92 {
+			confidence = 92
+		}
+		r := intelligence.Rumor{
+			ID:             fmt.Sprintf("rumor_%d_%d", turn, prng.Intn(1_000_000)),
+			Category:       spec.category,
+			Headline:       fmt.Sprintf(spec.headline, targetName),
+			Details:        spec.details,
+			ConfidencePct:  confidence,
+			TrueFact:       truth,
+			TargetEntityID: targetID,
+			TargetName:     targetName,
+			WeekGenerated:  turn,
+			ExpiresWeeks:   spec.expires,
+			Status:         intelligence.RumorUnverified,
+		}
+		w.Rumors = append(w.Rumors, r)
 	}
 }

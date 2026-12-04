@@ -8,6 +8,7 @@ import (
 	"hegemon/internal/domain/family"
 	"hegemon/internal/domain/person"
 	"hegemon/internal/rng"
+	"sort"
 )
 
 // ProcessDynastyRPG advances heir mentoring, generates marriage offers, and procedural scandals.
@@ -83,55 +84,60 @@ func ProcessDynastyRPG(w *domain.World, cal *calendar.Date, prng *rng.PRNG, cont
 
 		if candidateHeir != nil {
 			offerID := fmt.Sprintf("marriage_offer_%d", turn)
-			proposals := []struct {
-				candName string
-				dynName  string
-				pos      string
+			// Candidates are generated from the world's culture name pools,
+			// never from a fixed cast of three characters.
+			cultures := make([]string, 0, len(content.CultureNames))
+			for culture := range content.CultureNames {
+				cultures = append(cultures, culture)
+			}
+			sort.Strings(cultures)
+			poolKey := "first_names_female"
+			if candidateHeir.Gender == "Feminino" {
+				poolKey = "first_names_male"
+			}
+			if len(cultures) == 0 {
+				cultures = []string{"default"}
+			}
+			templates := []struct {
+				position string
 				dowry    int64
 				polBonus int
 				desc     string
 			}{
-				{
-					candName: "Victoria Vance-Sterling",
-					dynName:  "Casa Sterling",
-					pos:      "Herdeira do Grupo Bancário Sterling",
-					dowry:    30000000,
-					polBonus: 10,
-					desc:     "Aliança matrimonial de prestígio trazendo $30M em dote fiduciário e laços bancários.",
-				},
-				{
-					candName: "Julian Castlereagh",
-					dynName:  "Casa Castlereagh",
-					pos:      "Filho do Relator da Comissão de Indústria & Comércio",
-					dowry:    15000000,
-					polBonus: 25,
-					desc:     "União de alto teor político que confere imunidade e portas abertas no Parlamento.",
-				},
-				{
-					candName: "Helena Rostova-Aegis",
-					dynName:  "Casa Rostova",
-					pos:      "Cientista-Chefe & Acionista de Tecnologia Orbital",
-					dowry:    20000000,
-					polBonus: 8,
-					desc:     "Casamento estratégico trazendo sinergia com o setor aeroespacial e telecomunicações.",
-				},
+				{"Herdeira(o) de um grupo bancário tradicional", 30_000_000, 10, "Aliança matrimonial de prestígio com dote fiduciário e laços bancários."},
+				{"Filha(o) de um relator da Comissão de Indústria & Comércio", 15_000_000, 25, "União de alto teor político que abre portas no Parlamento."},
+				{"Cientista-chefe e acionista de tecnologia orbital", 20_000_000, 8, "Casamento estratégico com sinergia em aeroespacial e telecomunicações."},
 			}
-
-			prop := proposals[prng.Intn(len(proposals))]
-			offer := family.DynasticMarriageOffer{
-				ID:                     offerID,
-				HeirPersonID:           candidateHeir.ID,
-				HeirName:               candidateHeir.FullName(),
-				CandidateName:          prop.candName,
-				CandidateDynastyName:   prop.dynName,
-				CandidatePosition:      prop.pos,
-				DowryCash:              prop.dowry,
-				PoliticalAffinityBonus: prop.polBonus,
-				Description:            prop.desc,
-				ExpiryWeeks:            8,
-				IsPending:              true,
+			for i, tpl := range templates {
+				culture := cultures[prng.Intn(len(cultures))]
+				names, ok := content.CultureNames[culture]
+				if !ok {
+					continue
+				}
+				firstNames := names.FirstNamesFemale
+				if poolKey == "first_names_male" {
+					firstNames = names.FirstNamesMale
+				}
+				if len(firstNames) == 0 || len(names.Surnames) == 0 {
+					continue
+				}
+				firstName := firstNames[prng.Intn(len(firstNames))]
+				lastName := names.Surnames[prng.Intn(len(names.Surnames))]
+				offer := family.DynasticMarriageOffer{
+					ID:                     fmt.Sprintf("%s_%d", offerID, i),
+					HeirPersonID:           candidateHeir.ID,
+					HeirName:               candidateHeir.FullName(),
+					CandidateName:          firstName + " " + lastName,
+					CandidateDynastyName:   "Casa " + lastName,
+					CandidatePosition:      tpl.position,
+					DowryCash:              tpl.dowry,
+					PoliticalAffinityBonus: tpl.polBonus,
+					Description:            tpl.desc,
+					ExpiryWeeks:            8,
+					IsPending:              true,
+				}
+				w.MarriageOffers = append(w.MarriageOffers, offer)
 			}
-			w.MarriageOffers = append(w.MarriageOffers, offer)
 		}
 	}
 

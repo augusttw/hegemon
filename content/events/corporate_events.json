@@ -14,7 +14,10 @@
         "cost": 20000000,
         "tech_bonus": 15,
         "brand_gain": 8,
-        "executive_loyalty_gain": 12
+        "executive_loyalty_gain": 12,
+        "narrative_outcome": "As patentes foram registradas em todas as jurisdições relevantes e a equipe sênior recebeu retenção imediata.",
+        "risk_pct": 10,
+        "risk_consequence": "o registro atrasou e um concorrente protocolou patente concorrente no mesmo mês."
       },
       {
         "id": "keep_trade_secret",
@@ -22,7 +25,10 @@
         "cost": 0,
         "tech_bonus": 10,
         "margin_bonus": 0.04,
-        "intel_risk": 20
+        "intel_risk": 20,
+        "narrative_outcome": "O segredo industrial foi compartimentado; a vantagem de margem veio junto com um alvo nas costas.",
+        "risk_pct": 35,
+        "risk_consequence": "o sigilo vazou e o avanço virou domínio público antes do lançamento."
       }
     ]
   },
@@ -41,7 +47,10 @@
         "cost": 5000000,
         "margin_delta": -0.02,
         "public_trust_gain": 10,
-        "productivity_gain": 8
+        "productivity_gain": 8,
+        "narrative_outcome": "O acordo coletivo foi assinado e a paralisação terminou com a fábrica em marcha.",
+        "risk_pct": 10,
+        "risk_consequence": "a concessão abriu precedente e outros sindicatos apresentaram exigências maiores."
       },
       {
         "id": "accelerate_automation",
@@ -49,7 +58,10 @@
         "cost": 35000000,
         "margin_delta": 0.05,
         "public_trust_gain": -15,
-        "gov_access_gain": -10
+        "gov_access_gain": -10,
+        "narrative_outcome": "A automação avançou sob protesto, cortando custos e isolando a empresa do movimento sindical.",
+        "risk_pct": 30,
+        "risk_consequence": "a automação parou na Justiça do Trabalho e gerou passivo trabalhista."
       }
     ]
   },
@@ -61,7 +73,7 @@
     "condition_has_corp": true,
     "condition_publicly_traded": true,
     "cooldown_weeks": 156,
-    "base_probability": 0.10,
+    "base_probability": 0.1,
     "choices": [
       {
         "id": "poison_pill",
@@ -75,7 +87,10 @@
         "label": "Executar recompra emergencial de $100M em ações (+Controle do Jogador, -Caixa Corporativo)",
         "cost": 100000000,
         "player_shares_gain": 0.06,
-        "valuation_delta": 0.08
+        "valuation_delta": 0.08,
+        "narrative_outcome": "A recompra reduziu o float e elevou sua participação, encarecendo a investida hostil.",
+        "risk_pct": 10,
+        "risk_consequence": "a recompra consumiu caixa e o fundo continuou acumulando posição."
       }
     ]
   },

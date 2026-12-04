@@ -21,6 +21,33 @@ type EventChoice struct {
 	DebtReduction        int64   `json:"debt_reduction"`
 	SupplyResilienceGain int     `json:"supply_resilience_gain"`
 	Marry                bool    `json:"marry"`
+
+	// Expanded effect surface. Every key used by content JSON must have a
+	// corresponding field here, be applied by the resolver and be validated by
+	// the content linter.
+	BrandGain            int     `json:"brand_gain"`
+	ExecutiveLoyaltyGain int     `json:"executive_loyalty_gain"`
+	BoardLoyaltyGain     int     `json:"board_loyalty_gain"`
+	ProductivityGain     int     `json:"productivity_gain"`
+	IntelRisk            int     `json:"intel_risk"`
+	MarginBonus          float64 `json:"margin_bonus"`
+	PlayerSharesGain     float64 `json:"player_shares_gain"`
+	RivalRDSabotage      int     `json:"rival_rd_sabotage"`
+	MarketShareOffensive float64 `json:"market_share_offensive"`
+	RivalCashDamage      int64   `json:"rival_cash_damage"`
+	MALeverageGain       int     `json:"ma_leverage_gain"`
+	OperationalPenalty   float64 `json:"operational_penalty"`
+	InternationalBoost   float64 `json:"international_revenue_boost"`
+	CreditRatingBoost    bool    `json:"credit_rating_boost"`
+	BoardApprovalDelta   int     `json:"board_approval_delta"`
+	CapacityBoostPct     float64 `json:"capacity_boost_pct"`
+	TargetRivalryDelta   int     `json:"target_rivalry_delta"`
+	DilutePlayerPct      float64 `json:"dilute_player_pct"`
+
+	NarrativeOutcome string `json:"narrative_outcome,omitempty"`
+	RiskPct          int    `json:"risk_pct,omitempty"`
+	RiskConsequence  string `json:"risk_consequence,omitempty"`
+	RequirementsText string `json:"requirements_text,omitempty"`
 }
 
 // GameEvent represents a story or systemic event presented to the player.

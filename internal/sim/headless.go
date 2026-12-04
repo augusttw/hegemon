@@ -35,19 +35,9 @@ func RunHeadless(years int, seed uint64) error {
 	}
 
 	for week := 1; week <= totalWeeks; week++ {
-		// Auto-resolve pending events if any
-		if w.PendingEvent != nil {
-			if len(w.PendingEvent.Choices) > 0 {
-				// Pick first choice
-				c := w.PendingEvent.Choices[0]
-				if p := w.GetPlayer(); p != nil {
-					p.Wealth += c.CashGain - c.Cost
-					p.Health += c.HealthGain
-					p.PublicTrust += c.PublicTrustGain
-				}
-			}
-			w.PendingEvent = nil
-		}
+		// Auto-resolve pending narrative blockers so a benchmark never stalls.
+		AutoResolveEvent(w, &cal)
+		AutoResolveSituation(w, &cal, content)
 
 		if err := Step(w, &cal, prng, content); err != nil {
 			return fmt.Errorf("simulation failed at step %d: %w", week, err)

@@ -82,10 +82,12 @@ func RenderModalCovertHeist(w *domain.World, content *data.ContentBundle, select
 	}
 
 	body = append(body, "", StyleGold.Bold(true).Render("2. PROPRIEDADE INTELECTUAL"))
-	for i, t := range candidates {
-		if i >= 5 {
-			break
-		}
+	start := 0
+	if selectedTechIdx >= 5 {
+		start = selectedTechIdx - 4
+	}
+	for i := start; i < len(candidates) && i < start+5; i++ {
+		t := candidates[i]
 		cursor := "  "
 		name := StyleText.Render(Truncate(t.Name, 30))
 		if i == selectedTechIdx {
@@ -93,6 +95,9 @@ func RenderModalCovertHeist(w *domain.World, content *data.ContentBundle, select
 			name = StyleGold.Bold(true).Render(Truncate(t.Name, 30))
 		}
 		body = append(body, fmt.Sprintf("%s%s  %s  %s", cursor, name, StyleFaint.Render(rdSector(t.SectorID)), StyleFaint.Render(FormatMoney(t.Cost))))
+	}
+	if len(candidates) > 5 {
+		body = append(body, StyleFaint.Render(fmt.Sprintf("… %d de %d tecnologias disponíveis", selectedTechIdx+1, len(candidates))))
 	}
 
 	body = append(body,

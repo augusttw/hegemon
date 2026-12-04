@@ -2,6 +2,7 @@ package app
 
 import (
 	"fmt"
+	"hegemon/internal/domain/ai"
 	"hegemon/internal/domain/corporation"
 	"hegemon/internal/domain/family"
 	"hegemon/internal/domain/intelligence"
@@ -488,11 +489,34 @@ func (c SelectEventChoiceCommand) Execute(app *App) error {
 	playerCorp := w.GetPlayerCorp()
 	playerFam := w.GetPlayerFamily()
 
+	// Deterministic hostile rival used by offensive event effects.
+	hostileRival := func() *corporation.Corporation {
+		if w.Nemesis != nil && w.Nemesis.ArchRivalCorpID != "" {
+			if c := w.Corporations[w.Nemesis.ArchRivalCorpID]; c != nil && !c.IsBankrupt && c.ID != w.PlayerCorpID {
+				return c
+			}
+		}
+		ids := make([]string, 0, len(w.Corporations))
+		for id := range w.Corporations {
+			ids = append(ids, id)
+		}
+		sort.Strings(ids)
+		for _, id := range ids {
+			c := w.Corporations[id]
+			if c != nil && !c.IsBankrupt && id != w.PlayerCorpID {
+				return c
+			}
+		}
+		return nil
+	}
+
 	if choice.Cost > 0 {
 		if player != nil && player.Wealth >= choice.Cost {
 			player.Wealth -= choice.Cost
 		} else if playerCorp != nil && playerCorp.Cash >= choice.Cost {
 			playerCorp.Cash -= choice.Cost
+		} else {
+			return fmt.Errorf("recursos insuficientes para custear esta decisão (necessário $%d)", choice.Cost)
 		}
 	}
 
@@ -561,14 +585,259 @@ func (c SelectEventChoiceCommand) Execute(app *App) error {
 			}
 			playerCorp.RecalculateDebtTotal()
 		}
+	} else if choice.DebtReduction < 0 && playerCorp != nil {
+		playerCorp.DebtFacilities = append(playerCorp.DebtFacilities, corporation.DebtLine{
+			ID:            fmt.Sprintf("debt_event_%d", app.Calendar.TotalWeeks),
+			CreditorName:  "Linha de Crédito Estruturada",
+			Principal:     -choice.DebtReduction,
+			InterestRate:  0.07,
+			MaturityWeeks: 208,
+			CreditRating:  "Event Finance",
+		})
+		playerCorp.Cash += -choice.DebtReduction
+		playerCorp.RecalculateDebtTotal()
+	}
+	if choice.NetworkGain != 0 && player != nil {
+		player.Attributes.Network += choice.NetworkGain
+		if player.Attributes.Network < 0 {
+			player.Attributes.Network = 0
+		} else if player.Attributes.Network > 100 {
+			player.Attributes.Network = 100
+		}
+	}
+	if choice.BoardTension != 0 && playerCorp != nil {
+		for i := range playerCorp.Board {
+			playerCorp.Board[i].Approval -= choice.BoardTension
+			if playerCorp.Board[i].Approval < 0 {
+				playerCorp.Board[i].Approval = 0
+			} else if playerCorp.Board[i].Approval > 100 {
+				playerCorp.Board[i].Approval = 100
+			}
+		}
+	}
+	if choice.BoardApprovalDelta != 0 && playerCorp != nil {
+		for i := range playerCorp.Board {
+			playerCorp.Board[i].Approval += choice.BoardApprovalDelta
+			if playerCorp.Board[i].Approval < 0 {
+				playerCorp.Board[i].Approval = 0
+			} else if playerCorp.Board[i].Approval > 100 {
+				playerCorp.Board[i].Approval = 100
+			}
+		}
+	}
+	if choice.CapacityBoostPct != 0 && playerCorp != nil {
+		for i := range playerCorp.Divisions {
+			div := &playerCorp.Divisions[i]
+			delta := int64(float64(div.AnnualCapacity) * choice.CapacityBoostPct)
+			div.AnnualCapacity += delta
+			if div.AnnualCapacity < 1_000_000 {
+				div.AnnualCapacity = 1_000_000
+			}
+		}
+	}
+	if choice.TargetRivalryDelta != 0 && w.Nemesis != nil {
+		w.Nemesis.RivalryScore += choice.TargetRivalryDelta
+		if w.Nemesis.RivalryScore < 0 {
+			w.Nemesis.RivalryScore = 0
+		} else if w.Nemesis.RivalryScore > 100 {
+			w.Nemesis.RivalryScore = 100
+		}
+	}
+	if choice.DilutePlayerPct > 0 && playerCorp != nil && player != nil && choice.DilutePlayerPct < 1 {
+		shares := int64(float64(playerCorp.TotalShares) * choice.DilutePlayerPct)
+		if shares > 0 {
+			_ = playerCorp.TransferShares(player.ID, "Public Float", shares)
+		}
+	}
+	if choice.BoardLoyaltyGain != 0 && playerCorp != nil {
+		for i := range playerCorp.Board {
+			playerCorp.Board[i].Loyalty += choice.BoardLoyaltyGain
+			if playerCorp.Board[i].Loyalty < 0 {
+				playerCorp.Board[i].Loyalty = 0
+			} else if playerCorp.Board[i].Loyalty > 100 {
+				playerCorp.Board[i].Loyalty = 100
+			}
+		}
+	}
+	if choice.ExecutiveLoyaltyGain != 0 && playerCorp != nil {
+		for _, execID := range []string{playerCorp.CEO_ID, playerCorp.CFO_ID, playerCorp.COO_ID, playerCorp.CTO_ID} {
+			if exec := w.People[execID]; exec != nil && exec.Contract != nil {
+				exec.Contract.Morale += choice.ExecutiveLoyaltyGain
+				if exec.Contract.Morale > 100 {
+					exec.Contract.Morale = 100
+				}
+			}
+		}
+	}
+	if choice.RegulatoryRiskDelta != 0 && playerCorp != nil {
+		w.InsiderTradingRisk -= int(choice.RegulatoryRiskDelta * 100)
+		if w.InsiderTradingRisk < 0 {
+			w.InsiderTradingRisk = 0
+		}
+	}
+	if choice.BrandGain != 0 && playerCorp != nil {
+		playerCorp.BrandRating += choice.BrandGain
+		if playerCorp.BrandRating < 0 {
+			playerCorp.BrandRating = 0
+		} else if playerCorp.BrandRating > 100 {
+			playerCorp.BrandRating = 100
+		}
+	}
+	if choice.IntelRisk != 0 && playerCorp != nil {
+		w.InsiderTradingRisk += choice.IntelRisk
+		if w.InsiderTradingRisk < 0 {
+			w.InsiderTradingRisk = 0
+		} else if w.InsiderTradingRisk > 100 {
+			w.InsiderTradingRisk = 100
+		}
+	}
+	if choice.ProductivityGain != 0 && playerCorp != nil {
+		for i := range playerCorp.Divisions {
+			playerCorp.Divisions[i].ProfitMargin += float64(choice.ProductivityGain) / 1000
+		}
+	}
+	if choice.MarginBonus != 0 && playerCorp != nil {
+		for i := range playerCorp.Divisions {
+			playerCorp.Divisions[i].ProfitMargin += choice.MarginBonus
+		}
+	}
+	if choice.OperationalPenalty != 0 && playerCorp != nil {
+		for i := range playerCorp.Divisions {
+			playerCorp.Divisions[i].ProfitMargin -= choice.OperationalPenalty
+		}
+	}
+	if playerCorp != nil {
+		for i := range playerCorp.Divisions {
+			if playerCorp.Divisions[i].ProfitMargin < 0.01 {
+				playerCorp.Divisions[i].ProfitMargin = 0.01
+			} else if playerCorp.Divisions[i].ProfitMargin > 0.95 {
+				playerCorp.Divisions[i].ProfitMargin = 0.95
+			}
+		}
+	}
+	if choice.SupplyResilienceGain != 0 && playerCorp != nil {
+		for i := range playerCorp.Divisions {
+			playerCorp.Divisions[i].SupplyRisk -= float64(choice.SupplyResilienceGain)
+			if playerCorp.Divisions[i].SupplyRisk < 0 {
+				playerCorp.Divisions[i].SupplyRisk = 0
+			}
+		}
+	}
+	if choice.ValuationDelta != 0 && playerCorp != nil {
+		factor := 1 + choice.ValuationDelta
+		if factor < 0.1 {
+			factor = 0.1
+		}
+		playerCorp.FundamentalValue = int64(float64(playerCorp.FundamentalValue) * factor)
+		playerCorp.SharePrice *= factor
+		playerCorp.Valuation = int64(float64(playerCorp.Valuation) * factor)
+	}
+	if choice.PlayerSharesGain > 0 && playerCorp != nil && player != nil && choice.PlayerSharesGain < 1 {
+		shares := int64(float64(playerCorp.TotalShares) * choice.PlayerSharesGain)
+		if shares > 0 {
+			_ = playerCorp.TransferShares("Public Float", player.ID, shares)
+		}
+	}
+	if choice.MALeverageGain != 0 && playerCorp != nil {
+		playerCorp.MAEdge += choice.MALeverageGain
+		if playerCorp.MAEdge > 100 {
+			playerCorp.MAEdge = 100
+		}
+	}
+	if choice.InternationalBoost > 0 && playerCorp != nil {
+		for i := range playerCorp.Divisions {
+			div := &playerCorp.Divisions[i]
+			if div.CountryID != "" && div.CountryID != playerCorp.CountryID {
+				boost := int64(float64(div.AnnualCapacity) * choice.InternationalBoost)
+				div.AnnualCapacity += boost
+			}
+		}
+	}
+	if choice.ContractRevenueGain > 0 && playerCorp != nil {
+		annual := choice.ContractRevenueGain / 3
+		if annual < 1 {
+			annual = choice.ContractRevenueGain
+		}
+		sector := "public"
+		if len(playerCorp.Divisions) > 0 {
+			sector = playerCorp.Divisions[0].SectorID
+		}
+		w.GovContracts = append(w.GovContracts, politics.GovContract{
+			ID:             fmt.Sprintf("gov_contract_event_%d", app.Calendar.TotalWeeks),
+			Title:          "Contrato-âncora estratégico",
+			SectorID:       sector,
+			CountryID:      playerCorp.CountryID,
+			AnnualValue:    annual,
+			WinnerCorpID:   playerCorp.ID,
+			RemainingYears: 3,
+		})
+	}
+	if choice.CreditRatingBoost && playerCorp != nil {
+		for i := range playerCorp.DebtFacilities {
+			playerCorp.DebtFacilities[i].InterestRate -= 0.005
+			if playerCorp.DebtFacilities[i].InterestRate < 0.01 {
+				playerCorp.DebtFacilities[i].InterestRate = 0.01
+			}
+		}
+	} else if !choice.CreditRatingBoost && choice.ID == "absorb_higher_interest" && playerCorp != nil {
+		for i := range playerCorp.DebtFacilities {
+			playerCorp.DebtFacilities[i].InterestRate += 0.005
+		}
+	}
+	if rival := hostileRival(); rival != nil {
+		if choice.RivalCashDamage > 0 {
+			rival.Cash -= choice.RivalCashDamage
+			if rival.Cash < 0 {
+				rival.Cash = 0
+			}
+		}
+		if choice.RivalRDSabotage > 0 && len(rival.ActiveRDProjects) > 0 {
+			rival.ActiveRDProjects[0].RemainingWeeks += choice.RivalRDSabotage
+		}
+		if choice.MarketShareOffensive > 0 {
+			if len(rival.Divisions) > 0 {
+				cut := int64(float64(rival.Divisions[0].AnnualCapacity) * choice.MarketShareOffensive)
+				rival.Divisions[0].AnnualCapacity -= cut
+				if rival.Divisions[0].AnnualCapacity < 1_000_000 {
+					rival.Divisions[0].AnnualCapacity = 1_000_000
+				}
+			}
+			if playerCorp != nil && len(playerCorp.Divisions) > 0 {
+				boost := int64(float64(playerCorp.Divisions[0].AnnualCapacity) * choice.MarketShareOffensive / 2)
+				playerCorp.Divisions[0].AnnualCapacity += boost
+			}
+			sim.RefreshMarketShares(w)
+		}
 	}
 	if choice.Marry && player != nil && player.SpouseID == "" {
 		spouseID := fmt.Sprintf("spouse_%s_%d", player.ID, app.Calendar.TotalWeeks)
+		firstName, lastName := "Eleanor", "Vance-Beaumont"
+		gender := "Feminino"
+		if player.Gender == "Feminino" {
+			gender = "Masculino"
+		}
+		if app.Content != nil && len(app.Content.CultureNames) > 0 {
+			cultures := make([]string, 0, len(app.Content.CultureNames))
+			for culture := range app.Content.CultureNames {
+				cultures = append(cultures, culture)
+			}
+			sort.Strings(cultures)
+			culture := cultures[app.PRNG.Intn(len(cultures))]
+			names := app.Content.CultureNames[culture]
+			firstPool := names.FirstNamesFemale
+			if gender == "Masculino" {
+				firstPool = names.FirstNamesMale
+			}
+			if len(firstPool) > 0 && len(names.Surnames) > 0 {
+				firstName = firstPool[app.PRNG.Intn(len(firstPool))]
+				lastName = names.Surnames[app.PRNG.Intn(len(names.Surnames))]
+			}
+		}
 		spouse := &person.Person{
 			ID:             spouseID,
-			FirstName:      "Eleanor",
-			LastName:       "Vance-Beaumont",
-			Gender:         "Female",
+			FirstName:      firstName,
+			LastName:       lastName,
+			Gender:         gender,
 			BirthYear:      player.BirthYear + 1,
 			Age:            player.Age - 1,
 			CountryID:      player.CountryID,
@@ -594,6 +863,49 @@ func (c SelectEventChoiceCommand) Execute(app *App) error {
 			"Casamento Dinástico", fmt.Sprintf("%s contraiu matrimônio com %s.", player.FullName(), spouse.FullName()), "Pessoal")
 	}
 
+	riskTriggered := false
+	if choice.RiskPct > 0 && app.PRNG != nil && app.PRNG.Chance(float64(choice.RiskPct)/100.0) {
+		riskTriggered = true
+		if player != nil {
+			player.PublicTrust -= 6
+			if player.PublicTrust < 0 {
+				player.PublicTrust = 0
+			}
+		}
+		if playerCorp != nil {
+			playerCorp.MarketSentiment -= 10
+			if playerCorp.MarketSentiment < 0 {
+				playerCorp.MarketSentiment = 0
+			}
+			cashHit := playerCorp.Cash / 100
+			if cashHit > 5_000_000 {
+				cashHit = 5_000_000
+			}
+			playerCorp.Cash -= cashHit
+			for i := range playerCorp.Board {
+				playerCorp.Board[i].Approval -= 6
+				if playerCorp.Board[i].Approval < 0 {
+					playerCorp.Board[i].Approval = 0
+				}
+			}
+		}
+	}
+
+	eventTitle := w.PendingEvent.Title
+	outcome := choice.NarrativeOutcome
+	if outcome == "" {
+		outcome = choice.Label
+	}
+	if riskTriggered {
+		consequence := choice.RiskConsequence
+		if consequence == "" {
+			consequence = "a aposta cobrou seu preço em confiança, caixa e apoio do conselho."
+		}
+		outcome += " RISCO MATERIALIZADO: " + consequence
+	}
+	w.Archive.AddNews(app.Calendar.String(), "Decisão", eventTitle, outcome, "Hegemon Strategic Review")
+	w.Archive.AddChronicle(app.Calendar.Year, app.Calendar.Week, app.Calendar.String(), eventTitle, outcome, "Decisão")
+	sim.RecordEventOutcome(w, int(app.Calendar.TotalWeeks), w.PendingEvent, choice.ID, outcome)
 	w.PendingEvent = nil
 	return nil
 }
@@ -763,10 +1075,11 @@ func (c InvestDivisionCommand) Execute(app *App) error {
 	}
 
 	// Every capital program also expands the division's physical ability to
-	// serve demand. Distribution-focused capex adds more capacity per dollar.
-	capacityMultiplier := 1.5
+	// serve demand. Distribution is capacity-oriented, but the premium is
+	// bounded so that idle capacity is a real liability rather than free value.
+	capacityMultiplier := 1.2
 	if c.Focus == "Distribution" || c.Focus == "Reach" {
-		capacityMultiplier = 2.5
+		capacityMultiplier = 2.0
 	}
 	div.AnnualCapacity += int64(float64(c.Amount) * capacityMultiplier)
 	if div.AnnualCapacity < 1_000_000 {
@@ -1167,6 +1480,113 @@ func (c SubmitTenderBidCommand) Execute(application *App) error {
 	return nil
 }
 
+// SetIntelBudgetCommand adjusts the weekly intelligence budget through the
+// command layer so that state changes are validated and save-consistent.
+type SetIntelBudgetCommand struct {
+	WeeklyBudget int64
+}
+
+func (c SetIntelBudgetCommand) Execute(app *App) error {
+	agency := app.World.GetPlayerIntel()
+	if agency == nil {
+		return fmt.Errorf("nenhum aparelho de inteligência ativo")
+	}
+	budget := c.WeeklyBudget
+	if budget < 500_000 {
+		budget = 500_000
+	}
+	if budget > 100_000_000 {
+		budget = 100_000_000
+	}
+	agency.WeeklyBudget = budget
+	return nil
+}
+
+// SetIntelAllocationCommand redistributes the five intelligence pillars.
+type SetIntelAllocationCommand struct {
+	Preset string
+}
+
+func (c SetIntelAllocationCommand) Execute(app *App) error {
+	agency := app.World.GetPlayerIntel()
+	if agency == nil {
+		return fmt.Errorf("nenhum aparelho de inteligência ativo")
+	}
+	switch c.Preset {
+	case "political":
+		agency.Allocation = intelligence.AgencyAllocation{GovRegulatory: 40, CompetitorCorp: 15, MacroEconomic: 15, TechDiscovery: 10, CounterIntel: 20}
+	case "market":
+		agency.Allocation = intelligence.AgencyAllocation{GovRegulatory: 10, CompetitorCorp: 45, MacroEconomic: 25, TechDiscovery: 10, CounterIntel: 10}
+	case "tech":
+		agency.Allocation = intelligence.AgencyAllocation{GovRegulatory: 10, CompetitorCorp: 15, MacroEconomic: 10, TechDiscovery: 45, CounterIntel: 20}
+	case "counter":
+		agency.Allocation = intelligence.AgencyAllocation{GovRegulatory: 10, CompetitorCorp: 10, MacroEconomic: 10, TechDiscovery: 15, CounterIntel: 55}
+	default:
+		agency.Allocation = intelligence.DefaultAllocation()
+	}
+	return nil
+}
+
+// HardenCorporateSecurityCommand raises the security rating that gates data
+// breaches, procurement scoring and defense against espionage.
+type HardenCorporateSecurityCommand struct {
+	Amount int64
+}
+
+func (c HardenCorporateSecurityCommand) Execute(app *App) error {
+	corp := app.World.GetPlayerCorp()
+	if corp == nil {
+		return fmt.Errorf("nenhuma corporação ativa")
+	}
+	if c.Amount < 1_000_000 {
+		return fmt.Errorf("investimento mínimo de segurança é $1M")
+	}
+	if corp.Cash < c.Amount {
+		return fmt.Errorf("caixa insuficiente para o programa de segurança")
+	}
+	corp.Cash -= c.Amount
+	gain := math.Sqrt(float64(c.Amount)/1_000_000.0) * 3.0
+	corp.SecurityRating += int(gain)
+	if corp.SecurityRating > 100 {
+		corp.SecurityRating = 100
+	}
+	app.World.Archive.AddNews(app.Calendar.String(), "Segurança Corporativa",
+		fmt.Sprintf("%s Reforça Contrainteligência e Defesa Cibernética", corp.Name),
+		"Novos protocolos, auditoria de acessos e redundância reduzem a superfície de ataque do grupo.",
+		"Sentinel Intelligence Review")
+	return nil
+}
+
+// BuildCorporateBrandCommand raises the corporate brand multiple used in
+// valuation, market power and institutional demand.
+type BuildCorporateBrandCommand struct {
+	Amount int64
+}
+
+func (c BuildCorporateBrandCommand) Execute(app *App) error {
+	corp := app.World.GetPlayerCorp()
+	if corp == nil {
+		return fmt.Errorf("nenhuma corporação ativa")
+	}
+	if c.Amount < 1_000_000 {
+		return fmt.Errorf("investimento mínimo de marca é $1M")
+	}
+	if corp.Cash < c.Amount {
+		return fmt.Errorf("caixa insuficiente para a campanha de marca")
+	}
+	corp.Cash -= c.Amount
+	gain := math.Sqrt(float64(c.Amount)/1_000_000.0) * 2.5
+	corp.BrandRating += int(gain)
+	if corp.BrandRating > 100 {
+		corp.BrandRating = 100
+	}
+	app.World.Archive.AddNews(app.Calendar.String(), "Marketing & Reputação",
+		fmt.Sprintf("%s Lança Campanha Global de Marca", corp.Name),
+		"Posicionamento institucional, patrocínios e reputação de produto elevam o múltiplo da companhia.",
+		"Global Brand Review")
+	return nil
+}
+
 // LaunchIntelOpCommand begins a covert intelligence operation.
 type LaunchIntelOpCommand struct {
 	Type       intelligence.OperationType
@@ -1207,6 +1627,40 @@ func (c LaunchIntelOpCommand) Execute(app *App) error {
 		SuccessRate:   75,
 		ExposureRisk:  20,
 		IsComplete:    false,
+	}
+
+	// Every operation has its own risk/reward profile and relies on a
+	// different intelligence pillar.
+	allocation := agency.Allocation
+	switch c.Type {
+	case intelligence.OpIndustrialEspionage:
+		op.DurationWeeks, op.WeeklyCost, op.SuccessRate, op.ExposureRisk = 10, 500_000, 70, 30
+		op.SuccessRate += allocation.CompetitorCorp / 10
+	case intelligence.OpCyberSabotage:
+		op.DurationWeeks, op.WeeklyCost, op.SuccessRate, op.ExposureRisk = 6, 700_000, 60, 40
+		op.SuccessRate += allocation.TechDiscovery / 10
+	case intelligence.OpExecutiveBlackmail:
+		op.DurationWeeks, op.WeeklyCost, op.SuccessRate, op.ExposureRisk = 8, 400_000, 65, 35
+		op.SuccessRate += allocation.GovRegulatory / 10
+	case intelligence.OpFinancialForensics:
+		op.DurationWeeks, op.WeeklyCost, op.SuccessRate, op.ExposureRisk = 9, 300_000, 80, 18
+		op.SuccessRate += allocation.MacroEconomic / 10
+	case intelligence.OpCounterIntelAudit:
+		op.DurationWeeks, op.WeeklyCost, op.SuccessRate, op.ExposureRisk = 5, 200_000, 85, 5
+		op.SuccessRate += allocation.CounterIntel / 10
+	case intelligence.OpRegulatorySurveillance:
+		op.DurationWeeks, op.WeeklyCost, op.SuccessRate, op.ExposureRisk = 7, 250_000, 78, 12
+		op.SuccessRate += allocation.GovRegulatory / 10
+	case intelligence.OpDisinformation:
+		op.DurationWeeks, op.WeeklyCost, op.SuccessRate, op.ExposureRisk = 6, 350_000, 68, 30
+		op.SuccessRate += allocation.CompetitorCorp / 10
+	}
+	op.ExposureRisk -= allocation.CounterIntel / 8
+	if op.ExposureRisk < 3 {
+		op.ExposureRisk = 3
+	}
+	if op.SuccessRate > 95 {
+		op.SuccessRate = 95
 	}
 	agency.ActiveOperations = append(agency.ActiveOperations, op)
 	return nil
@@ -1257,6 +1711,27 @@ func (c ResolveSituationOptionCommand) Execute(app *App) error {
 	player := w.GetPlayer()
 	playerCorp := w.GetPlayerCorp()
 	playerFam := w.GetPlayerFamily()
+
+	// Requirements are real gates, not decorative copy.
+	var availableCash int64
+	if player != nil {
+		availableCash += player.Wealth
+	}
+	if playerCorp != nil {
+		availableCash += playerCorp.Cash
+	}
+	if chosenOption.MinCash > 0 && availableCash < chosenOption.MinCash {
+		return fmt.Errorf("requisito não atendido: caixa disponível insuficiente (necessário $%d)", chosenOption.MinCash)
+	}
+	if chosenOption.MinGovAccess > 0 && (playerCorp == nil || playerCorp.GovAccess < chosenOption.MinGovAccess) {
+		return fmt.Errorf("requisito não atendido: acesso governamental mínimo %d", chosenOption.MinGovAccess)
+	}
+	if chosenOption.MinPrestige > 0 && (playerFam == nil || playerFam.Prestige < chosenOption.MinPrestige) {
+		return fmt.Errorf("requisito não atendido: prestígio dinástico mínimo %d", chosenOption.MinPrestige)
+	}
+	if chosenOption.MinCounterIntel > 0 && (playerCorp == nil || playerCorp.CounterIntelRating < chosenOption.MinCounterIntel) {
+		return fmt.Errorf("requisito não atendido: contrainteligência mínima %d", chosenOption.MinCounterIntel)
+	}
 
 	eff := chosenOption.Effects
 
@@ -1331,7 +1806,94 @@ func (c ResolveSituationOptionCommand) Execute(app *App) error {
 		}
 	}
 	if eff.StartupName != "" {
-		incorporateStartup(app, eff.StartupName, eff.StartupSector, eff.StartupCapacity)
+		incorporateStartup(app, eff.StartupName, eff.StartupSector, eff.StartupCapacity, eff.StartupFounder)
+	}
+	if eff.AcquireDivisionID != "" && playerCorp != nil {
+		// A division is physically unique: transfer ownership, do not clone it.
+		corpIDs := make([]string, 0, len(w.Corporations))
+		for id := range w.Corporations {
+			corpIDs = append(corpIDs, id)
+		}
+		sort.Strings(corpIDs)
+		for _, sellerID := range corpIDs {
+			seller := w.Corporations[sellerID]
+			if seller == nil || seller.ID == playerCorp.ID {
+				continue
+			}
+			if div, ok := seller.RemoveDivisionByID(eff.AcquireDivisionID); ok {
+				div.CorpID = playerCorp.ID
+				playerCorp.AddDivision(div)
+				sim.RefreshMarketShares(w)
+				break
+			}
+		}
+	}
+	if eff.TargetTrustDelta != 0 || eff.TriggerMemoryType != "" {
+		for _, actor := range sit.Actors {
+			if actor.PersonID == "" {
+				continue
+			}
+			target := w.People[actor.PersonID]
+			if target == nil || player == nil {
+				continue
+			}
+			if rel := w.RelGraph.GetRelationship(player.ID, target.ID); rel != nil {
+				if eff.TargetTrustDelta != 0 {
+					rel.Trust += eff.TargetTrustDelta
+				}
+				if eff.TargetRivalryDelta != 0 {
+					rel.Rivalry += eff.TargetRivalryDelta
+				}
+				rel.Clamp()
+			}
+			if eff.TriggerMemoryType != "" {
+				target.AddMemory(person.MemoryFact{
+					ID:            fmt.Sprintf("mem_sit_%s_%d", sit.ID, app.Calendar.TotalWeeks),
+					Type:          person.MemoryType(eff.TriggerMemoryType),
+					Description:   fmt.Sprintf("Consequência de %s: %s", sit.Title, chosenOption.NarrativeOutcome),
+					Year:          app.Calendar.Year,
+					Week:          app.Calendar.Week,
+					WithPersonID:  player.ID,
+					ImpactTrust:   eff.TargetTrustDelta,
+					ImpactRivalry: eff.TargetRivalryDelta,
+				})
+			}
+			break
+		}
+	}
+	if eff.HirePersonID != "" && playerCorp != nil {
+		if hire := w.People[eff.HirePersonID]; hire != nil {
+			hire.EmployerCorpID = playerCorp.ID
+			hire.Role = person.RoleCEO
+			if hire.Contract == nil {
+				hire.Contract = &person.EmploymentContract{
+					CorpID:         playerCorp.ID,
+					AnnualSalary:   hire.Salary,
+					RemainingWeeks: 156,
+					Morale:         70,
+				}
+			}
+		}
+	}
+	if eff.FirePersonID != "" {
+		if fired := w.People[eff.FirePersonID]; fired != nil {
+			fired.EmployerCorpID = ""
+			fired.Contract = nil
+			fired.Role = person.RoleUnemployed
+			fired.AddMemory(person.MemoryFact{
+				ID:          fmt.Sprintf("mem_fire_%s_%d", fired.ID, app.Calendar.TotalWeeks),
+				Type:        person.MemoryFired,
+				Description: fmt.Sprintf("Demitido durante %s.", sit.Title),
+				Year:        app.Calendar.Year,
+				Week:        app.Calendar.Week,
+				WithPersonID: func() string {
+					if player != nil {
+						return player.ID
+					}
+					return ""
+				}(),
+			})
+		}
 	}
 	if eff.CounterIntelGain > 0 && playerCorp != nil {
 		playerCorp.CounterIntelRating += eff.CounterIntelGain
@@ -1366,32 +1928,100 @@ func (c ResolveSituationOptionCommand) Execute(app *App) error {
 		}
 		playerCorp.RecalculateDebtTotal()
 	}
-	if eff.MarketShareDelta != 0 && playerCorp != nil {
-		for _, marketState := range w.Markets {
-			current, participates := marketState.MarketShares[playerCorp.ID]
-			if !participates {
-				continue
+	if eff.CapacityBoostPct > 0 && playerCorp != nil {
+		// Physical capacity is a conserved, causal lever: it expands output and
+		// therefore market power, but never writes market share directly.
+		for i := range playerCorp.Divisions {
+			div := &playerCorp.Divisions[i]
+			boost := int64(float64(div.AnnualCapacity) * eff.CapacityBoostPct)
+			if boost < 1 {
+				boost = 1
 			}
-			updated := math.Max(0, math.Min(100, current+eff.MarketShareDelta))
-			delta := updated - current
-			marketState.MarketShares[playerCorp.ID] = updated
-			otherTotal := 100 - current
-			if otherTotal > 0 {
-				for corpID, share := range marketState.MarketShares {
-					if corpID != playerCorp.ID {
-						marketState.MarketShares[corpID] = math.Max(0, share-delta*(share/otherTotal))
-					}
-				}
-			}
-			break
+			div.AnnualCapacity += boost
 		}
 	}
-	if eff.DiluteRivalPct > 0 && playerCorp != nil && eff.StockTransferFrom != "" && eff.DiluteRivalPct < 1 {
-		if playerCorp.CapTable[eff.StockTransferFrom] > 0 {
-			newTotal := int64(float64(playerCorp.TotalShares) / (1 - eff.DiluteRivalPct))
-			if newShares := newTotal - playerCorp.TotalShares; newShares > 0 {
-				_ = playerCorp.IssueNewShares("Public Float", newShares, 0)
+	if eff.RegulatoryRiskDelta != 0 {
+		w.InsiderTradingRisk -= int(eff.RegulatoryRiskDelta * 100)
+		if w.InsiderTradingRisk < 0 {
+			w.InsiderTradingRisk = 0
+		} else if w.InsiderTradingRisk > 100 {
+			w.InsiderTradingRisk = 100
+		}
+	}
+	if eff.IntelRisk != 0 {
+		w.InsiderTradingRisk += eff.IntelRisk
+		if w.InsiderTradingRisk < 0 {
+			w.InsiderTradingRisk = 0
+		} else if w.InsiderTradingRisk > 100 {
+			w.InsiderTradingRisk = 100
+		}
+	}
+	if eff.SupplyResilienceGain != 0 && playerCorp != nil {
+		for i := range playerCorp.Divisions {
+			playerCorp.Divisions[i].SupplyRisk -= float64(eff.SupplyResilienceGain)
+			if playerCorp.Divisions[i].SupplyRisk < 0 {
+				playerCorp.Divisions[i].SupplyRisk = 0
 			}
+		}
+	}
+	if eff.PlayerSharesGain > 0 && playerCorp != nil && player != nil && eff.PlayerSharesGain < 1 {
+		shares := int64(float64(playerCorp.TotalShares) * eff.PlayerSharesGain)
+		if shares > 0 {
+			_ = playerCorp.TransferShares("Public Float", player.ID, shares)
+		}
+	}
+	if eff.MALeverageGain != 0 && playerCorp != nil {
+		playerCorp.MAEdge += eff.MALeverageGain
+		if playerCorp.MAEdge > 100 {
+			playerCorp.MAEdge = 100
+		}
+	}
+	if eff.ContractRevenueGain > 0 && playerCorp != nil {
+		annual := eff.ContractRevenueGain / 3
+		if annual < 1 {
+			annual = eff.ContractRevenueGain
+		}
+		sector := "public"
+		if len(playerCorp.Divisions) > 0 {
+			sector = playerCorp.Divisions[0].SectorID
+		}
+		w.GovContracts = append(w.GovContracts, politics.GovContract{
+			ID:             fmt.Sprintf("gov_contract_situation_%d", app.Calendar.TotalWeeks),
+			Title:          "Contrato estratégico de situação",
+			SectorID:       sector,
+			CountryID:      playerCorp.CountryID,
+			AnnualValue:    annual,
+			WinnerCorpID:   playerCorp.ID,
+			RemainingYears: 3,
+		})
+	}
+	if eff.DiluteRivalPct > 0 && playerCorp != nil && eff.StockTransferFrom != "" && eff.DiluteRivalPct < 1 {
+		rivalShares := playerCorp.CapTable[eff.StockTransferFrom]
+		otherTotal := playerCorp.TotalShares - rivalShares
+		if rivalShares > 0 && otherTotal > 0 {
+			newShares := int64(float64(playerCorp.TotalShares) * (eff.DiluteRivalPct / (1 - eff.DiluteRivalPct)))
+			if newShares > 0 {
+				// Rights issue: every holder except the raider receives new
+				// shares pro rata, so the raider is the only diluted party.
+				holders := make([]string, 0, len(playerCorp.CapTable))
+				for holder := range playerCorp.CapTable {
+					if holder != eff.StockTransferFrom {
+						holders = append(holders, holder)
+					}
+				}
+				sort.Strings(holders)
+				var allocated int64
+				for _, holder := range holders {
+					add := int64(float64(newShares) * float64(playerCorp.CapTable[holder]) / float64(otherTotal))
+					playerCorp.CapTable[holder] += add
+					allocated += add
+				}
+				if remainder := newShares - allocated; remainder > 0 {
+					playerCorp.CapTable["Public Float"] += remainder
+				}
+				playerCorp.TotalShares += newShares
+			}
+			playerCorp.PoisonPillActive = true
 		}
 	}
 	if eff.DilutePlayerPct > 0 && playerCorp != nil && eff.DilutePlayerPct < 1 {
@@ -1415,16 +2045,77 @@ func (c ResolveSituationOptionCommand) Execute(app *App) error {
 	}
 
 	riskTriggered := chosenOption.RiskPct > 0 && app.PRNG != nil && app.PRNG.Chance(float64(chosenOption.RiskPct)/100.0)
-	if riskTriggered && playerCorp != nil {
-		playerCorp.PublicTrust -= 10
-		if playerCorp.PublicTrust < 0 {
-			playerCorp.PublicTrust = 0
+	if riskTriggered {
+		re := chosenOption.RiskEffects
+		if re == (situation.SituationRiskEffects{}) {
+			// Backward-compatible fallback: scale with the option's own risk.
+			re.PublicTrustDelta = -(4 + chosenOption.RiskPct/6)
+			re.BoardDelta = -(3 + chosenOption.RiskPct/8)
+			re.InsiderRisk = chosenOption.RiskPct / 6
+			if playerCorp != nil {
+				re.CashCost = int64(float64(playerCorp.Cash) * float64(chosenOption.RiskPct) / 5000.0)
+				if re.CashCost > 5_000_000 {
+					re.CashCost = 5_000_000
+				}
+			}
 		}
-		playerCorp.MarketSentiment = math.Max(0, playerCorp.MarketSentiment-12)
-		for i := range playerCorp.Board {
-			playerCorp.Board[i].Approval -= 8
-			if playerCorp.Board[i].Approval < 0 {
-				playerCorp.Board[i].Approval = 0
+		if re.CashCost > 0 {
+			if player != nil && player.Wealth >= re.CashCost {
+				player.Wealth -= re.CashCost
+			} else if playerCorp != nil {
+				playerCorp.Cash -= re.CashCost
+			}
+		}
+		if re.PublicTrustDelta != 0 {
+			if player != nil {
+				player.PublicTrust += re.PublicTrustDelta
+				if player.PublicTrust < 0 {
+					player.PublicTrust = 0
+				} else if player.PublicTrust > 100 {
+					player.PublicTrust = 100
+				}
+			}
+			if playerCorp != nil {
+				playerCorp.PublicTrust += re.PublicTrustDelta
+				if playerCorp.PublicTrust < 0 {
+					playerCorp.PublicTrust = 0
+				} else if playerCorp.PublicTrust > 100 {
+					playerCorp.PublicTrust = 100
+				}
+			}
+		}
+		if re.BoardDelta != 0 && playerCorp != nil {
+			for i := range playerCorp.Board {
+				playerCorp.Board[i].Approval += re.BoardDelta
+				if playerCorp.Board[i].Approval < 0 {
+					playerCorp.Board[i].Approval = 0
+				} else if playerCorp.Board[i].Approval > 100 {
+					playerCorp.Board[i].Approval = 100
+				}
+			}
+		}
+		if re.PrestigeDelta != 0 && playerFam != nil {
+			playerFam.Prestige += re.PrestigeDelta
+			if playerFam.Prestige < 0 {
+				playerFam.Prestige = 0
+			} else if playerFam.Prestige > 100 {
+				playerFam.Prestige = 100
+			}
+		}
+		if re.InsiderRisk != 0 && playerCorp != nil {
+			w.InsiderTradingRisk += re.InsiderRisk
+			if w.InsiderTradingRisk < 0 {
+				w.InsiderTradingRisk = 0
+			} else if w.InsiderTradingRisk > 100 {
+				w.InsiderTradingRisk = 100
+			}
+		}
+		if re.SecurityDelta != 0 && playerCorp != nil {
+			playerCorp.SecurityRating += re.SecurityDelta
+			if playerCorp.SecurityRating < 0 {
+				playerCorp.SecurityRating = 0
+			} else if playerCorp.SecurityRating > 100 {
+				playerCorp.SecurityRating = 100
 			}
 		}
 	}
@@ -1434,11 +2125,33 @@ func (c ResolveSituationOptionCommand) Execute(app *App) error {
 	sit.IsResolved = true
 	sit.ResolutionSummary = chosenOption.NarrativeOutcome
 	if riskTriggered {
-		sit.ResolutionSummary += " RISCO MATERIALIZADO: " + chosenOption.RiskConsequence
+		consequence := chosenOption.RiskConsequence
+		if consequence == "" {
+			consequence = "o custo da aposta recaiu sobre confiança, caixa e coesão do conselho."
+		}
+		sit.ResolutionSummary += " RISCO MATERIALIZADO: " + consequence
 	}
 	w.ResolvedSituations = append(w.ResolvedSituations, sit)
+	if len(w.ResolvedSituations) > 40 {
+		w.ResolvedSituations = w.ResolvedSituations[len(w.ResolvedSituations)-40:]
+	}
 	delete(w.ActiveSituations, sit.ID)
 	w.PendingSituation = nil
+
+	// Persist the consequence chain: refusing the startup must have a follow-up.
+	triggerType := chosenOption.Effects.TriggerSituationType
+	if triggerType == "" {
+		triggerType = sit.NextTriggerType
+	}
+	if triggerType != "" {
+		delay := chosenOption.DelayWeeks
+		if delay <= 0 {
+			delay = sit.NextTriggerDelay
+		}
+		sim.ScheduleTrigger(w, int(app.Calendar.TotalWeeks), triggerType, sit.ID, c.OptionID, delay, sit.Title, "", "")
+	}
+	sim.RecordSituation(w, int(app.Calendar.TotalWeeks), sit, c.OptionID, false)
+	sim.AdvanceArc(w, &app.Calendar, app.Content, sit, c.OptionID)
 
 	w.Archive.AddChronicle(app.Calendar.Year, app.Calendar.Week, app.Calendar.String(),
 		sit.Title, sit.ResolutionSummary, sit.Category)
@@ -1511,18 +2224,26 @@ func (c ProposeBoardActionCommand) Execute(app *App) error {
 	if prop.Passed {
 		switch prop.Type {
 		case corporation.ProposalIPO:
+			// A board-approved IPO is a primary offering, not a cash grant.
+			issuable := int64(float64(corp.TotalShares) * (0.25 / 0.75))
+			if issuable < 1 {
+				issuable = 1
+			}
 			corp.IsPubliclyTraded = true
-			corp.Cash += 100000000
+			raise := int64(float64(issuable) * corp.SharePrice * 0.92)
+			_ = corp.IssueNewShares("Public Float", issuable, raise)
 			app.World.Archive.AddNews(app.Calendar.String(), "Empresas",
 				fmt.Sprintf("%s Realiza IPO Histórico na Bolsa de Valores", corp.Name),
-				"Abertura de capital captou $100M com forte demanda de investidores globais.", "Financial Times")
+				fmt.Sprintf("Abertura de capital captou $%dM com forte demanda de investidores globais.", raise/1_000_000), "Financial Times")
 		case corporation.ProposalLargeAcquisition:
 			if corp.Cash >= c.Amount {
-				corp.Cash -= c.Amount
 				if targetCorp, ok := app.World.Corporations[c.TargetID]; ok && len(targetCorp.Divisions) > 0 {
-					div := targetCorp.Divisions[0]
-					div.CorpID = corp.ID
-					corp.AddDivision(div)
+					if div, found := targetCorp.RemoveDivisionByID(targetCorp.Divisions[0].ID); found {
+						corp.Cash -= c.Amount
+						targetCorp.Cash += c.Amount
+						div.CorpID = corp.ID
+						corp.AddDivision(div)
+					}
 				}
 			}
 		case corporation.ProposalDividendChange:
@@ -2625,13 +3346,23 @@ func (c ArrangeDynasticMarriageCommand) Execute(app *App) error {
 		return fmt.Errorf("herdeiro não disponível")
 	}
 
-	// Create candidate person
+	// Create candidate person from the actual offer name.
 	candidateID := fmt.Sprintf("spouse_%d_%s", app.Calendar.TotalWeeks, heir.ID)
+	nameParts := strings.Fields(targetOffer.CandidateName)
+	firstName, lastName := targetOffer.CandidateName, targetOffer.CandidateDynastyName
+	if len(nameParts) > 1 {
+		firstName = nameParts[0]
+		lastName = nameParts[len(nameParts)-1]
+	}
+	gender := "Feminino"
+	if heir.Gender == "Feminino" {
+		gender = "Masculino"
+	}
 	candPerson := &person.Person{
 		ID:            candidateID,
-		FirstName:     targetOffer.CandidateName,
-		LastName:      targetOffer.CandidateDynastyName,
-		Gender:        "Feminino",
+		FirstName:     firstName,
+		LastName:      lastName,
+		Gender:        gender,
 		BirthYear:     app.Calendar.Year - 24,
 		Age:           24,
 		CountryID:     fam.OriginCountryID,
@@ -2815,37 +3546,75 @@ func (c CounterNemesisCommand) Execute(app *App) error {
 	if nemesis == nil || playerCorp == nil {
 		return fmt.Errorf("nenhum rival ativo no radar")
 	}
+	rivalCorp := app.World.Corporations[nemesis.ArchRivalCorpID]
 
-	switch c.CounterActionType {
-	case "IntelligenceAudit":
-		cost := int64(5000000)
+	// Only the counter that matches the scheme family disrupts it. Everything
+	// else still has a defensive effect, but the clock keeps running.
+	disrupts := ai.RecommendedCounter(nemesis.CurrentSchemeID) == c.CounterActionType
+
+	charge := func(cost int64) error {
 		if playerCorp.Cash < cost {
-			return fmt.Errorf("varredura exige $5M em caixa")
+			return fmt.Errorf("caixa insuficiente: exige $%d", cost/1_000_000)
 		}
 		playerCorp.Cash -= cost
+		return nil
+	}
+
+	switch c.CounterActionType {
+	case "PriceWar":
+		if err := charge(8_000_000); err != nil {
+			return err
+		}
+		if len(playerCorp.Divisions) > 0 {
+			playerCorp.Divisions[0].QualityRating += 4
+			playerCorp.Divisions[0].BrandPower += 3
+			if playerCorp.Divisions[0].QualityRating > 100 {
+				playerCorp.Divisions[0].QualityRating = 100
+			}
+			if playerCorp.Divisions[0].BrandPower > 100 {
+				playerCorp.Divisions[0].BrandPower = 100
+			}
+		}
+		if rivalCorp != nil && len(rivalCorp.Divisions) > 0 {
+			rivalCorp.Divisions[0].ProfitMargin -= 0.02
+			if rivalCorp.Divisions[0].ProfitMargin < 0.02 {
+				rivalCorp.Divisions[0].ProfitMargin = 0.02
+			}
+		}
+		nemesis.RecentPlayerCounterAction = "Contra-ofensiva comercial: sua qualidade subiu e a margem do rival foi comprimida."
+
+	case "IntelligenceAudit":
+		if err := charge(5_000_000); err != nil {
+			return err
+		}
 		playerCorp.CounterIntelRating += 10
 		if playerCorp.CounterIntelRating > 100 {
 			playerCorp.CounterIntelRating = 100
 		}
-		nemesis.SchemeProgressWeeks = 0
 		nemesis.RecentPlayerCounterAction = "Varredura de contrainteligência neutralizou espiões rivais."
 
 	case "MediaSmear":
-		cost := int64(10000000)
-		if playerCorp.Cash < cost {
-			return fmt.Errorf("campanha de relações públicas exige $10M em caixa")
+		if err := charge(10_000_000); err != nil {
+			return err
 		}
-		playerCorp.Cash -= cost
-		nemesis.RivalryScore += 10
-		nemesis.SchemeProgressWeeks = 0
-		nemesis.RecentPlayerCounterAction = "Dossiê vazado na imprensa forçou o rival a recuar em suas ambições."
+		playerCorp.MarketSentiment += 12
+		if playerCorp.MarketSentiment > 100 {
+			playerCorp.MarketSentiment = 100
+		}
+		playerCorp.SharePrice *= 1.02
+		if playerCorp.IsPubliclyTraded {
+			playerCorp.Valuation = int64(playerCorp.SharePrice * float64(playerCorp.TotalShares))
+		}
+		nemesis.RivalryScore += 6
+		if nemesis.RivalryScore > 100 {
+			nemesis.RivalryScore = 100
+		}
+		nemesis.RecentPlayerCounterAction = "Dossiê vazado na imprensa forçou o rival a recuar e sustentou sua cotação."
 
 	case "RetentionBonus":
-		cost := int64(12000000)
-		if playerCorp.Cash < cost {
-			return fmt.Errorf("bônus de retenção exige $12M em caixa")
+		if err := charge(12_000_000); err != nil {
+			return err
 		}
-		playerCorp.Cash -= cost
 		if cto := app.World.People[playerCorp.CTO_ID]; cto != nil {
 			cto.AddMemory(person.MemoryFact{
 				ID:            fmt.Sprintf("mem_bonus_%d", app.Calendar.TotalWeeks),
@@ -2856,12 +3625,57 @@ func (c CounterNemesisCommand) Execute(app *App) error {
 				ImpactLoyalty: 35,
 			})
 		}
-		nemesis.SchemeProgressWeeks = 0
-		nemesis.RecentPlayerCounterAction = "Bônus de retenção garantiu a fidelidade incondicional da diretoria."
+		for _, execID := range []string{playerCorp.CEO_ID, playerCorp.CFO_ID, playerCorp.COO_ID, playerCorp.CTO_ID} {
+			if exec := app.World.People[execID]; exec != nil && exec.Contract != nil {
+				exec.Contract.Morale += 10
+				if exec.Contract.Morale > 100 {
+					exec.Contract.Morale = 100
+				}
+			}
+		}
+		nemesis.RecentPlayerCounterAction = "Bônus de retenção garantiu a fidelidade da diretoria técnica."
+
+	case "LobbyCounter":
+		if err := charge(6_000_000); err != nil {
+			return err
+		}
+		playerCorp.GovAccess += 5
+		if playerCorp.GovAccess > 100 {
+			playerCorp.GovAccess = 100
+		}
+		if rivalCorp != nil {
+			rivalCorp.GovAccess -= 4
+			if rivalCorp.GovAccess < 0 {
+				rivalCorp.GovAccess = 0
+			}
+		}
+		nemesis.RecentPlayerCounterAction = "Contra-lobby no Parlamento preservou seu acesso e isolou o rival."
+
+	case "FinancialDefense":
+		if err := charge(15_000_000); err != nil {
+			return err
+		}
+		player := app.World.GetPlayer()
+		if player != nil {
+			shares := int64(float64(playerCorp.TotalShares) * 0.01)
+			if shares > 0 {
+				_ = playerCorp.TransferShares("Public Float", player.ID, shares)
+			}
+		}
+		playerCorp.SharePrice *= 1.03
+		if playerCorp.IsPubliclyTraded {
+			playerCorp.Valuation = int64(playerCorp.SharePrice * float64(playerCorp.TotalShares))
+		}
+		playerCorp.PoisonPillActive = true
+		nemesis.RecentPlayerCounterAction = "Defesa financeira: recompra defensiva elevou seu controle e armou a poison pill."
 
 	default:
-		nemesis.SchemeProgressWeeks = 0
-		nemesis.RecentPlayerCounterAction = "Contra-ataque tático executado com sucesso."
+		return fmt.Errorf("contra-ação desconhecida: %s", c.CounterActionType)
+	}
+
+	if disrupts {
+		nemesis.SchemeDisrupted = true
+		nemesis.RecentPlayerCounterAction += " Esquema adversário interrompido."
 	}
 
 	return nil

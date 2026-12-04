@@ -290,6 +290,14 @@ func sortedFloatKeys(values map[string]float64) []string {
 }
 
 func supplyShockName(prng *rng.PRNG) string {
-	shocks := []string{"Greve Portuária", "Embargo Repentino", "Falha de Refinaria", "Ciberataque Logístico", "Seca em Corredor Industrial", "Colapso de Fornecedor Sistêmico"}
+	shocks := []string{
+		"Greve Portuária", "Embargo Repentino", "Falha de Refinaria", "Ciberataque Logístico",
+		"Seca em Corredor Industrial", "Colapso de Fornecedor Sistêmico", "Terremoto em Zona Franca",
+		"Colapso de Frete Marítimo", "Racionamento de Energia", "Quebra de Safra",
+		"Bloqueio Ferroviário", "Falha de Energia em Data Center", "Escassez de Contêineres",
+		"Sanção de Insumo Crítico", "Incêndio em Polo Químico", "Falha de Qualidade em Lote",
+		"Greve de Caminhoneiros", "Contaminação de Mina", "Apagão em Corredor Logístico",
+		"Desvio de Carga em Larga Escala",
+	}
 	return shocks[prng.Intn(len(shocks))]
 }

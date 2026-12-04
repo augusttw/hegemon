@@ -5,21 +5,27 @@
     "category": "Econômico",
     "description": "Temendo inflação de ativos, o Banco Central surpreendeu o mercado elevando a taxa básica de juros em +150 bps, encarecendo dívidas corporativas e comprimindo múltiplos acionários.",
     "cooldown_weeks": 104,
-    "base_probability": 0.10,
+    "base_probability": 0.1,
     "choices": [
       {
         "id": "refinance_debt",
         "label": "Desalavancar e amortizar dívidas caras de curto prazo ($50M)",
         "cost": 50000000,
         "debt_reduction": 50000000,
-        "credit_rating_boost": true
+        "credit_rating_boost": true,
+        "narrative_outcome": "A dívida foi refinanciada a taxas melhores e o caixa respirou.",
+        "risk_pct": 15,
+        "risk_consequence": "o refinanciamento saiu caro e o mercado leu desespero."
       },
       {
         "id": "absorb_higher_interest",
         "label": "Absorver o custo maior de juros e manter plano de expansão de capital agressivo",
         "cost": 0,
         "debt_reduction": 0,
-        "credit_rating_boost": false
+        "credit_rating_boost": false,
+        "narrative_outcome": "Você absorveu o choque sem reestruturar e preservou a confiança dos bancos.",
+        "risk_pct": 20,
+        "risk_consequence": "o custo do serviço da dívida cresceu e apertou o caixa."
       }
     ]
   },

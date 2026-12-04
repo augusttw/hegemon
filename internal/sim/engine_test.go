@@ -1,6 +1,7 @@
 package sim_test
 
 import (
+	"encoding/json"
 	"hegemon/internal/data"
 	"hegemon/internal/rng"
 	"hegemon/internal/sim"
@@ -41,12 +42,19 @@ func TestSimulation_Deterministic(t *testing.T) {
 		}
 	}
 
-	// Verify exact match
-	if w1.GetPlayerCorp().Cash != w2.GetPlayerCorp().Cash {
-		t.Fatalf("cash mismatch: %d != %d", w1.GetPlayerCorp().Cash, w2.GetPlayerCorp().Cash)
+	// Verify exact match across the entire world, not just cash and valuation.
+	// Any divergence in market shares, rumors, salience, supply chains or the
+	// archive would indicate an order-dependent map iteration or hidden state.
+	raw1, err := json.Marshal(w1)
+	if err != nil {
+		t.Fatalf("marshal world 1: %v", err)
 	}
-	if w1.GetPlayerCorp().Valuation != w2.GetPlayerCorp().Valuation {
-		t.Fatalf("valuation mismatch: %d != %d", w1.GetPlayerCorp().Valuation, w2.GetPlayerCorp().Valuation)
+	raw2, err := json.Marshal(w2)
+	if err != nil {
+		t.Fatalf("marshal world 2: %v", err)
+	}
+	if string(raw1) != string(raw2) {
+		t.Fatalf("full world diverged for identical seed and actions (%d vs %d bytes)", len(raw1), len(raw2))
 	}
 }
 

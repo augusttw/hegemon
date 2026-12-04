@@ -26,8 +26,8 @@ func TestApp_LifecycleAndCommands(t *testing.T) {
 		t.Fatalf("advance turn command failed: %v", err)
 	}
 
-	if application.Calendar.TotalWeeks != 4 {
-		t.Errorf("expected 4 total weeks, got %d", application.Calendar.TotalWeeks)
+	if application.Calendar.TotalWeeks < 1 || application.Calendar.TotalWeeks > 4 {
+		t.Errorf("expected fast-forward to stop between 1 and 4 weeks, got %d", application.Calendar.TotalWeeks)
 	}
 
 	// Issue debt command

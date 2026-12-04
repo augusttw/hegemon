@@ -57,12 +57,13 @@ func RenderIntel(w *domain.World, selectedDossierIdx int, width int) string {
 	}
 	for i, r := range w.Rumors {
 		status := RenderBadge("não verificado", "dark")
+		statusText := strings.ToLower(string(r.Status))
 		switch {
-		case strings.Contains(string(r.Status), "INVESTIG"):
+		case strings.Contains(statusText, "investiga"):
 			status = RenderBadge("investigando", "purple")
-		case strings.Contains(string(r.Status), "CONFIRM"):
+		case strings.Contains(statusText, "confirm"):
 			status = RenderBadge("confirmado", "green")
-		case strings.Contains(string(r.Status), "REFUT"):
+		case strings.Contains(statusText, "desment") || strings.Contains(statusText, "refut"):
 			status = RenderBadge("refutado", "red")
 		}
 		conf := RenderBadge(fmt.Sprintf("%d%%", r.ConfidencePct), "gold")
@@ -87,7 +88,8 @@ func RenderIntel(w *domain.World, selectedDossierIdx int, width int) string {
 			cursor = StyleGold.Render("▸ ")
 		}
 		conf := RenderBadge(string(rep.Confidence), "dark")
-		if rep.Confidence == "ALTA" || rep.Confidence == "HIGH" || rep.Confidence == "VERIFIED" {
+		confidenceText := string(rep.Confidence)
+		if strings.HasPrefix(confidenceText, "ALTA") || strings.HasPrefix(confidenceText, "CERTIFICADA") || strings.HasPrefix(confidenceText, "MÉDIA") {
 			conf = RenderBadge(string(rep.Confidence), "green")
 		}
 		dossierBody = append(dossierBody,

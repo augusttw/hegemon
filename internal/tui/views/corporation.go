@@ -62,6 +62,8 @@ func RenderCorporation(w *domain.World, selectedDebtIdx int, width int) string {
 		{"Preço/ação", fmt.Sprintf("$%.2f", corp.SharePrice)},
 		{"Ações", FormatShares(corp.TotalShares)},
 		{"Fundamento", FormatMoney(corp.FundamentalValue)},
+		{"Segurança", fmt.Sprintf("%d/100", corp.SecurityRating)},
+		{"Marca corporativa", fmt.Sprintf("%d/100", corp.BrandRating)},
 	})...)
 
 	var b strings.Builder

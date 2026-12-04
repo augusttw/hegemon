@@ -7,6 +7,7 @@ import (
 	"hegemon/internal/domain"
 	"hegemon/internal/domain/corporation"
 	"hegemon/internal/domain/person"
+	"hegemon/internal/domain/politics"
 	"hegemon/internal/domain/situation"
 	"hegemon/internal/rng"
 	"sort"
@@ -62,7 +63,8 @@ func CheckAndGenerateSituations(w *domain.World, cal *calendar.Date, prng *rng.P
 	lore := scenarioLoreFor(w)
 
 	// --- 1. Startup Buyout Opportunity (Turn 3-12 or periodic) ---
-	if (turn == 3 || (turn%48 == 16 && prng.Chance(0.40))) && !isTypeActive(situation.SitStartupOpportunity) {
+	if (turn == 3 || (turn >= 12 && prng.Chance(0.012))) && !isTypeActive(situation.SitStartupOpportunity) &&
+		DirectorAllowsSituation(w, cal, situation.SitStartupOpportunity, turn == 3) {
 		startupName := lore.StartupName
 		techName := lore.StartupTech
 		startupCost := lore.StartupCost
@@ -104,7 +106,7 @@ func CheckAndGenerateSituations(w *domain.World, cal *calendar.Date, prng *rng.P
 					Description:      "Incorpora o laboratório e as patentes como uma nova divisão controlável da sua corporação.",
 					MinCash:          startupCost,
 					RiskPct:          10,
-					Effects:          situation.SituationOptionEffects{Cost: startupCost, TechBonus: 12, MarginDelta: 0.03, BoardApprovalDelta: 5, StartupName: startupName, StartupSector: lore.StartupSector, StartupCapacity: lore.StartupCapacity},
+					Effects:          situation.SituationOptionEffects{Cost: startupCost, TechBonus: 12, MarginDelta: 0.03, BoardApprovalDelta: 5, StartupName: startupName, StartupFounder: lore.StartupFounder, StartupSector: lore.StartupSector, StartupCapacity: lore.StartupCapacity},
 					NarrativeOutcome: fmt.Sprintf("A equipe da %s foi incorporada ao seu conglomerado como divisão operacional.", startupName),
 				},
 				{
@@ -133,7 +135,8 @@ func CheckAndGenerateSituations(w *domain.World, cal *calendar.Date, prng *rng.P
 
 	// --- 1b. Scenario-specific signature dilemma ---
 	if lore.Signature != nil && turn >= 5 && !hasResolvedType(w, lore.Signature.Type) &&
-		!isTypeActive(lore.Signature.Type) && !isTypeActive(situation.SitStartupOpportunity) && w.PendingSituation == nil {
+		!isTypeActive(lore.Signature.Type) && !isTypeActive(situation.SitStartupOpportunity) &&
+		DirectorAllowsSituation(w, cal, lore.Signature.Type, true) {
 		signature := *lore.Signature
 		signature.ID = fmt.Sprintf("sit_signature_%s_%d", w.ScenarioID, turn)
 		signature.CreatedWeek = turn
@@ -149,8 +152,12 @@ func CheckAndGenerateSituations(w *domain.World, cal *calendar.Date, prng *rng.P
 	}
 
 	// --- 2. Executive Power Struggle / Dispute (Turn 8 or periodic) ---
-	if (turn == 8 || (turn%52 == 24 && prng.Chance(0.35))) && !isTypeActive(situation.SitExecutiveDispute) && len(rivalIDs) > 0 {
-		cfoName := "Marcus Vance-Sterling"
+	if (turn == 8 || (turn >= 20 && prng.Chance(0.01))) && !isTypeActive(situation.SitExecutiveDispute) && len(rivalIDs) > 0 &&
+		DirectorAllowsSituation(w, cal, situation.SitExecutiveDispute, turn == 8) {
+		cfoName := "o Diretor Financeiro"
+		if cfo := w.People[playerCorp.CFO_ID]; cfo != nil && cfo.IsAlive {
+			cfoName = cfo.FullName()
+		}
 		sitID := fmt.Sprintf("sit_exec_dispute_%d", turn)
 		sit := &situation.Situation{
 			ID:            sitID,
@@ -168,8 +175,8 @@ func CheckAndGenerateSituations(w *domain.World, cal *calendar.Date, prng *rng.P
 			},
 			Context: fmt.Sprintf("Seu CFO, %s, articulou apoio reservado com conselheiros independentes e exige a criação de uma vice-presidência executiva com assento no Conselho e bônus de ações.", cfoName),
 			KnownInfo: []string{
-				"Marcus possui forte rede com fundos de investimento institucionais.",
-				"Caso seja demitido com desdém, ele buscará ingressar imediatamente em uma concorrente rival.",
+				"Ele possui forte rede com fundos de investimento institucionais.",
+				"Caso seja demitido com desdém, buscará ingressar imediatamente em uma concorrente rival.",
 			},
 			UncertainInfo: []string{
 				"Há rumores de que um concorrente já ofereceu o cargo de CEO a ele caso ele rompa com você.",
@@ -200,7 +207,7 @@ func CheckAndGenerateSituations(w *domain.World, cal *calendar.Date, prng *rng.P
 					MinCounterIntel:  50,
 					RiskPct:          20,
 					Effects:          situation.SituationOptionEffects{BoardApprovalDelta: 5, CounterIntelGain: 5, TargetTrustDelta: -15, TriggerMemoryType: string(person.MemoryHumiliated)},
-					NarrativeOutcome: "Seus agentes levantaram irregularidades financeiras de Marcus. Enquadrado a portas fechadas, o CFO recuou de suas exigências e se submeteu à sua autoridade.",
+					NarrativeOutcome: "Seus agentes levantaram irregularidades financeiras. Enquadrado a portas fechadas, o executivo recuou de suas exigências e se submeteu à sua autoridade.",
 				},
 			},
 		}
@@ -210,7 +217,8 @@ func CheckAndGenerateSituations(w *domain.World, cal *calendar.Date, prng *rng.P
 	}
 
 	// --- 3. Government Anti-Trust / Regulatory Investigation ---
-	if (playerCorp.Valuation > 100000000 || playerCorp.GovAccess < 45) && turn%36 == 12 && !isTypeActive(situation.SitGovInvestigation) {
+	if (playerCorp.Valuation > 100000000 || playerCorp.GovAccess < 45) && turn >= 24 && prng.Chance(0.035) &&
+		!isTypeActive(situation.SitGovInvestigation) && DirectorAllowsSituation(w, cal, situation.SitGovInvestigation, false) {
 		sitID := fmt.Sprintf("sit_antitrust_%d", turn)
 		sit := &situation.Situation{
 			ID:            sitID,
@@ -270,11 +278,24 @@ func CheckAndGenerateSituations(w *domain.World, cal *calendar.Date, prng *rng.P
 	}
 
 	// --- 4. Distressed Rival Fire Sale (Turn 20+ when rival is struggling) ---
-	if turn >= 20 && turn%40 == 0 && !isTypeActive(situation.SitRivalDistress) && len(rivalIDs) > 0 {
+	if turn >= 24 && prng.Chance(0.03) && !isTypeActive(situation.SitRivalDistress) && len(rivalIDs) > 0 &&
+		DirectorAllowsSituation(w, cal, situation.SitRivalDistress, false) {
 		targetRival := w.Corporations[rivalIDs[prng.Intn(len(rivalIDs))]]
 		if targetRival != nil && len(targetRival.Divisions) > 0 {
 			divTarget := targetRival.Divisions[0]
-			discountPrice := int64(float64(targetRival.Valuation) * 0.20)
+			priceBase := divTarget.TrailingRevenue
+			if priceBase <= 0 {
+				priceBase = divTarget.AnnualCapacity
+			}
+			discountPrice := int64(float64(priceBase) * 0.90)
+			if discountPrice < 10000000 {
+				discountPrice = 10000000
+			}
+			// A fire sale must be a plausible, strategic purchase, not a
+			// fraction of a multi-billion-dollar conglomerate.
+			if playerCorp.Valuation > 0 && discountPrice > playerCorp.Valuation/2 {
+				discountPrice = playerCorp.Valuation / 2
+			}
 			if discountPrice < 10000000 {
 				discountPrice = 10000000
 			}
@@ -337,7 +358,8 @@ func CheckAndGenerateSituations(w *domain.World, cal *calendar.Date, prng *rng.P
 	}
 
 	// --- 5. Family Dynastic Conflict / Succession Request (Turn 15+ if family active) ---
-	if turn >= 15 && turn%44 == 20 && playerFam != nil && len(playerFam.MemberIDs) > 1 && !isTypeActive(situation.SitFamilyCrisis) {
+	if turn >= 20 && prng.Chance(0.03) && playerFam != nil && len(playerFam.MemberIDs) > 1 && !isTypeActive(situation.SitFamilyCrisis) &&
+		DirectorAllowsSituation(w, cal, situation.SitFamilyCrisis, false) {
 		var relative *person.Person
 		for _, mID := range playerFam.MemberIDs {
 			if mID != player.ID {
@@ -407,7 +429,8 @@ func CheckAndGenerateSituations(w *domain.World, cal *calendar.Date, prng *rng.P
 	}
 
 	// --- 6. Rare World Event: Sudden Banking Liquidity Shock (Periodic rare) ---
-	if turn >= 30 && turn%75 == 45 && prng.Chance(0.25) && !isTypeActive(situation.SitBankingCrisis) {
+	if turn >= 30 && prng.Chance(0.006) && !isTypeActive(situation.SitBankingCrisis) &&
+		DirectorAllowsSituation(w, cal, situation.SitBankingCrisis, false) {
 		sitID := fmt.Sprintf("sit_bank_crisis_%d", turn)
 		sit := &situation.Situation{
 			ID:            sitID,
@@ -446,7 +469,7 @@ func CheckAndGenerateSituations(w *domain.World, cal *calendar.Date, prng *rng.P
 					Description:      "Usa suas reservas para sufocar rivais e capturar cadeias de suprimentos essenciais.",
 					MinCash:          20000000,
 					RiskPct:          15,
-					Effects:          situation.SituationOptionEffects{Cost: 20000000, MarketShareDelta: 5.0, MarginDelta: 0.04},
+					Effects:          situation.SituationOptionEffects{Cost: 20000000, CapacityBoostPct: 0.06, MarginDelta: 0.04},
 					NarrativeOutcome: "Sua intervenção garantiu exclusividade total de matérias-primas, consolidando sua liderança absoluta no setor.",
 				},
 			},
@@ -470,7 +493,8 @@ func CheckAndGenerateSituations(w *domain.World, cal *calendar.Date, prng *rng.P
 		}
 	}
 
-	if threateningRival != nil && !isTypeActive(situation.SitHostileTakeover) && playerCorp.IsPubliclyTraded {
+	if threateningRival != nil && !isTypeActive(situation.SitHostileTakeover) && playerCorp.IsPubliclyTraded &&
+		DirectorAllowsSituation(w, cal, situation.SitHostileTakeover, true) {
 		sitID := fmt.Sprintf("sit_takeover_%d", turn)
 		sit := &situation.Situation{
 			ID:            sitID,
@@ -560,7 +584,8 @@ func CheckAndGenerateSituations(w *domain.World, cal *calendar.Date, prng *rng.P
 		avgApproval = sum / len(playerCorp.Board)
 	}
 
-	if founderPct < 50.0 && avgApproval < 50 && turn >= 24 && turn%36 == 18 && !isTypeActive(situation.SitBoardRevolt) {
+	if founderPct < 50.0 && avgApproval < 50 && turn >= 24 && prng.Chance(0.03) && !isTypeActive(situation.SitBoardRevolt) &&
+		DirectorAllowsSituation(w, cal, situation.SitBoardRevolt, false) {
 		sitID := fmt.Sprintf("sit_board_revolt_%d", turn)
 		sit := &situation.Situation{
 			ID:            sitID,
@@ -618,10 +643,234 @@ func CheckAndGenerateSituations(w *domain.World, cal *calendar.Date, prng *rng.P
 		w.PendingSituation = sit
 		return
 	}
+
+	// --- 10. Research breakthrough (state-driven: strong tech base) ---
+	if turn >= 30 && playerCorp.TechRating >= 60 && prng.Chance(0.015) &&
+		DirectorAllowsSituation(w, cal, situation.SitTechBreakthrough, false) {
+		sitID := fmt.Sprintf("sit_tech_breakthrough_%d", turn)
+		sit := &situation.Situation{
+			ID: sitID, Type: situation.SitTechBreakthrough,
+			Title:    "Descoberta Disruptiva no Seu Laboratório",
+			Category: "Tecnologia", Stage: 1, MaxStages: 1,
+			CreatedWeek: turn, DeadlineWeeks: 4,
+			Context: "Sua equipe de P&D alcançou um resultado que pode redefinir o padrão do setor. O achado ainda não foi patenteado e três concorrentes já perguntaram sobre rumores.",
+			KnownInfo: []string{
+				"O avanço pode gerar uma família inteira de produtos proprietários.",
+				"Patentear cedo expõe a direção da pesquisa; manter em segredo atrasa a proteção.",
+			},
+			UncertainInfo: []string{"O resultado pode ser difícil de replicar em escala industrial (Confiança: 60%)."},
+			Options: []situation.SituationOption{
+				{ID: "opt_tech_patent", Label: "Patentear agressivamente e proteger o segredo ($5M)", Description: "Registra a família de patentes e compartimenta o laboratório.", MinCash: 5_000_000, RiskPct: 10, RiskConsequence: "um examinador encontrou anterioridade e reduziu o escopo da patente.", Effects: situation.SituationOptionEffects{Cost: 5_000_000, TechBonus: 6, BoardApprovalDelta: 4}, NarrativeOutcome: "As patentes foram registradas e o laboratório virou um cofre de propriedade intelectual."},
+				{ID: "opt_tech_license", Label: "Licenciar para o mercado e padronizar a tecnologia", Description: "Troca exclusividade por adoção rápida e receita de licenciamento.", RiskPct: 20, RiskConsequence: "o licenciamento commoditizou a tecnologia e comprimiu a margem.", Effects: situation.SituationOptionEffects{CashGain: 20_000_000, TechBonus: 2, GovAccessDelta: 4, MarginDelta: -0.01}, NarrativeOutcome: "O licenciamento transformou o achado em padrão de mercado e receita recorrente."},
+				{ID: "opt_tech_sell", Label: "Vender o achado para o maior concorrente ($40M)", Description: "Monetiza agora e evita a corrida tecnológica.", MinCash: 0, RiskPct: 15, RiskConsequence: "o comprador usou a tecnologia para atacar seu mercado principal.", Effects: situation.SituationOptionEffects{CashGain: 40_000_000, TechBonus: -4, PrestigeDelta: -3}, NarrativeOutcome: "A venda capitalizou o laboratório, mas entregou ao rival uma arma que era sua."},
+			},
+		}
+		w.ActiveSituations[sitID] = sit
+		w.PendingSituation = sit
+		return
+	}
+
+	// --- 11. Key talent poaching (rival targets your CTO) ---
+	if turn >= 20 && playerCorp.CTO_ID != "" && len(rivalIDs) > 0 && prng.Chance(0.02) &&
+		DirectorAllowsSituation(w, cal, situation.SitPoachTalent, false) {
+		rival := w.Corporations[rivalIDs[prng.Intn(len(rivalIDs))]]
+		ctoName := "seu Diretor de Tecnologia"
+		if cto := w.People[playerCorp.CTO_ID]; cto != nil {
+			ctoName = cto.FullName()
+		}
+		sitID := fmt.Sprintf("sit_poach_%d", turn)
+		sit := &situation.Situation{
+			ID: sitID, Type: situation.SitPoachTalent,
+			Title:    fmt.Sprintf("Guerra de Talentos: %s Corteja %s", rival.Name, ctoName),
+			Category: "Executivo", Stage: 1, MaxStages: 1,
+			CreatedWeek: turn, DeadlineWeeks: 3,
+			Actors: []situation.SituationActor{
+				{PersonID: playerCorp.CTO_ID, PersonName: ctoName, RoleTitle: "Diretor de Tecnologia", Stance: "Cortejado"},
+				{CorpID: rival.ID, CorpName: rival.Name, RoleTitle: "Predador de talentos", Stance: "Agressivo"},
+			},
+			Context: fmt.Sprintf("O %s recebeu uma proposta agressiva de %s: duplicação de salário, equity e comando de um novo laboratório. Ele ainda não respondeu.", ctoName, rival.Name),
+			KnownInfo: []string{
+				"O CTO conhece o roadmap tecnológico dos próximos três anos.",
+				"O rival está disposto a pagar acima do mercado para acelerar o próprio programa.",
+			},
+			UncertainInfo: []string{"Ele pode estar usando a proposta apenas para negociar internamente (Confiança: 55%)."},
+			Options: []situation.SituationOption{
+				{ID: "opt_poach_match", Label: "Igualar o pacote e dar mais autonomia ($10M)", Description: "Retém o executivo com dinheiro e poder real de decisão.", MinCash: 10_000_000, RiskPct: 10, RiskConsequence: "o pacote criou ciúme entre os outros diretores e gerou pedidos de saída.", Effects: situation.SituationOptionEffects{Cost: 10_000_000, BoardApprovalDelta: 3, TechBonus: 3, TargetTrustDelta: 15}, NarrativeOutcome: "O CTO ficou, com laboratório próprio e orçamento ampliado."},
+				{ID: "opt_poach_let_go", Label: "Deixá-lo sair e promover internamente", Description: "Aceita a perda e aposta na próxima geração.", RiskPct: 30, RiskConsequence: "a promoção interna não cobriu a lacuna e o roadmap atrasou.", Effects: situation.SituationOptionEffects{TechBonus: -3, CapacityBoostPct: -0.02, MarginDelta: 0.01}, NarrativeOutcome: "A saída abriu espaço para uma nova liderança e reduziu custos."},
+				{ID: "opt_poach_legal", Label: "Acionar a cláusula de não concorrência ($3M)", Description: "Leva a disputa para o judiciário e desgasta o rival.", MinCash: 3_000_000, RiskPct: 35, RiskConsequence: "a cláusula foi considerada abusiva e o tribunal liberou o executivo.", Effects: situation.SituationOptionEffects{Cost: 3_000_000, CounterIntelGain: 4, TargetRivalryDelta: 15}, NarrativeOutcome: "A ação judicial preservou o conhecimento interno e expôs as práticas do rival."},
+			},
+		}
+		w.ActiveSituations[sitID] = sit
+		w.PendingSituation = sit
+		return
+	}
+
+	// --- 12. Regulatory bill (real parliament content) ---
+	if turn >= 25 && prng.Chance(0.02) && DirectorAllowsSituation(w, cal, situation.SitRegulatoryBill, false) {
+		countryID := playerCorp.CountryID
+		var bill *politics.Law
+		if parliament := w.Parliaments[countryID]; parliament != nil {
+			for i := range parliament.ActiveBills {
+				if parliament.ActiveBills[i].MarketBarrierDelta != 0 || parliament.ActiveBills[i].TaxDelta != 0 {
+					bill = &parliament.ActiveBills[i]
+					break
+				}
+			}
+		}
+		if bill != nil {
+			sitID := fmt.Sprintf("sit_reg_bill_%d", turn)
+			sit := &situation.Situation{
+				ID: sitID, Type: situation.SitRegulatoryBill,
+				Title:    fmt.Sprintf("Projeto de Lei: %s", bill.Name),
+				Category: "Político", Stage: 1, MaxStages: 1,
+				CreatedWeek: turn, DeadlineWeeks: 4,
+				Context:       fmt.Sprintf("O projeto '%s' entrou em votação. Ele muda barreiras de entrada, tributos e custo laboral do setor. Os dois lados já procuram sua empresa.", bill.Name),
+				KnownInfo:     []string{"A proposta tem apoio público moderado e oposição empresarial organizada.", "Sua posição pode decidir a margem da votação."},
+				UncertainInfo: []string{"O relator pode aceitar emendas de última hora (Confiança: 60%)."},
+				Options: []situation.SituationOption{
+					{ID: "opt_bill_support", Label: "Apoiar o projeto e negociar emendas ($8M)", Description: "Financia a articulação e tenta moldar o texto.", MinCash: 8_000_000, RiskPct: 20, RiskConsequence: "as emendas foram rejeitadas e a lei saiu pior que o texto original.", Effects: situation.SituationOptionEffects{Cost: 8_000_000, GovAccessDelta: 6, PublicTrustDelta: -3, MarginDelta: 0.01}, NarrativeOutcome: "As emendas passaram e a lei criou uma barreira favorável à sua escala."},
+					{ID: "opt_bill_oppose", Label: "Financiar a oposição ao projeto ($8M)", Description: "Mobiliza associações empresariais contra o texto.", MinCash: 8_000_000, RiskPct: 25, RiskConsequence: "a oposição perdeu a votação e você ficou marcado como bloqueador.", Effects: situation.SituationOptionEffects{Cost: 8_000_000, GovAccessDelta: -2, PublicTrustDelta: 4, MarginDelta: -0.01}, NarrativeOutcome: "O projeto foi derrubado e o setor manteve as regras atuais."},
+					{ID: "opt_bill_adapt", Label: "Não se envolver e adaptar a operação ($5M)", Description: "Aceita o resultado e prepara a empresa para qualquer cenário.", MinCash: 5_000_000, RiskPct: 10, RiskConsequence: "a adaptação custou mais que o esperado e a margem sofreu.", Effects: situation.SituationOptionEffects{Cost: 5_000_000, MarginDelta: 0.01, BoardApprovalDelta: 2}, NarrativeOutcome: "A operação se adaptou ao novo marco legal sem entrar na briga política."},
+				},
+			}
+			w.ActiveSituations[sitID] = sit
+			w.PendingSituation = sit
+			return
+		}
+	}
+
+	// --- 13. Investigative leak (insider risk becomes a story) ---
+	if turn >= 20 && w.InsiderTradingRisk >= 15 && prng.Chance(0.03) &&
+		DirectorAllowsSituation(w, cal, situation.SitInvestigativeLeak, false) {
+		sitID := fmt.Sprintf("sit_leak_%d", turn)
+		sit := &situation.Situation{
+			ID: sitID, Type: situation.SitInvestigativeLeak,
+			Title:    "Vazamento Investigativo na Imprensa",
+			Category: "Inteligência", Stage: 1, MaxStages: 1,
+			CreatedWeek: turn, DeadlineWeeks: 3,
+			Context:       "Uma jornalista investigativa recebeu documentos internos ligando suas negociações a informações privilegiadas. Ela pediu comentário antes de publicar.",
+			KnownInfo:     []string{"O material é verossímil e inclui datas e valores corretos.", "A publicação pode abrir uma investigação regulatória."},
+			UncertainInfo: []string{"A fonte pode ser um executivo insatisfeito dentro da empresa (Confiança: 50%)."},
+			Options: []situation.SituationOption{
+				{ID: "opt_leak_cooperate", Label: "Cooperar e abrir os registros de negociação ($2M)", Description: "Assume o erro e tenta enquadrar a conduta como caso isolado.", MinCash: 2_000_000, RiskPct: 10, RiskConsequence: "os registros revelaram mais operações do que o esperado.", Effects: situation.SituationOptionEffects{Cost: 2_000_000, PublicTrustDelta: 5, RegulatoryRiskDelta: 0.1}, NarrativeOutcome: "A cooperação conteve a investigação e a matéria perdeu força."},
+				{ID: "opt_leak_legal", Label: "Ameaçar a jornalista e a redação", Description: "Usa a estrutura jurídica para tentar bloquear a publicação.", RiskPct: 45, RiskConsequence: "a ameaça virou a manchete e o regulador abriu processo.", Effects: situation.SituationOptionEffects{PublicTrustDelta: -5, GovAccessDelta: -3}, NarrativeOutcome: "A pressão jurídica adiou a matéria e comprou tempo para negociar."},
+				{ID: "opt_leak_discredit", Label: "Desacreditar a fonte e plantar uma versão alternativa", Description: "Usa a agência de inteligência para mudar a narrativa.", RiskPct: 50, RiskConsequence: "a fonte era real e a contra-narrativa expôs sua agência.", Effects: situation.SituationOptionEffects{IntelRisk: 0, CounterIntelGain: 3, PublicTrustDelta: -3}, NarrativeOutcome: "A narrativa alternativa dividiu a opinião pública e reduziu o dano imediato."},
+			},
+		}
+		w.ActiveSituations[sitID] = sit
+		w.PendingSituation = sit
+		return
+	}
+
+	// --- 14. Bank credit squeeze (leverage becomes a knife) ---
+	debtRatio := 0.0
+	if playerCorp.Valuation > 0 {
+		debtRatio = float64(playerCorp.TotalDebt) / float64(playerCorp.Valuation)
+	}
+	if turn >= 25 && debtRatio > 0.5 && prng.Chance(0.02) &&
+		DirectorAllowsSituation(w, cal, situation.SitBankCreditSqueeze, false) {
+		sitID := fmt.Sprintf("sit_credit_squeeze_%d", turn)
+		sit := &situation.Situation{
+			ID: sitID, Type: situation.SitBankCreditSqueeze,
+			Title:    "Corte de Linhas de Crédito",
+			Category: "Bancário", Stage: 1, MaxStages: 1,
+			CreatedWeek: turn, DeadlineWeeks: 3,
+			Context:       fmt.Sprintf("Seu endividamento equivale a %.0f%% do valuation. O comitê de risco do banco principal sinalizou corte de 30%% nas linhas rotativas e revisão de covenants.", debtRatio*100),
+			KnownInfo:     []string{"O caixa cobre poucas semanas se as linhas forem cortadas.", "Outros bancos estão mais seletivos com o setor."},
+			UncertainInfo: []string{"Um banco secundário pode assumir parte da linha (Confiança: 45%)."},
+			Options: []situation.SituationOption{
+				{ID: "opt_squeeze_repay", Label: "Amortizar dívida e reduzir alavancagem ($15M)", Description: "Usa caixa para reconquistar confiança do comitê.", MinCash: 15_000_000, RiskPct: 5, RiskConsequence: "a amortização consumiu o colchão e o caixa ficou curto.", Effects: situation.SituationOptionEffects{Cost: 15_000_000, DebtDelta: -15_000_000, BoardApprovalDelta: 3}, NarrativeOutcome: "A amortização reduziu o risco e o banco manteve as linhas."},
+				{ID: "opt_squeeze_refinance", Label: "Aceitar covenants mais duros e manter a linha", Description: "Troca liberdade por liquidez.", RiskPct: 25, RiskConsequence: "um covenant foi violado e o banco acelerou o vencimento.", Effects: situation.SituationOptionEffects{MarginDelta: -0.01, BoardApprovalDelta: -2, DebtDelta: 5_000_000}, NarrativeOutcome: "Os covenants apertaram a gestão, mas a liquidez foi preservada."},
+				{ID: "opt_squeeze_asset", Label: "Vender um ativo não estratégico ($15M)", Description: "Reduz a exposição vendendo algo que não é o núcleo.", RiskPct: 15, RiskConsequence: "o ativo vendido era mais importante que o previsto.", Effects: situation.SituationOptionEffects{CashGain: 15_000_000, CapacityBoostPct: -0.03, BoardApprovalDelta: 2}, NarrativeOutcome: "A venda aliviou o balanço e afastou o risco de corte."},
+			},
+		}
+		w.ActiveSituations[sitID] = sit
+		w.PendingSituation = sit
+		return
+	}
+
+	// --- 15. Unicorn surge (a rival accelerates) ---
+	if turn >= 35 && len(rivalIDs) > 0 && prng.Chance(0.015) &&
+		DirectorAllowsSituation(w, cal, situation.SitUnicornSurge, false) {
+		target := w.Corporations[rivalIDs[prng.Intn(len(rivalIDs))]]
+		if target != nil && target.Valuation < playerCorp.Valuation {
+			sitID := fmt.Sprintf("sit_unicorn_%d", turn)
+			sit := &situation.Situation{
+				ID: sitID, Type: situation.SitUnicornSurge,
+				Title:    fmt.Sprintf("Ascensão Meteórica de %s", target.Name),
+				Category: "Mercado", Stage: 1, MaxStages: 1,
+				CreatedWeek: turn, DeadlineWeeks: 4,
+				Context:       fmt.Sprintf("%s cresceu 70%% em um ano com uma tese agressiva de produto e capital. Agora busca escala e pode se tornar um problema estrutural.", target.Name),
+				KnownInfo:     []string{"O crescimento veio de preço agressivo e capital de risco, não de margem.", "A empresa ainda tem governança frágil."},
+				UncertainInfo: []string{"O modelo pode ser insustentável (Confiança: 55%)."},
+				Options: []situation.SituationOption{
+					{ID: "opt_unicorn_stake", Label: "Comprar uma participação estratégica ($25M)", Description: "Entra no capital antes que o preço fique proibitivo.", MinCash: 25_000_000, RiskPct: 25, RiskConsequence: "a rodada seguinte precificou a empresa para baixo e sua posição perdeu valor.", Effects: situation.SituationOptionEffects{Cost: 25_000_000, MALeverageGain: 15, GovAccessDelta: 2}, NarrativeOutcome: "A participação garantiu assento e visão privilegiada da nova ameaça."},
+					{ID: "opt_unicorn_partner", Label: "Propor uma parceria comercial e distribuição", Description: "Captura o crescimento deles sem comprar o risco.", RiskPct: 20, RiskConsequence: "a parceria fortaleceu o rival e criou dependência sua.", Effects: situation.SituationOptionEffects{CashGain: 10_000_000, CapacityBoostPct: 0.02}, NarrativeOutcome: "A parceria transformou o unicórnio em canal e não em ameaça."},
+					{ID: "opt_unicorn_compete", Label: "Atacar o modelo deles com sua escala ($10M)", Description: "Usa distribuição e caixa para sufocar o crescimento.", MinCash: 10_000_000, RiskPct: 30, RiskConsequence: "o ataque validou o modelo do unicórnio e atraiu ainda mais capital para ele.", Effects: situation.SituationOptionEffects{Cost: 10_000_000, CapacityBoostPct: 0.03, TargetRivalryDelta: 10}, NarrativeOutcome: "A ofensiva conteve o avanço do unicórnio e defendeu sua base."},
+				},
+			}
+			w.ActiveSituations[sitID] = sit
+			w.PendingSituation = sit
+			return
+		}
+	}
+
+	// --- 16. Defense tender (state capital meets industry) ---
+	if turn >= 30 && playerCorp.TechRating >= 55 && prng.Chance(0.012) &&
+		DirectorAllowsSituation(w, cal, situation.SitDefenseTender, false) {
+		sitID := fmt.Sprintf("sit_defense_tender_%d", turn)
+		sit := &situation.Situation{
+			ID: sitID, Type: situation.SitDefenseTender,
+			Title:    "Licitação Estratégica de Defesa",
+			Category: "Político", Stage: 1, MaxStages: 1,
+			CreatedWeek: turn, DeadlineWeeks: 4,
+			Context:       "O ministério da Defesa abriu uma licitação plurianual de infraestrutura crítica. O contrato exige tecnologia própria, segurança e acesso político — e o rival está na disputa.",
+			KnownInfo:     []string{"O contrato garante receita previsível por cinco anos.", "A comissão valoriza tecnologia nacional e compliance."},
+			UncertainInfo: []string{"O rival pode ter infiltrado a comissão (Confiança: 40%)."},
+			Options: []situation.SituationOption{
+				{ID: "opt_defense_bid", Label: "Disputar o contrato com proposta técnica ($8M)", Description: "Mobiliza engenharia e compliance para vencer por mérito.", MinCash: 8_000_000, RiskPct: 30, RiskConsequence: "a proposta foi desclassificada por detalhe de segurança e o rival levou o contrato.", Effects: situation.SituationOptionEffects{Cost: 8_000_000, ContractRevenueGain: 200_000_000, BoardApprovalDelta: 5}, NarrativeOutcome: "A proposta venceu e garantiu um contrato-âncora de cinco anos."},
+				{ID: "opt_defense_consortium", Label: "Formar consórcio com um parceiro local ($5M)", Description: "Divide o risco e amplia o acesso político.", MinCash: 5_000_000, RiskPct: 20, RiskConsequence: "o parceiro absorveu o crédito político e deixou você como fornecedor secundário.", Effects: situation.SituationOptionEffects{Cost: 5_000_000, ContractRevenueGain: 100_000_000, GovAccessDelta: 4}, NarrativeOutcome: "O consórcio garantiu uma fatia relevante do contrato e uma nova rede política."},
+				{ID: "opt_defense_pass", Label: "Não disputar e focar no mercado civil", Description: "Evita o custo político e operacional da defesa.", RiskPct: 5, RiskConsequence: "o rival consolidou uma relação estratégica com o Estado.", Effects: situation.SituationOptionEffects{BoardApprovalDelta: 2}, NarrativeOutcome: "A disciplina manteve o foco no mercado civil, enquanto o rival entrava no Estado."},
+			},
+		}
+		w.ActiveSituations[sitID] = sit
+		w.PendingSituation = sit
+		return
+	}
+
+	// --- 17. Rival CEO demise (entity integrity handled by succession) ---
+	if turn >= 40 && len(rivalIDs) > 0 && prng.Chance(0.01) &&
+		DirectorAllowsSituation(w, cal, situation.SitCEODemise, false) {
+		target := w.Corporations[rivalIDs[prng.Intn(len(rivalIDs))]]
+		if target != nil {
+			ceoName := "o CEO rival"
+			if ceo := w.People[target.CEO_ID]; ceo != nil {
+				ceoName = ceo.FullName()
+			}
+			sitID := fmt.Sprintf("sit_ceo_demise_%d", turn)
+			sit := &situation.Situation{
+				ID: sitID, Type: situation.SitCEODemise,
+				Title:    fmt.Sprintf("Vácuo de Comando em %s", target.Name),
+				Category: "Executivo", Stage: 1, MaxStages: 1,
+				CreatedWeek: turn, DeadlineWeeks: 3,
+				Context:       fmt.Sprintf("%s deixou o comando de %s de forma abrupta. O conselho está dividido e a empresa está sem liderança estável.", ceoName, target.Name),
+				KnownInfo:     []string{"Há uma janela de influência antes que o conselho escolha o substituto.", "A empresa está vulnerável a aquisições e poaching."},
+				UncertainInfo: []string{"Um executivo interno pode assumir e estabilizar a situação rapidamente (Confiança: 50%)."},
+				Options: []situation.SituationOption{
+					{ID: "opt_demise_ally", Label: "Articular a indicação de um CEO aliado ($20M)", Description: "Compra influência no conselho rival e instala alguém próximo.", MinCash: 20_000_000, RiskPct: 35, RiskConsequence: "o conselho rejeitou a ingerência e escolheu um CEO hostil.", Effects: situation.SituationOptionEffects{Cost: 20_000_000, GovAccessDelta: 5, MALeverageGain: 15}, NarrativeOutcome: "Seu aliado assumiu o comando e o rival passou a operar em uma frequência mais amigável."},
+					{ID: "opt_demise_poach", Label: "Aproveitar o caos para contratar os melhores executivos ($5M)", Description: "Usa a instabilidade para roubar talento.", MinCash: 5_000_000, RiskPct: 20, RiskConsequence: "os executivos usaram sua oferta para negociar internamente e ficaram.", Effects: situation.SituationOptionEffects{Cost: 5_000_000, TechBonus: 3, CounterIntelGain: 3}, NarrativeOutcome: "A janela de caos rendeu contratações que reforçaram seu time."},
+					{ID: "opt_demise_watch", Label: "Observar e esperar a poeira assentar", Description: "Evita se expor e mantém opções abertas.", RiskPct: 5, RiskConsequence: "o rival se reorganizou rapidamente e ficou mais forte.", Effects: situation.SituationOptionEffects{BoardApprovalDelta: 2}, NarrativeOutcome: "Você preservou capital e evitou se comprometer com um conselho instável."},
+				},
+			}
+			w.ActiveSituations[sitID] = sit
+			w.PendingSituation = sit
+			return
+		}
+	}
 }
 
 // ProcessActiveSituations advances turn counters on ongoing situations and checks resolutions.
-func ProcessActiveSituations(w *domain.World, cal *calendar.Date, prng *rng.PRNG) {
+func ProcessActiveSituations(w *domain.World, cal *calendar.Date, prng *rng.PRNG, content *data.ContentBundle) {
 	sitKeys := make([]string, 0, len(w.ActiveSituations))
 	for k := range w.ActiveSituations {
 		sitKeys = append(sitKeys, k)
@@ -643,12 +892,26 @@ func ProcessActiveSituations(w *domain.World, cal *calendar.Date, prng *rng.PRNG
 		// Advance elapsed weeks
 		expired := sit.ProgressAdvances()
 
-		// If player did not choose and time expired, auto-escalate with default consequence
+		// A deadline breach escalates a multi-stage arc instead of silently
+		// ending it. Only the final stage expires with a real penalty.
 		if expired && sit.SelectedOptionID == "" {
+			if escalateSituation(w, cal, sit) {
+				w.Archive.AddNews(cal.String(), "Situações",
+					fmt.Sprintf("Escalada de Crise: %s", sit.Title),
+					fmt.Sprintf("A situação avançou para a etapa %d de %d.", sit.Stage, sit.MaxStages), "Gazeta Estratégica")
+				continue
+			}
 			sit.IsResolved = true
-			sit.ResolutionSummary = "O prazo da situação expirou sem decisão deliberada, resultando em consequências autônomas de mercado."
+			expiryPenalty(w, sit)
 			w.ResolvedSituations = append(w.ResolvedSituations, sit)
 			delete(w.ActiveSituations, k)
+			RecordSituation(w, int(cal.TotalWeeks), sit, "", true)
+			if sit.ArcID != "" {
+				AdvanceArc(w, cal, content, sit, "expired")
+			}
+			if len(w.ResolvedSituations) > 40 {
+				w.ResolvedSituations = w.ResolvedSituations[len(w.ResolvedSituations)-40:]
+			}
 
 			w.Archive.AddNews(cal.String(), "Situações",
 				fmt.Sprintf("Conclusão de Situação Crítica: %s", sit.Title),

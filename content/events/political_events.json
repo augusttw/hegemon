@@ -14,7 +14,10 @@
         "cost": 25000000,
         "gov_access_gain": 15,
         "public_trust_gain": -5,
-        "regulatory_risk_reduction": 0.15
+        "regulatory_risk_reduction": 0.15,
+        "narrative_outcome": "A banca de lobby conteve a investigação e o relatório final foi brando.",
+        "risk_pct": 25,
+        "risk_consequence": "o lobby foi exposto e a investigação ganhou força."
       },
       {
         "id": "transparent_testimony",
@@ -22,7 +25,10 @@
         "cost": 0,
         "gov_access_gain": 5,
         "public_trust_gain": 12,
-        "regulatory_risk_reduction": 0.05
+        "regulatory_risk_reduction": 0.05,
+        "narrative_outcome": "O depoimento transparente desarmou parte da comissão e preservou sua reputação.",
+        "risk_pct": 15,
+        "risk_consequence": "detalhes mal explicados abriram uma nova linha de investigação."
       }
     ]
   },
@@ -41,7 +47,10 @@
         "cost": 40000000,
         "contract_revenue_gain": 500000000,
         "gov_access_gain": 20,
-        "prestige_gain": 15
+        "prestige_gain": 15,
+        "narrative_outcome": "A proposta técnica venceu a licitação e garantiu um contrato-âncora plurianual.",
+        "risk_pct": 25,
+        "risk_consequence": "a proposta foi desclassificada por detalhe formal e o concorrente levou o contrato."
       },
       {
         "id": "pass_on_procurement",

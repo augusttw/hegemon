@@ -153,20 +153,27 @@ func ProcessAIMegacorps(w *domain.World, cal *calendar.Date, prng *rng.PRNG, con
 		if profile.M_A_Appetite > 1.2 && corp.Cash > 100000000 && prng.Chance(0.04) {
 			for _, targetID := range corpIDs {
 				target := w.Corporations[targetID]
-				if target.ID != corp.ID && !target.IsBankrupt && target.Valuation < corp.Valuation/4 && target.ID != w.PlayerCorpID {
+				if target.ID != corp.ID && !target.IsBankrupt && target.Valuation < corp.Valuation/4 {
+					// Rivals may buy a division from the player, but never the
+					// last one: losing the final operating unit is a game-over
+					// event and must be triggered elsewhere.
+					if target.ID == w.PlayerCorpID && len(target.Divisions) <= 1 {
+						continue
+					}
 					if len(target.Divisions) > 0 {
-						acquiredDiv := target.Divisions[0]
 						price := int64(float64(target.Valuation) * 0.35)
 						if corp.Cash >= price {
-							corp.Cash -= price
-							target.Cash += price
-							acquiredDiv.CorpID = corp.ID
-							corp.AddDivision(acquiredDiv)
+							if acquiredDiv, ok := target.RemoveDivisionByID(target.Divisions[0].ID); ok {
+								corp.Cash -= price
+								target.Cash += price
+								acquiredDiv.CorpID = corp.ID
+								corp.AddDivision(acquiredDiv)
 
-							w.Archive.AddNews(cal.String(), "Companies",
-								fmt.Sprintf("%s Completes Strategic Acquisition from %s", corp.Name, target.Name),
-								"Consolidation wave continues across enterprise markets.", "Mergers & Acquisitions Journal")
-							break
+								w.Archive.AddNews(cal.String(), "Companies",
+									fmt.Sprintf("%s Completes Strategic Acquisition from %s", corp.Name, target.Name),
+									"Consolidation wave continues across enterprise markets.", "Mergers & Acquisitions Journal")
+								break
+							}
 						}
 					}
 				}

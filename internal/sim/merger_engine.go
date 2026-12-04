@@ -64,6 +64,10 @@ func finishDiligence(w *domain.World, cal *calendar.Date, prng *rng.PRNG, deal *
 	if agency := w.IntelAgencies[acquirer.ID]; agency != nil {
 		quality += len(agency.Dossiers) * 2
 	}
+	if acquirer.MAEdge > 0 {
+		quality += acquirer.MAEdge / 4
+		acquirer.MAEdge = 0
+	}
 	deal.DiligenceQuality = int(clampFloat(float64(quality), 5, 100))
 	liabilityBase := int64(float64(target.TotalDebt+target.Valuation/10) * prng.Float64Range(0, 0.22))
 	deal.HiddenLiabilities = liabilityBase
@@ -220,7 +224,14 @@ func divestRequiredDivision(w *domain.World, target *corporation.Corporation, se
 			if buyer == nil || buyer.ID == target.ID || buyer.ID == target.ParentCorpID || buyer.IsBankrupt {
 				continue
 			}
-			price := int64(float64(division.Revenue+1) * 1.2)
+			base := division.TrailingRevenue
+			if base <= 0 {
+				base = division.AnnualCapacity
+			}
+			price := int64(float64(base) * 1.2)
+			if price < 1_000_000 {
+				price = 1_000_000
+			}
 			if buyer.Cash >= price {
 				buyer.Cash -= price
 				target.Cash += price

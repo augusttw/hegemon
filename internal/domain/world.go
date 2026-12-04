@@ -14,6 +14,7 @@ import (
 	"hegemon/internal/domain/market"
 	"hegemon/internal/domain/media"
 	"hegemon/internal/domain/meeting"
+	"hegemon/internal/domain/narrative"
 	"hegemon/internal/domain/person"
 	"hegemon/internal/domain/politics"
 	"hegemon/internal/domain/relations"
@@ -94,6 +95,11 @@ type World struct {
 
 	ActiveSituations   map[string]*situation.Situation `json:"active_situations"`
 	ResolvedSituations []*situation.Situation          `json:"resolved_situations"`
+	SituationHistory   []narrative.SituationRecord     `json:"situation_history"`
+	EventHistory       []narrative.SituationRecord     `json:"event_history"`
+	EventCooldowns     map[string]int                  `json:"event_cooldowns"`
+	ScheduledTriggers  []narrative.ScheduledTrigger    `json:"scheduled_triggers"`
+	ActiveArcs         []narrative.ArcState            `json:"active_arcs"`
 	Rumors             []intelligence.Rumor            `json:"rumors"`
 
 	HegemonStatus      campaign.HegemonStatus           `json:"hegemon_status"`
@@ -145,6 +151,7 @@ func NewWorld(seed uint64) *World {
 		Tutorial:           TutorialState{Enabled: true},
 		ActiveSituations:   make(map[string]*situation.Situation),
 		ResolvedSituations: make([]*situation.Situation, 0),
+		EventCooldowns:     make(map[string]int),
 		Rumors:             make([]intelligence.Rumor, 0),
 		HegemonStatus:      campaign.DefaultHegemonStatus(),
 		HostileTakeovers:   make([]corporation.HostileTenderOffer, 0),

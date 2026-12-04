@@ -115,22 +115,24 @@ func TickWeekly(w *domain.World, cal *calendar.Date, prng *rng.PRNG, content *da
 		}
 		var activeOps []intelligence.IntelOperation
 		for _, op := range agency.ActiveOperations {
+			// Intelligence is not free: every active operation consumes its
+			// weekly budget, independent of the agency's fixed overhead.
+			if corp := w.Corporations[cID]; corp != nil {
+				corp.Cash -= op.WeeklyCost
+			}
 			op.ProgressWeeks++
 			if op.ProgressWeeks >= op.DurationWeeks {
 				success := prng.IntRange(0, 100) < op.SuccessRate
 				exposed := prng.IntRange(0, 100) < op.ExposureRisk
 
 				if success {
-					targetName := op.TargetID
-					if tCorp, exists := w.Corporations[op.TargetID]; exists {
-						targetName = tCorp.Name
-					}
+					title, summary := resolveIntelSuccess(w, cal, op, agency)
 					report := intelligence.IntelReport{
 						ID:               fmt.Sprintf("rep_%d_%s", cal.TotalWeeks, op.ID),
 						DateStr:          cal.String(),
 						Category:         string(op.Type),
-						Title:            fmt.Sprintf("Operation Success: %s", op.Type),
-						Summary:          fmt.Sprintf("Covert mission against %s yielded actionable strategic intel.", targetName),
+						Title:            title,
+						Summary:          summary,
 						EstimatedProbMin: prng.IntRange(65, 80),
 						EstimatedProbMax: prng.IntRange(85, 98),
 						Confidence:       intelligence.ConfidenceHigh,
@@ -140,10 +142,7 @@ func TickWeekly(w *domain.World, cal *calendar.Date, prng *rng.PRNG, content *da
 					agency.AddReport(report)
 				}
 				if exposed && agency.CorpID == w.PlayerCorpID {
-					w.Archive.AddNews(cal.String(), "Inteligência",
-						"Infiltração de Espionagem Corporativa Detectada",
-						"Autoridades de contrainteligência reportam tentativa ilícita de vigilância no setor corporativo.",
-						"Sentinela de Inteligência")
+					applyIntelExposure(w, cal, op, agency)
 				}
 			} else {
 				activeOps = append(activeOps, op)
@@ -211,9 +210,11 @@ func TickWeekly(w *domain.World, cal *calendar.Date, prng *rng.PRNG, content *da
 	}
 
 	// 4. Multi-Turn Situations, Rumors & Autonomous NPC Processing
+	ProcessScheduledTriggers(w, cal, prng)
+	ProcessActiveArcs(w, cal, prng, content)
 	CheckAndGenerateSituations(w, cal, prng, content)
 	CheckProceduralCorporateCrises(w, cal, prng)
-	ProcessActiveSituations(w, cal, prng)
+	ProcessActiveSituations(w, cal, prng, content)
 	ProcessRumorsAndIntel(w, cal, prng)
 	ProcessNPCGoalsAndInitiatives(w, cal, prng, content)
 	ProcessNemesisAndRivalries(w, cal, prng, content)
@@ -223,56 +224,10 @@ func TickWeekly(w *domain.World, cal *calendar.Date, prng *rng.PRNG, content *da
 	ProcessHegemonProgression(w, cal)
 	SimulateCorporateSolvencyAndRecovery(w, cal, prng)
 
-	// 5. Check for Random Narrative Game Events
-	if w.PendingEvent == nil && w.PendingSituation == nil && len(content.Events) > 0 {
-		player := w.GetPlayer()
-		playerCorp := w.GetPlayerCorp()
-
-		for i := range content.Events {
-			ev := &content.Events[i]
-			if ev.CooldownWeeks > 0 && int(cal.TotalWeeks)-ev.LastTriggeredWeek < ev.CooldownWeeks {
-				continue
-			}
-
-			if ev.ConditionMinAge > 0 && (player == nil || player.Age < ev.ConditionMinAge) {
-				continue
-			}
-			if ev.ConditionMaxAge > 0 && (player == nil || player.Age > ev.ConditionMaxAge) {
-				continue
-			}
-			if ev.ConditionUnmarried && (player == nil || player.SpouseID != "") {
-				continue
-			}
-			if ev.ConditionHasAdultChildren {
-				hasAdult := false
-				if player != nil {
-					for _, cID := range player.ChildrenIDs {
-						if child, ok := w.People[cID]; ok && child.Age >= 18 {
-							hasAdult = true
-							break
-						}
-					}
-				}
-				if !hasAdult {
-					continue
-				}
-			}
-			if ev.ConditionHasCorp && playerCorp == nil {
-				continue
-			}
-			if ev.ConditionPubliclyTraded && (playerCorp == nil || !playerCorp.IsPubliclyTraded) {
-				continue
-			}
-			if ev.ConditionMinCash > 0 && (player == nil || player.Wealth < ev.ConditionMinCash) {
-				continue
-			}
-
-			if prng.Chance(ev.BaseProbability * 0.15) {
-				evCopy := *ev
-				evCopy.LastTriggeredWeek = int(cal.TotalWeeks)
-				w.PendingEvent = &evCopy
-				break
-			}
+	// 5. Narrative director: one weighted, novelty-aware event selection.
+	if w.PendingEvent == nil && w.PendingSituation == nil {
+		if ev := DirectorPickEvent(w, cal, content, prng); ev != nil {
+			w.PendingEvent = ev
 		}
 	}
 }
@@ -291,14 +246,39 @@ func TickMonthly(w *domain.World, cal *calendar.Date, prng *rng.PRNG) {
 		for i := range corp.Divisions {
 			div := &corp.Divisions[i]
 			payroll := int64(div.EmployeeCount) * 1000 * 4
+			// Pricing strategy is a real trade-off: predatory pricing buys share
+			// with margin, premium pricing buys margin with share.
+			strategyMargin := 0.0
+			switch div.PricingStrategy {
+			case corporation.PricingPredatory:
+				strategyMargin = -0.09
+			case corporation.PricingPremium:
+				strategyMargin = 0.06
+			}
+			effectiveMargin := div.ProfitMargin + strategyMargin
+			if effectiveMargin > 0.95 {
+				effectiveMargin = 0.95
+			}
+			if effectiveMargin < -0.30 {
+				effectiveMargin = -0.30
+			}
 			// The division margin already covers its operating cost base,
 			// including payroll. Split it for display without double-counting.
-			opCost := int64(float64(div.Revenue)*(1.0-div.ProfitMargin)) - payroll
+			opCost := int64(float64(div.Revenue)*(1.0-effectiveMargin)) - payroll
 			if opCost < 0 {
 				opCost = 0
 			}
 			div.OperatingExpense = opCost + payroll
 			monthlyOpEx += div.OperatingExpense
+
+			// Idle capacity carries maintenance, insurance and depreciation.
+			// Overbuilding is therefore a strategic cost, not a free valuation.
+			monthlyCapacity := float64(div.AnnualCapacity) / 12.0
+			idle := monthlyCapacity - float64(div.Revenue)
+			if idle > 0 {
+				monthlyOpEx += int64(idle * 0.12)
+			}
+
 			div.BlendTrailingRevenue(div.Revenue)
 			if div.AnnualCapacity <= 0 {
 				div.AnnualCapacity = div.TrailingRevenue
